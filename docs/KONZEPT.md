@@ -1,7 +1,7 @@
 # Tasqlet: Konzept
 
 Verbindliche Vorgabe für die Umsetzung, Stand 2026-11-24. Das Zielbild zeigt der Click-Dummy in
-`docs/click-dummy/` (Abschnitt 11). Wie es umgesetzt wird, steht in `docs/PLAN.md`. Entwurf und Review,
+`docs/click-dummy/` (Abschnitt 11). Wie es umgesetzt wird, steht in `ROADMAP.md`. Entwurf und Review,
 aus denen dieses Konzept entstanden ist, liegen in `docs/archiv/` (nur zur Nachvollziehbarkeit).
 
 ## 1. Was Tasqlet ist
@@ -301,7 +301,7 @@ dann Arbeitsmittel, Checkliste und Notiz mit `+` an den Überschriften. `Esc` od
 
 ## 7. Farbthemen
 
-> Stand 2026-11-25 (D38): Umgesetzt über das gemeinsame be spex kit (`../kit`, `PLAN.md` K1–K4).
+> Stand 2026-11-25 (D38): Umgesetzt über das gemeinsame be spex kit (`../kit`, `ROADMAP.md` K1–K4).
 > Paletten sind dort Farbthemen, die beiden Achsen sind die Stilachsen `emphasis` und `chrome`, die
 > Rollen heißen `--sx-*`. Dieser Abschnitt bleibt als Herkunft der Achsen und der Kontrasttabelle.
 
@@ -386,7 +386,7 @@ tasqlet/
 ├── crates/tasqlet-core/  # Domäne, ohne GUI, cargo test
 ├── src-tauri/            # Tray, Fenster, Socket, CLI-Subcommands, Commands → core
 ├── src/                  # Svelte: Ansichten, Bausteine, Themen
-└── docs/                 # KONZEPT.md, PLAN.md, click-dummy/
+└── docs/                 # KONZEPT.md, ENTSCHEIDUNGEN.md, click-dummy/
 ```
 
 Für ein Programm, das ständig im Tray liegt, wird das Fenster beim Schließen versteckt statt zerstört.

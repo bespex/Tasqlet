@@ -1,7 +1,7 @@
 # Click-Dummy: das Zielbild von Tasqlet
 
 Abgestimmter Entwurf vom 2026-11-24. Er zeigt, wie Tasqlet aussieht und bedient wird. Er ist die
-**Vorlage** für `docs/PLAN.md`, kein Bauplan: Maßgeblich ist `docs/KONZEPT.md`.
+**Vorlage** für `ROADMAP.md`, kein Bauplan: Maßgeblich ist `docs/KONZEPT.md`.
 
 ## Ansehen
 

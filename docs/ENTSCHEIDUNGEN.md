@@ -1,7 +1,6 @@
 # Entscheidungen
 
-Getroffene Entscheidungen mit Grund, neueste unten. Offene Fragen stehen in `PLAN.md` („Entscheidungen
-vor dem Start“).
+Getroffene Entscheidungen mit Grund, neueste unten. Offene Fragen stehen in `TODO.md`.
 
 | # | Datum | Entscheidung | Grund |
 |---|---|---|---|

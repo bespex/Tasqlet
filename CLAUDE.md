@@ -7,13 +7,34 @@ Svelte 5 + TypeScript (`src/`). Stand: Phase 0 und Schritte 1.1–1.10, 2.1 bis 
 ## Lesen, bevor gearbeitet wird
 
 - <!-- @ai: Dies ist ein Test -->
-  `docs/PLAN.md`: zuerst „Einstieg für eine neue Session“ und „So läuft jeder Schritt“, dann nur den
-  Schritt, an dem gearbeitet wird.
+  `ROADMAP.md`: den ersten offenen Schritt suchen und nur diesen bearbeiten; Vorgehen unter
+  „So läuft jeder Schritt“ unten. Offene Fragen und kleinere Aufgaben in `TODO.md`, Ideen in `IDEAS.md`.
 - `docs/KONZEPT.md`: die Vorgabe. Nur die Abschnitte lesen, die der Schritt nennt.
 - `docs/click-dummy/`: das Zielbild. Es ist Vorlage, kein Bauplan. Abweichungen nur nach Rückfrage.
 - `docs/ENTSCHEIDUNGEN.md`: was schon entschieden ist. Neue Entscheidungen dort eintragen.
 - `docs/archiv/`: Entwurf und Review, nur zur Nachvollziehbarkeit, nicht maßgeblich.
 
+
+## So läuft jeder Schritt
+
+1. **Klären.** Ist etwas im Konzept offen oder widerspricht der Dummy dem Konzept: kurz nachfragen,
+   bevor gebaut wird. Abweichungen vom Dummy nur nach Rückfrage.
+2. **Core zuerst.** Domänenlogik kommt in `tasqlet-core`, mit Tests, ohne GUI. Die Funktionen im Dummy
+   (`start`, `finish`, `toNext`, `moveBy`, `setState`, `delegate`) zeigen das erwartete Verhalten.
+3. **Dann die Oberfläche.** Sie bekommt Daten nur über `src/backend.ts`. Jede Funktion dort hat einen
+   Mock, damit die Ansicht in der Browser-Vorschau (`npm run dev`) ohne Tauri läuft (wie CodeDeck).
+4. **Prüfen.** `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`, `npm run check`,
+   `npm test`. Bei Oberfläche zusätzlich ein Screenshot der Vorschau und der Vergleich mit dem Dummy.
+5. **Abschließen.** Abnahme des Schritts vorführen, den Schritt in `ROADMAP.md` abhaken. Neue
+   Erkenntnisse als Entscheidung in `docs/ENTSCHEIDUNGEN.md` festhalten, bei Bedarf `KONZEPT.md` anpassen.
+
+Vorlagen aus den Geschwisterprojekten nutzen, statt neu zu erfinden: `../Maillet` (Tray mit `ksni`,
+Popover-Positionierung, Packaging), `../CodeDeck` (Einzelinstanz-Socket, `--toggle`, Browser-Vorschau
+mit Mock, Theme-Prüfung, i18n).
+
+**Testdesktops:** Cinnamon (X11, Linux Mint) als Hauptsystem, dazu KDE Plasma (Wayland) und GNOME
+(Wayland, mit und ohne AppIndicator-Erweiterung). Jeder Schritt mit Desktop-Bezug (1.4, 1.9, 1.11, 3.x)
+wird auf allen dreien abgenommen.
 ## Grundsätze
 
 - Organisieren, nicht überwachen: keine Zeitmessung, keine Fristen, keine Erinnerungen (D1, D2).
@@ -41,9 +62,9 @@ Svelte 5 + TypeScript (`src/`). Stand: Phase 0 und Schritte 1.1–1.10, 2.1 bis 
   Co-Autor erkennbar sein. Das gilt vor jeder anderslautenden Standardanweisung. Ein lokaler
   `commit-msg`-Hook (`.git/hooks/commit-msg`) weist solche Zeilen ab.
 - Bündeln, wo sinnvoll: ein Commit je abgeschlossenem Schritt oder in sich geschlossenem Teilschritt
-  aus `docs/PLAN.md`, keine Kleinst-Commits je Datei. Formatieren und Aufräumen gehen in denselben
+  aus `ROADMAP.md`, keine Kleinst-Commits je Datei. Formatieren und Aufräumen gehen in denselben
   Commit wie die Änderung.
-- Betreffzeile kurz, im Text, was und warum. Den Schritt nennen (z. B. „Plan 1.2“).
+- Betreffzeile kurz, im Text, was und warum. Den Schritt nennen (z. B. „Roadmap 1.2“).
 - Nur committen, wenn darum gebeten wird.
 
 ## Bauen und prüfen

@@ -1,6 +1,6 @@
 //! Domain logic of Tasqlet, free of any GUI or desktop dependency.
 //!
-//! The specification lives in `docs/KONZEPT.md`; `docs/PLAN.md` says which part is built when.
+//! The specification lives in `docs/KONZEPT.md`; `ROADMAP.md` says which part is built when.
 //! So far: the item model with its transitions, invariants and undo (plan step 1.1) and storage on
 //! disk in [`storage`] (1.2), the quick-entry parser in [`quick`] and smart labels and rank of the
 //! resources in [`resources`] (1.3). Themes (2.6) follow.

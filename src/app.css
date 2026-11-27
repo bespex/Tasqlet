@@ -1,4 +1,4 @@
-/* Colours and style come from @bespex/themes (../kit, PLAN.md K1–K4): components use the roles
+/* Colours and style come from @bespex/themes (../kit, ROADMAP.md K1–K4): components use the roles
    --sx-* and nothing else. src/lib/theme.ts puts the user's colour theme and style on <html> as
    data-sx-theme and data-sx-<axis>; the kit's stylesheet turns them into the roles. Tasqlet marks its
    zones: .sx-emphasis is the current task (axis "emphasis"), .sx-chrome are tabs, quick entry, footer

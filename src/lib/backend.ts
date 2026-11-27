@@ -1,5 +1,5 @@
 // The only way the UI talks to the Rust side. Every function has a mock, so the UI runs in a plain
-// browser (`npm run dev`) without Tauri. See docs/PLAN.md, "So läuft jeder Schritt".
+// browser (`npm run dev`) without Tauri. See CLAUDE.md, "So läuft jeder Schritt".
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
