@@ -125,3 +125,7 @@ Browser-Vorschau prüfen.
 | `src/lib/ui/Queue.svelte`, `src/lib/queue.ts` | Queue #2 … n: Tastatur, Sortieren per Zeiger am Griff, reine Hilfen dazu |
 | `src/lib/ui/QuickEntry.svelte`, `src/lib/mock-quick.ts` | Schnelleingabe mit Live-Erkennung und vier Tasten; vereinfachter Parser nur für die Vorschau |
 | `src/Gallery.svelte` | Bausteinseite, `http://localhost:1430/#bausteine` |
+
+## Aufgaben, Ideen, Roadmap
+
+Offene Punkte und geplante Aufgaben stehen in `TODO.md`, Ideen in `IDEAS.md`, eine von der KI geplante Roadmap (optional) in `ROADMAP.md` (Repository-Hauptordner; Aufbau und Regeln in `~/.claude/CLAUDE.md`). Alle drei landen im Git-Repository: keine Zugangsdaten, privaten Daten, internen URLs, Hostnamen oder IPs. Ideen aus `IDEAS.md` nur nach ausdrücklicher Freigabe umsetzen.
