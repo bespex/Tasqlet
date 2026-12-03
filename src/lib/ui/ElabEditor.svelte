@@ -3,10 +3,11 @@
   // then resources, checklist and note with "+" at the headings. Any item from any list can be edited
   // completely here. One editor per item (the view keys it by id), so drafts never leak into the next.
   // No native <select> or date picker: their pop-ups are windows of their own and would close the popover.
-  import { onDestroy, tick } from "svelte";
+  import { onDestroy, tick, untrack } from "svelte";
   import { Check, GripVertical, Plus, Trash2, X } from "@lucide/svelte";
   import { dateLabel, parseDay } from "../format";
   import { t } from "../i18n";
+  import { mergeNote } from "../note";
   import { icons, type Place } from "../places";
   import { dropIndex, moveDelta } from "../queue";
   import type { Act, Item, State } from "../types";
@@ -169,8 +170,31 @@
   let noteField = $state<HTMLTextAreaElement>();
   let noteTimer: ReturnType<typeof setTimeout> | undefined;
   let noteDirty = false;
+  let noteFor = "";
+  /** The stored note the field was last in step with. */
+  let noteBase = "";
   $effect(() => {
-    if (document.activeElement !== noteField && !noteDirty) note = item.note;
+    const incoming = item.note;
+    const id = item.id;
+    untrack(() => {
+      if (id !== noteFor) {
+        flushNote();
+        noteFor = id;
+        note = noteBase = incoming;
+        return;
+      }
+      // While the user is typing, an addition at the end from outside (the AI assistant) is kept.
+      if (incoming === noteBase) return;
+      const base = noteBase;
+      noteBase = incoming;
+      const typing = document.activeElement === noteField || noteDirty;
+      const next = typing ? mergeNote(base, note, incoming) : incoming;
+      if (next === note) return;
+      const field = typing ? noteField : undefined;
+      const [from, to] = [field?.selectionStart ?? 0, field?.selectionEnd ?? 0];
+      note = next;
+      if (field) void tick().then(() => field.setSelectionRange(from, to));
+    });
   });
   function onNoteInput() {
     noteDirty = true;
@@ -181,7 +205,8 @@
     clearTimeout(noteTimer);
     if (!noteDirty) return;
     noteDirty = false;
-    void run({ kind: "set_note", id: item.id, note });
+    noteBase = note;
+    void run({ kind: "set_note", id: noteFor || item.id, note });
   }
   onDestroy(() => {
     flushNote();

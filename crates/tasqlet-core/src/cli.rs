@@ -51,6 +51,8 @@ pub enum Parsed {
     },
     Help,
     Version,
+    /// Serve the AI tools over MCP on stdin and stdout (plan 2.7).
+    Mcp,
     Run(Command),
 }
 
@@ -65,6 +67,7 @@ Usage:
   tasqlet current [--json]      the current task and its resources
   tasqlet list [--state S] [--json]
                                 open entries; S: focus, intermezzo, idea, delegated, done
+  tasqlet mcp                   serve the task in focus to an AI assistant (MCP over stdio)
   tasqlet --help | --version
 ";
 
@@ -114,6 +117,7 @@ pub fn parse_args(args: &[String]) -> Result<Parsed, String> {
         "--toggle" if rest.is_empty() => Ok(Parsed::App { toggle: true }),
         "--help" | "-h" | "help" => Ok(Parsed::Help),
         "--version" | "-V" => Ok(Parsed::Version),
+        "mcp" if rest.is_empty() => Ok(Parsed::Mcp),
         "add" => {
             let mut place = None;
             let mut links = Vec::new();
@@ -461,6 +465,8 @@ mod tests {
         assert!(parse_args(&args("add")).is_err());
         assert!(parse_args(&args("list --state soon")).is_err());
         assert!(parse_args(&args("frobnicate")).is_err());
+        assert_eq!(parse_args(&args("mcp")).unwrap(), Parsed::Mcp);
+        assert!(parse_args(&args("mcp --now")).is_err());
         assert!(parse_args(&args("current --link x")).is_err());
     }
 

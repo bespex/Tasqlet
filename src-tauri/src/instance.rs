@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
+use tasqlet_core::ai::Tool;
 use tasqlet_core::cli::Command;
 
 /// A request to the running instance.
@@ -28,6 +29,8 @@ pub enum Request {
     Toggle,
     /// A command of the command line; the answer is the text to print.
     Run { command: Command },
+    /// A tool call of the AI assistant (`tasqlet mcp`); the answer is an `ai::Answer` as JSON.
+    Ai { tool: Tool },
 }
 
 /// The answer on the socket.
@@ -74,6 +77,11 @@ pub fn key(data_dir: &Path) -> String {
     format!("{:016x}", h.finish())
 }
 
+/// The socket of the instance for `key`; it exists while that instance listens.
+pub fn socket(dir: &Path, key: &str) -> PathBuf {
+    dir.join(format!("{key}.sock"))
+}
+
 /// Try to become the instance for `key`.
 pub fn claim(dir: &Path, key: &str) -> io::Result<Start> {
     fs::DirBuilder::new()
@@ -89,7 +97,7 @@ pub fn claim(dir: &Path, key: &str) -> io::Result<Start> {
     match lock.try_lock() {
         Ok(()) => Ok(Start::First(Instance {
             _lock: lock,
-            socket: dir.join(format!("{key}.sock")),
+            socket: socket(dir, key),
         })),
         Err(TryLockError::WouldBlock) => Ok(Start::Running),
         Err(TryLockError::Error(e)) => Err(e),
@@ -155,7 +163,7 @@ fn serve(mut stream: UnixStream, handle: &impl Fn(Request) -> Result<String, Str
 /// Hand a request to the running instance and return its answer: the text to print, or what went
 /// wrong (`Ok(Err(…))`). It may still be starting, so a missing socket is retried for a moment.
 pub fn send(dir: &Path, key: &str, request: &Request) -> io::Result<Result<String, String>> {
-    let socket = dir.join(format!("{key}.sock"));
+    let socket = socket(dir, key);
     let mut last = None;
     for _ in 0..20 {
         match UnixStream::connect(&socket) {

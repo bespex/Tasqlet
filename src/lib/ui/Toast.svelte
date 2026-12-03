@@ -17,6 +17,7 @@
 
 {#if shown}
   <div class="toast" class:fixed={!!message} role="status">
+    {#if shown.badge}<b class="badge">{shown.badge}</b>{/if}
     <span>{shown.text}</span>
     {#if shown.undo}
       <button onclick={undo}><Undo2 size={14} />{t("Undo")}</button>
@@ -47,6 +48,15 @@
   }
   span {
     flex: 1;
+  }
+  .badge {
+    background: var(--sx-ai);
+    color: var(--sx-on-ai);
+    border-radius: var(--sx-radius-s);
+    padding: 1px 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
   }
   button {
     display: inline-flex;

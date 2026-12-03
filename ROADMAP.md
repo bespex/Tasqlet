@@ -3,7 +3,7 @@
 <!-- Status: [ ] offen, [~] in Arbeit, [x] erledigt. Etappen in Reihenfolge der Umsetzung. -->
 
 Ziel: Tasqlet ist ein alltagstaugliches Fokus- und Notiz-Werkzeug im Linux-Tray mit drei Geschwindigkeiten, Delegation, Themen und Linux-Feinschliff (Vorgabe `docs/KONZEPT.md`, Zielbild `docs/click-dummy/`).
-Stand: 2026-11-27
+Stand: 2026-12-03
 
 Arbeitsweise je Schritt und Testdesktops stehen in `CLAUDE.md`. Entscheidungen (D…) in `docs/ENTSCHEIDUNGEN.md`.
 
@@ -64,17 +64,9 @@ Voraussetzung: Kit K1–K4
 
 Prüfung: Die Auswahl wechselt Thema und Stil sofort und behält sie nach einem Neustart; die Bausteinseite (`#bausteine`) ist in jeder Kombination lesbar; ein absichtlich schlechtes eigenes Thema wird abgelehnt.
 
-## 2.7: MCP-Server für KI-Assistenten
-Status: offen
-Ziel: Ein KI-Assistent liest und ergänzt Tasqlet, sichtbar und rückgängig zu machen.
-Voraussetzung: 2.5 (Socket)
-
-- [ ] Unterbefehl `tasqlet mcp` (stdio, `rmcp`), spricht über den Socket mit der laufenden App, sonst direkt mit der Datei.
-- [ ] Werkzeuge und Prompt wie in `KONZEPT.md` 3.3: Lesen und Ergänzen, nicht übernehmen, erledigen, umsortieren oder löschen.
-- [ ] Änderungen der KI laufen durch dieselbe `Session` (Undo) und erscheinen im Popover als Rückmeldung mit Kennzeichen „KI“ und „Rückgängig“.
-- [ ] Kurze Anleitung im README: Eintrag für Claude Code (`claude mcp add tasqlet -- tasqlet mcp`) und Claude Desktop.
-
-Prüfung: Ein KI-Assistent liest die aktuelle Aufgabe, zerlegt sie in Schritte und schreibt einen Befund in die Notiz; alles erscheint sofort im Popover und lässt sich rückgängig machen.
+## 2.7: MCP für die Aufgabe im Fokus
+Status: erledigt
+Ergebnis: `tasqlet mcp` (stdio, `rmcp`) zeigt einem KI-Assistenten die Aufgabe im Fokus und lässt ihn sie auf Wunsch ändern (Checkliste, Titel, Notiz, Arbeitsmittel, neuer Eintrag als Aufgabe, für zwischendurch oder Idee), mit ID-Prüfung, Undo und Rückmeldung „KI“ (D50, D51).
 
 ## 2.8: Rahmen der be-spex-Familie
 Status: in Arbeit
@@ -88,6 +80,15 @@ Voraussetzung: Kit `ui-v0.1.0` für die Bausteine
 - [ ] **Popover-Höhe** nach Inhalt in den Grenzen des Kits statt fest 680 px. Ob und wie, klärt der Praxistest.
 
 Prüfung: Tasqlet und Maillet nacheinander öffnen; jeden Ablauf aus K9 einmal mit Tastatur und einmal mit Maus; Popover und Seitenleiste, Tray links und rechts, auf Cinnamon (X11) und einem Wayland-Desktop.
+
+## 2.9: MCP liest alle Aufgaben und Ideen
+Status: offen
+Ziel: Der KI-Assistent überblickt alle offenen Einträge, schreiben darf er weiter nur an #1 (D50).
+Voraussetzung: 2.7
+
+- [ ] Werkzeuge `list_tasks` (nach Ort, auch Ideen) und `search` (auch Erledigtes), nur lesend.
+
+Prüfung: Claude findet eine Idee über die Suche und fasst die Aufgabenliste zusammen, ohne etwas zu ändern.
 
 ## 3.1: `tasqlet capture`
 Status: offen

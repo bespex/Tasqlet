@@ -37,6 +37,29 @@ tasqlet open [N]                  # resource N of the current task, or all
 With Tasqlet running, the commands go to it (and show at once, with undo); otherwise they work on the
 data files directly.
 
+### AI assistants (MCP)
+
+`tasqlet mcp` serves the task in focus (#1) to an AI assistant over MCP (stdio). The assistant sees
+only that task: take a task into focus first, then refer to it ("review my task", "split it into
+steps"). On request it can add, remove, reorder, reword and tick checklist items, sharpen the title,
+add to the note, attach links and files, and add a new task (end of the focus list), a small task
+for in between, or an idea. It cannot start, finish, reorder, delegate or delete tasks. Each change
+shows in the popover marked "AI", with undo.
+
+Claude Code:
+
+```sh
+claude mcp add --scope user tasqlet -- tasqlet mcp
+```
+
+Claude Desktop (`~/.config/Claude/claude_desktop_config.json`):
+
+```json
+{ "mcpServers": { "tasqlet": { "command": "tasqlet", "args": ["mcp"] } } }
+```
+
+The prompt `review_task` asks the assistant to review the task in focus.
+
 The plan and the concept are in [`docs/`](docs/) (German).
 
 ## Development

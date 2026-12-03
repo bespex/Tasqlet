@@ -144,3 +144,17 @@ export interface Settings {
   /** Learned Jira projects with their base URL (D26). */
   jira: { project: string; base: string }[];
 }
+
+/** What the AI assistant changed over MCP (plan 2.7, D50), for the feedback with "AI" and "Undo". */
+export type AiChange =
+  | { kind: "checklist_added"; count: number }
+  | { kind: "checklist_removed"; count: number }
+  | { kind: "checklist_moved" }
+  | { kind: "checklist_reordered" }
+  | { kind: "item_checked" }
+  | { kind: "item_unchecked" }
+  | { kind: "note_appended" }
+  | { kind: "resource_added"; label: string }
+  | { kind: "item_renamed" }
+  | { kind: "task_renamed"; title: string }
+  | { kind: "task_added"; title: string; place: "focus" | "intermezzo" | "idea" };

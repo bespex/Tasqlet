@@ -101,6 +101,7 @@
           </div>
           <div class="toastwrap">
             <Toast message={{ text: t("Marked as done"), undo: () => {} }} />
+            <Toast message={{ badge: t("AI"), text: t("Added {n} steps", { n: 3 }), undo: () => {} }} />
           </div>
         </div>
       </section>
@@ -207,6 +208,8 @@
     color: var(--sx-accent-ink);
   }
   .toastwrap {
+    display: grid;
+    gap: 6px;
     margin: 12px 14px 0;
   }
 </style>

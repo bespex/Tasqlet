@@ -10,6 +10,7 @@ import { mockParse } from "./mock-quick";
 import { mockRecentlyDone, mockSearch, searchTerms } from "./mock-search";
 import type {
   Act,
+  AiChange,
   Captured,
   CaptureKey,
   Item,
@@ -175,6 +176,12 @@ export async function watchChanged(onChanged: () => void): Promise<() => void> {
     return () => preview.listeners.delete(onChanged);
   }
   return listen("store-changed", onChanged);
+}
+
+/** Calls `onChange` when the AI assistant changed something over MCP (plan 2.7); not in the preview. */
+export async function watchAi(onChange: (change: AiChange) => void): Promise<() => void> {
+  if (!inTauri()) return () => {};
+  return listen<AiChange>("ai-changed", (e) => onChange(e.payload));
 }
 
 /** Restores the previous version of a damaged data file and leaves read-only mode. */

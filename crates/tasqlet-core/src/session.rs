@@ -45,6 +45,22 @@ impl Session {
         Ok(())
     }
 
+    /// Carry out several actions as one step: `f` works on a copy of the store, which replaces the
+    /// current one only if `f` succeeds. One undo takes all of it back; on `Err` nothing changed.
+    pub fn apply_with<T>(
+        &mut self,
+        f: impl FnOnce(&mut Store) -> Result<T, Error>,
+    ) -> Result<T, Error> {
+        let mut next = self.store.clone();
+        let result = f(&mut next)?;
+        let before = std::mem::replace(&mut self.store, next);
+        if self.history.len() == UNDO_LIMIT {
+            self.history.pop_front();
+        }
+        self.history.push_back(before);
+        Ok(result)
+    }
+
     /// Carry out a continuous edit such as the note's autosave: not a step of its own in the
     /// history. The edit is also made in the remembered states, so undoing an earlier action
     /// does not take the typed text away.
@@ -78,7 +94,7 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{NewItem, Target};
+    use crate::model::{Id, NewItem, Target};
 
     fn now() -> DateTime<Utc> {
         DateTime::from_timestamp(1_795_000_000, 0).unwrap()
@@ -188,6 +204,54 @@ mod tests {
         s.undo().unwrap();
         assert!(s.store().items().is_empty());
         assert!(!s.can_undo());
+    }
+
+    #[test]
+    fn several_actions_make_one_step_or_none() {
+        let mut s = Session::default();
+        let a = NewItem::new("a");
+        let id = a.id;
+        s.apply(
+            Action::Add {
+                item: a,
+                target: Target::Now,
+            },
+            now(),
+        )
+        .unwrap();
+        s.apply_with(|store| {
+            store.apply(
+                Action::AddCheck {
+                    id,
+                    text: "one".into(),
+                },
+                now(),
+            )?;
+            store.apply(
+                Action::AddCheck {
+                    id,
+                    text: "two".into(),
+                },
+                now(),
+            )
+        })
+        .unwrap();
+        assert_eq!(s.store().get(id).unwrap().checklist.len(), 2);
+        // A failing step leaves no trace, not even of the steps before it.
+        let refused = s.apply_with(|store| {
+            store.apply(
+                Action::AddCheck {
+                    id,
+                    text: "three".into(),
+                },
+                now(),
+            )?;
+            store.apply(Action::Finish(Id::generate()), now())
+        });
+        assert!(refused.is_err());
+        assert_eq!(s.store().get(id).unwrap().checklist.len(), 2);
+        s.undo().unwrap();
+        assert!(s.store().get(id).unwrap().checklist.is_empty());
     }
 
     #[test]

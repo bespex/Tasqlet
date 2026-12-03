@@ -3,10 +3,12 @@
 //!
 //! Start-up: a second start hands its request to the running instance and exits (`tasqlet` shows
 //! the popover, `tasqlet --toggle` shows or hides it, `tasqlet add …` and the other commands of the
-//! command line run there). The first start loads the items, puts the icon into the tray and
+//! command line run there). `tasqlet mcp` serves the AI tools on stdio and hands each call to
+//! the running app the same way. The first start loads the items, puts the icon into the tray and
 //! prepares the popover hidden; a command without a running app works on the files and exits.
 
 mod act;
+mod ai;
 mod autostart;
 mod capture;
 mod cli;
@@ -14,6 +16,7 @@ mod data;
 mod hotkey;
 mod i18n;
 mod instance;
+mod mcp;
 mod open;
 mod platform;
 mod popover;
@@ -58,6 +61,15 @@ pub fn run() {
         }
         Ok(Parsed::Version) => {
             println!("tasqlet {}", env!("CARGO_PKG_VERSION"));
+            return;
+        }
+        Ok(Parsed::Mcp) => {
+            let data_dir = data::data_dir();
+            let (runtime, key) = (instance::runtime_dir(), instance::key(&data_dir));
+            if let Err(e) = ai::serve(runtime, key, data_dir) {
+                eprintln!("tasqlet: {e}");
+                std::process::exit(1);
+            }
             return;
         }
         Err(e) => {
@@ -164,6 +176,7 @@ pub fn run() {
                     // Showing a window waits for the main thread: not on the socket's thread.
                     match request {
                         Request::Run { command } => cli::run_in_app(&app, &command),
+                        Request::Ai { tool } => ai::run_in_app(&app, &tool),
                         Request::Show => {
                             let _ = handle.run_on_main_thread(move || popover::show(&app, None));
                             Ok(String::new())

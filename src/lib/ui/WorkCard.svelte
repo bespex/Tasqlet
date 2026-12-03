@@ -2,10 +2,11 @@
   // The work card (#1), draft K2 (D20, docs/KONZEPT.md 6.1): no header row, the title on top, a round
   // button at the top right (✓ done, ▶ when "ready"), small round tools below that show on hover or
   // keyboard focus, then resources, checklist and note, and a footer bar with status and date.
-  import { onDestroy, tick } from "svelte";
+  import { onDestroy, tick, untrack } from "svelte";
   import { Check, Coffee, Ellipsis, File, Link, Mail, Maximize2, Play, Plus } from "@lucide/svelte";
   import { dateLabel } from "../format";
   import { t } from "../i18n";
+  import { mergeNote } from "../note";
   import { icons } from "../places";
   import type { Act, Item } from "../types";
   import Chip from "./Chip.svelte";
@@ -118,14 +119,34 @@
   let noteTimer: ReturnType<typeof setTimeout> | undefined;
   let noteDirty = false;
   let noteFor = "";
+  /** The stored note the field was last in step with. */
+  let noteBase = "";
   $effect(() => {
-    // Take over the note from outside, but never while the user is typing in it.
-    if (item.id !== noteFor) {
-      flushNote();
-      noteFor = item.id;
-    }
-    if (document.activeElement !== noteField && !noteDirty) note = item.note;
+    const incoming = item.note;
+    const id = item.id;
+    untrack(() => {
+      if (id !== noteFor) {
+        flushNote();
+        noteFor = id;
+        note = noteBase = incoming;
+        return;
+      }
+      // While the user is typing, a change from outside must not take their text away; an addition
+      // at the end (the AI assistant's finding) is kept below it.
+      takeNote(noteBase, incoming);
+    });
   });
+  function takeNote(base: string, incoming: string) {
+    if (incoming === base) return;
+    noteBase = incoming;
+    const typing = document.activeElement === noteField || noteDirty;
+    const next = typing ? mergeNote(base, note, incoming) : incoming;
+    if (next === note) return;
+    const field = typing ? noteField : undefined;
+    const [from, to] = [field?.selectionStart ?? 0, field?.selectionEnd ?? 0];
+    note = next;
+    if (field) void tick().then(() => field.setSelectionRange(from, to));
+  }
   function fitNote() {
     if (!noteField) return;
     noteField.style.height = "auto";
@@ -146,6 +167,7 @@
     clearTimeout(noteTimer);
     if (!noteDirty) return;
     noteDirty = false;
+    noteBase = note;
     void run({ kind: "set_note", id: noteFor || item.id, note });
   }
   onDestroy(flushNote);

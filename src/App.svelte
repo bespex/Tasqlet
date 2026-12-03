@@ -12,6 +12,7 @@
     openResource,
     restoreBackup,
     undo,
+    watchAi,
     watchCapture,
     watchChanged,
     watchHidden,
@@ -29,6 +30,7 @@
   import { appearanceOf, applyAppearance } from "./lib/theme";
   import { MANY_IN_FOCUS } from "./lib/queue";
   import { showToast } from "./lib/toast.svelte";
+  import { aiText } from "./lib/ai";
   import type { Act, Item, Snapshot } from "./lib/types";
   import Notice from "./lib/ui/Notice.svelte";
   import ElaborateView from "./lib/ui/ElaborateView.svelte";
@@ -143,6 +145,7 @@
       watchChanged(reload),
       watchCapture(() => quick.focus()),
       watchDrop(onDrop),
+      watchAi((change) => showToast({ badge: t("AI"), text: aiText(change), undo: () => void undoLast() })),
       // The settings window changed language or look: show it here at once (D40)
       watchSettings(
         () =>

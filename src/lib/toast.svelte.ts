@@ -3,6 +3,8 @@
 
 export interface ToastMessage {
   text: string;
+  /** A short mark before the text, e.g. "AI" for a change by the assistant. */
+  badge?: string;
   /** Shown as "Undo" button; the toast closes after it ran. */
   undo?: () => void;
 }

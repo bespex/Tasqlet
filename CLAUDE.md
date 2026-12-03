@@ -2,7 +2,7 @@
 
 Persönliches Fokus- und Notiz-Werkzeug im Linux-Tray: einfach erfassen, schnell überblicken, kurze
 Wege zu den Arbeitsmitteln. Tauri 2 (Rust, `src-tauri/`), Domäne in `crates/tasqlet-core/`, Frontend
-Svelte 5 + TypeScript (`src/`). Stand: Phase 0 und Schritte 1.1–1.10, 2.1 bis 2.5, schlanke Einstellungen, Release 0.2.0 und 0.3.0 (Rahmen der Familie, Popover oder Seitenleiste, D41, D42) fertig, 2.6 Themenwahl über das Kit gebaut, Alltagstest läuft, bei 1.4 steht die Abnahme am Desktop noch aus.
+Svelte 5 + TypeScript (`src/`). Stand: Phase 0 und Schritte 1.1–1.10, 2.1 bis 2.5, schlanke Einstellungen, Release 0.2.0 und 0.3.0 (Rahmen der Familie, Popover oder Seitenleiste, D41, D42) fertig, 2.7 (MCP für die Aufgabe im Fokus) fertig, 2.6 Themenwahl über das Kit gebaut, Alltagstest läuft, bei 1.4 steht die Abnahme am Desktop noch aus.
 
 ## Lesen, bevor gearbeitet wird
 
@@ -114,6 +114,8 @@ Browser-Vorschau prüfen.
 | `crates/tasqlet-core/tests/invariants.rs` | `proptest`: beliebige Aktionsfolgen halten alle Invarianten |
 | `crates/tasqlet-core/src/search.rs` | Volltextsuche über alle Einträge (`search`, `recently_done`), Rang je Fundstelle |
 | `crates/tasqlet-core/src/cli.rs`, `src-tauri/src/cli.rs` | Kommandozeile `add`/`open`/`current`/`list`: Argumente und Ausführung im Core; Hülle führt sie in der App (Socket) oder direkt auf den Dateien aus |
+| `crates/tasqlet-core/src/ai.rs` | Werkzeuge für KI-Assistenten (MCP, D50): nur die Aufgabe im Fokus, ID-Prüfung, je Aufruf ein Undo-Schritt, Beschreibungen und Schemas, Prompt `review_task` |
+| `src-tauri/src/mcp.rs`, `src-tauri/src/ai.rs` | `tasqlet mcp`: App-neutraler stdio-Server (`rmcp`, soll ins Kit-Crate K6); Aufruf über den Socket der App oder direkt auf den Dateien, Ereignis `ai-changed` |
 | `crates/tasqlet-core/src/overview.rs` | Stand auf einen Blick (Modus, Zahl, aktuelle und nächste Aufgabe) für das Tray |
 | `src-tauri/src/lib.rs` | Start (Einzelinstanz, `--toggle`), Tauri-Builder, Commands (`schema_version`, `snapshot`) |
 | `src-tauri/src/act.rs` | Befehl `act`: Änderungen an einem Eintrag (Karte) als `Action` an den Core |
@@ -138,7 +140,7 @@ Browser-Vorschau prüfen.
 | `src/lib/places.ts` | Symbol und Name je Ort (Im Fokus, Aufgaben, Zwischendurch, Ideen, Delegiert, Erledigt; D45) |
 | `src/lib/theme.ts` | Erscheinungsbild: Vorgabe (Leitstand), angebotene Achsen, `appearanceOf`, `applyAppearance` |
 | `src/lib/i18n.ts`, `src/lib/i18n.de.ts` | `t("English text")`, deutsches Wörterbuch |
-| `src/lib/toast.svelte.ts`, `src/lib/ui/` | Rückmeldung mit „Rückgängig“; Bausteine: Tabs, Chip, Row, Section, Notice, Toast |
+| `src/lib/toast.svelte.ts`, `src/lib/ai.ts`, `src/lib/ui/` | Rückmeldung mit „Rückgängig“ (Marke „KI“ für Änderungen des Assistenten); Bausteine: Tabs, Chip, Row, Section, Notice, Toast |
 | `src/lib/ui/WorkCard.svelte` | Arbeitskarte #1 nach K2 (D20): runder Knopf, Hover-Knöpfe, Arbeitsmittel, Checkliste, Notiz, Fußleiste, Pausenansicht |
 | `src/lib/ui/SearchView.svelte`, `Mark.svelte`, `src/lib/mock-search.ts` | Suchansicht mit Markierung; vereinfachte Suche nur für die Vorschau |
 | `src/lib/ui/IdeasView.svelte`, `DelegatedView.svelte` | Reiter „Ideen“ (Karten, Brainstorm) und „Delegiert“ (nach Person gruppiert) |

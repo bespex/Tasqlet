@@ -180,17 +180,24 @@ den Menschen dabei **unterstützen** und Ergebnisse zurückschreiben. Der Server
 App, spricht über den Socket mit der laufenden App (ohne App direkt mit der Datei, wie die CLI) und
 bleibt rein lokal.
 
+Die KI sieht nur die **Aufgabe im Fokus** (#1, D50): Wer will, dass sie an einer Aufgabe mitarbeitet,
+nimmt diese zuerst in den Fokus. Lesen aller Einträge folgt später (Roadmap 2.9).
+
 | Art | Werkzeuge | Wirkung |
 |---|---|---|
-| Lesen | `current_task`, `get_task`, `list_tasks`, `search` | aktuelle Aufgabe mit Checkliste, Notiz, Arbeitsmitteln; Listen nach Zustand; Suche inklusive Erledigtem |
-| Ergänzen | `add_task`, `add_checklist_items`, `append_note`, `add_resource`, `check_item` | neue Aufgabe (wie die Schnelleingabe), Aufgabe in Schritte zerlegen, Befund in die Notiz, Link oder Datei anhängen, Schritt abhaken |
+| Lesen | `current_task` | #1 mit Notiz, Checkliste (mit IDs) und Arbeitsmitteln; ob sie läuft oder Pause ist |
+| Checkliste | `add_checklist_items`, `remove_checklist_items`, `move_checklist_item`, `reorder_checklist`, `check_item`, `rename_checklist_item` | Schritte ergänzen (auch an einer Stelle), löschen, umsortieren, abhaken, umformulieren (Stelle und Haken bleiben) |
+| Ergänzen | `rename_task`, `append_note`, `add_resource`, `add_task` | Titel schärfen, Befund an die Notiz, Link oder Datei anhängen, neuer Eintrag: Aufgabe ans Ende des Fokus, für zwischendurch oder als Idee (Checkliste wird dort zu Stichpunkten) |
 | Vorlage | Prompt `review_task` | „Prüfe diese Aufgabe: Ist sie klar, fehlen Schritte oder Arbeitsmittel?“ |
 
+- **Nur auf Wunsch und nur an #1:** Jedes Schreibwerkzeug nennt die ID der Aufgabe aus `current_task`.
+  Ist inzwischen eine andere Aufgabe #1, lehnt Tasqlet ab. Die Werkzeuge beschreiben sich als „nur,
+  wenn der Nutzer darum bittet“.
 - **Was die KI nicht darf:** Aufgaben übernehmen, erledigen, umsortieren, delegieren oder löschen. Was
-  als Nächstes dran ist und was fertig ist, entscheidet der Mensch (D4). Neue Aufgaben landen höchstens
-  am Ende der Fokus-Liste, nie auf #1.
-- **Sichtbar und umkehrbar:** Jede Änderung der KI erscheint im Popover als Rückmeldung mit Kennzeichen
-  „KI“ und „Rückgängig“ und liegt im normalen Undo-Verlauf.
+  als Nächstes dran ist und was fertig ist, entscheidet der Mensch (D4). Neue Aufgaben landen am Ende
+  der Fokus-Liste, nie auf #1.
+- **Sichtbar und umkehrbar:** Jeder Aufruf ist ein Undo-Schritt und erscheint im Popover als
+  Rückmeldung mit Kennzeichen „KI“ und „Rückgängig“.
 - Ohne Zeitbezug wie überall (D1, D2): Die KI bekommt keine Laufzeiten, Fristen werden nicht ausgewertet.
 
 ## 4. Überblick
