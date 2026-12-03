@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { act, inTauri, loadSnapshot, mock, openAll, openResource, schemaVersion, undo, watchChanged } from "./backend";
+import {
+  act,
+  capture,
+  inTauri,
+  loadSnapshot,
+  mock,
+  openAll,
+  openResource,
+  schemaVersion,
+  undo,
+  watchChanged,
+} from "./backend";
 import { mockSnapshot } from "./mock-data";
 
 describe("backend outside Tauri", () => {
@@ -100,16 +111,33 @@ describe("act in the preview", () => {
 describe("resources in the preview", () => {
   const current = async () => (await loadSnapshot()).items.find((i) => i.active)!;
 
-  it("lists the most important first and keeps each digit fixed", async () => {
+  it("keeps the user's order when opening, and numbers by position after moving", async () => {
     mock.reset();
     const item = await current();
-    expect(item.resources.map((r) => r.digit)).toEqual([1, 2, 3, 4, 5]);
     const fourth = item.resources[3];
     await openResource(item.id, fourth.id);
+    expect((await current()).resources.map((r) => r.id)).toEqual(item.resources.map((r) => r.id));
+    await act({ kind: "move_resource", id: item.id, resource: fourth.id, delta: -9 });
     const after = await current();
-    expect(after.resources[0].id).toBe(fourth.id); // opened last: first in the list
-    expect(after.resources[0].digit).toBe(4); // but still Alt+4
-    expect(after.resources.slice(1).map((r) => r.digit)).toEqual([1, 2, 3, 5]);
+    expect(after.resources[0].id).toBe(fourth.id);
+    expect(after.resources.map((r) => r.digit)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it("deletes an idea and brings it back with undo", async () => {
+    mock.reset();
+    const idea = (await loadSnapshot()).items.find((i) => i.state === "idea")!;
+    await act({ kind: "delete", id: idea.id });
+    expect((await loadSnapshot()).items.some((i) => i.id === idea.id)).toBe(false);
+    await undo();
+    expect((await loadSnapshot()).items.some((i) => i.id === idea.id)).toBe(true);
+  });
+
+  it("moves a checklist step", async () => {
+    mock.reset();
+    const item = await current();
+    const [first, second] = item.checklist;
+    await act({ kind: "move_check", id: item.id, check: first.id, delta: 1 });
+    expect((await current()).checklist.slice(0, 2).map((c) => c.id)).toEqual([second.id, first.id]);
   });
 
   it("opening is no undo step; removing is", async () => {
@@ -129,5 +157,25 @@ describe("resources in the preview", () => {
     await expect(openResource(item.id, "nope")).rejects.toThrow();
     await openAll(item.id);
     expect((await current()).resources.every((r) => r.used_at)).toBe(true);
+  });
+});
+
+describe("multi-line quick entry in the preview", () => {
+  const text = "Release vorbereiten\nmit dem Team\n- Changelog\n* Tag setzen";
+
+  it("makes steps for a task", async () => {
+    mock.reset();
+    await capture(text, "focus");
+    const item = (await loadSnapshot()).items.find((i) => i.title === "Release vorbereiten")!;
+    expect(item.note).toBe("mit dem Team");
+    expect(item.checklist.map((c) => c.text)).toEqual(["Changelog", "Tag setzen"]);
+  });
+
+  it("keeps bullets in the note for an idea", async () => {
+    mock.reset();
+    await capture(text, "idea");
+    const item = (await loadSnapshot()).items.find((i) => i.title === "Release vorbereiten")!;
+    expect(item.note).toBe("mit dem Team\n- Changelog\n- Tag setzen");
+    expect(item.checklist).toEqual([]);
   });
 });

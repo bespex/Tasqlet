@@ -66,6 +66,8 @@ export interface QuickEntry {
   date: string | null;
   delegate_to: string | null;
   resources: { type: ResourceType; target: string; label: string | null; shown: string }[];
+  /** The lines below the first: description; `step` lines become checklist items (bullets for ideas). */
+  body: { text: string; step: boolean }[];
 }
 
 /** The key the quick entry was saved with (docs/KONZEPT.md 3.1). */
@@ -101,8 +103,14 @@ export type Act =
   | { kind: "brainstorm"; id: string; text: string }
   | { kind: "rename_check"; id: string; check: string; text: string }
   | { kind: "remove_check"; id: string; check: string }
+  | { kind: "move_check"; id: string; check: string; delta: number }
+  | { kind: "move_resource"; id: string; resource: string; delta: number }
+  | { kind: "delete"; id: string }
   | { kind: "set_date"; id: string; date: string | null }
   | { kind: "remove_resource"; id: string; resource: string };
+
+/** Which items the search looks at. */
+export type SearchScope = "all" | "open" | "done";
 
 /** What the search returns: hits best first, or the recently finished items without a query. */
 export interface SearchResult {

@@ -1,14 +1,15 @@
 <script lang="ts">
   // The search (docs/KONZEPT.md 6.4, plan 1.10): a field, below it the hits with the words marked.
   // Without words it shows what was finished lately. A click unfolds a simple detail view with the
-  // actions "Take over" and "Back to focus"; the full elaboration comes with plan 2.4.
+  // actions that bring it to any place, finished items too (D45). A filter limits it to open or finished.
   import { onMount } from "svelte";
   import { File, Link, Mail, Search as SearchIcon, X } from "@lucide/svelte";
   import { search } from "../backend";
   import { dateLabel } from "../format";
   import { t } from "../i18n";
+  import { icons, placeName, placeOf } from "../places";
   import { searchTerms } from "../mock-search";
-  import type { Act, Item, SearchResult } from "../types";
+  import type { Act, Item, SearchResult, SearchScope } from "../types";
   import Chip from "./Chip.svelte";
   import Mark from "./Mark.svelte";
 
@@ -26,6 +27,12 @@
   } = $props();
 
   let query = $state("");
+  let scope = $state<SearchScope>("all");
+  const scopes: { id: SearchScope; label: () => string }[] = [
+    { id: "all", label: () => t("All") },
+    { id: "open", label: () => t("Open") },
+    { id: "done", label: () => t("Done") },
+  ];
   let result = $state<SearchResult>({ recent: true, items: [] });
   let unfolded = $state<string | null>(null);
   let field: HTMLInputElement;
@@ -36,13 +43,14 @@
 
   async function lookup() {
     const mine = ++asked;
-    const found = await search(query);
+    const found = await search(query, scope);
     if (mine === asked) result = found;
   }
 
   // New words: after a short pause, so typing does not ask for every key. Changed items: at once.
   $effect(() => {
     void query;
+    void scope;
     clearTimeout(timer);
     timer = setTimeout(lookup, 80);
     return () => clearTimeout(timer);
@@ -60,19 +68,11 @@
     return dateLabel(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`);
   };
 
+  /** Where a hit stands, in words; the symbol comes from `placeOf`. */
   function where(item: Item): string {
-    switch (item.state) {
-      case "focus":
-        return item.active ? t("In progress") : t("Focus");
-      case "intermezzo":
-        return t("In between");
-      case "idea":
-        return t("Idea");
-      case "delegated":
-        return `${t("Delegated")} @${item.delegated_to ?? ""}`;
-      case "done":
-        return `${t("Done")} ${dayOf(item.done_at)}`;
-    }
+    if (item.state === "delegated") return `${placeName("delegated")} @${item.delegated_to ?? ""}`;
+    if (item.state === "done") return `${t("Done")} ${dayOf(item.done_at)}`;
+    return placeName(placeOf(item));
   }
 
   /** The first line of the note or the checklist that holds one of the words, if the title does not. */
@@ -85,7 +85,8 @@
   }
 
   const takeOver = (item: Item) => run({ kind: "start", id: item.id }, t("Now in progress"));
-  const backToFocus = (item: Item) => run({ kind: "send_to", id: item.id, to: "focus" }, t("Back in focus"));
+  const sendTo = (item: Item, to: "focus" | "intermezzo" | "idea", message: string) =>
+    run({ kind: "send_to", id: item.id, to }, message);
 </script>
 
 <div class="sv">
@@ -106,18 +107,33 @@
 
   <div class="head">
     {#if result.recent}
-      {t("Recently finished")}
-    {:else}
+      <icons.done size={13} />{t("Recently finished")}
+    {:else if terms.length}
       {t("{n} hits", { n: result.items.length })}
     {/if}
+    <span class="sp"></span>
+    <span class="scope" role="group" aria-label={t("Search in")}>
+      {#each scopes as s (s.id)}
+        <button class:on={scope === s.id} aria-pressed={scope === s.id} onclick={() => (scope = s.id)}>
+          {#if s.id === "done"}<icons.done size={12} />{/if}{s.label()}
+        </button>
+      {/each}
+    </span>
   </div>
 
   {#if result.items.length === 0}
-    <p class="none">{result.recent ? t("Nothing finished yet.") : t("Nothing found.")}</p>
+    <p class="none">
+      {result.recent
+        ? t("Nothing finished yet.")
+        : terms.length
+          ? t("Nothing found.")
+          : t("Type a word to search the open items.")}
+    </p>
   {/if}
 
   <ul role="list">
     {#each result.items as item (item.id)}
+      {@const Icon = icons[placeOf(item)]}
       <li class:open={unfolded === item.id}>
         <button
           class="hit"
@@ -125,7 +141,7 @@
           onclick={() => (unfolded = unfolded === item.id ? null : item.id)}
         >
           <span class="t"><Mark text={item.title || t("Untitled")} {terms} /></span>
-          <span class="w" class:done={item.state === "done"}>{where(item)}</span>
+          <span class="w" class:done={item.state === "done"}><Icon size={12} />{where(item)}</span>
           {#if snippet(item)}<span class="s"><Mark text={snippet(item)} {terms} /></span>{/if}
         </button>
         {#if unfolded === item.id}
@@ -147,10 +163,33 @@
             {/if}
             <div class="acts">
               {#if !item.active}
-                <button class="primary" onclick={() => takeOver(item)}>{t("Take over")}</button>
+                <button class="primary" title={t("Take over now")} onclick={() => takeOver(item)}>
+                  <icons.now size={14} />{t("Take over")}
+                </button>
               {/if}
               {#if item.state !== "focus"}
-                <button onclick={() => backToFocus(item)}>{t("Back to focus")}</button>
+                <button
+                  title={t("To the end of the tasks")}
+                  onclick={() => sendTo(item, "focus", t("Back in the tasks"))}
+                >
+                  <icons.end size={14} />{t("Tasks")}
+                </button>
+              {/if}
+              {#if item.state !== "intermezzo"}
+                <button
+                  title={t("Into the bar for small things in between")}
+                  onclick={() => sendTo(item, "intermezzo", t("Put into “In between”"))}
+                >
+                  <icons.intermezzo size={14} />{t("In between")}
+                </button>
+              {/if}
+              {#if item.state !== "idea"}
+                <button
+                  title={t("Into the ideas, without urgency")}
+                  onclick={() => sendTo(item, "idea", t("Saved as idea"))}
+                >
+                  <icons.idea size={14} />{t("To the ideas")}
+                </button>
               {/if}
             </div>
           </div>
@@ -199,10 +238,45 @@
     background: var(--sx-hover);
   }
   .head {
-    padding: 12px 16px 4px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 26px;
+    padding: 10px 16px 4px;
     font-size: 12px;
     font-weight: 600;
     color: var(--sx-ink-2);
+  }
+  .sp {
+    flex: 1;
+  }
+  .scope {
+    display: inline-flex;
+    font-weight: 500;
+  }
+  .scope button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font: inherit;
+    font-size: 12px;
+    color: var(--sx-ink-2);
+    background: none;
+    border: 1px solid var(--sx-line-strong);
+    margin-left: -1px;
+    padding: 2px 9px;
+  }
+  .scope button:first-child {
+    border-radius: var(--sx-radius-l) 0 0 var(--sx-radius-l);
+  }
+  .scope button:last-child {
+    border-radius: 0 var(--sx-radius-l) var(--sx-radius-l) 0;
+  }
+  .scope button.on {
+    background: var(--sx-accent-soft);
+    color: var(--sx-accent-ink);
+    border-color: var(--sx-accent);
+    position: relative;
   }
   .none {
     margin: 18px 16px;
@@ -240,6 +314,9 @@
     white-space: nowrap;
   }
   .w {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     font-size: 11.5px;
     color: var(--sx-ink-2);
     white-space: nowrap;
@@ -285,9 +362,13 @@
   }
   .acts {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
   }
   .acts button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     border: 1px solid var(--sx-line-strong);
     background: var(--sx-surface);
     color: var(--sx-ink);

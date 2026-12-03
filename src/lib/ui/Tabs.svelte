@@ -1,11 +1,11 @@
 <script lang="ts">
-  // Header of the popover (D41, kit K9): app mark, tabs Fokus, Ideen, Delegiert with their counts, then
+  // Header of the popover (D41, kit K9): app mark, tabs Aufgaben, Ideen, Delegiert (each with its symbol, D45) with their counts, then
   // the tools in the order every be spex tray app uses: search, pin, settings.
   import { Pin, Search, Settings } from "@lucide/svelte";
   import { t } from "../i18n";
   import { withKey } from "../keys";
 
-  type Tab = { id: string; label: string; count: number };
+  type Tab = { id: string; label: string; count: number; icon?: typeof Pin };
 
   let {
     tabs,
@@ -48,6 +48,7 @@
       aria-selected={tab.id === active}
       onclick={() => onselect(tab.id)}
     >
+      {#if tab.icon}<tab.icon size={15} />{/if}
       {tab.label}
       <span class="n">{tab.count}</span>
     </button>

@@ -3,8 +3,9 @@
   // line back to the quick entry), Enter takes over, Alt+↑/↓ move, Alt+Home next. Sorting by pointer
   // goes through the grip (no HTML5 drag and drop, which WebKitGTK handles badly).
   import { tick } from "svelte";
-  import { Link, ListStart, Maximize2, Play } from "@lucide/svelte";
+  import { Link, Maximize2 } from "@lucide/svelte";
   import { t } from "../i18n";
+  import { icons } from "../places";
   import { withKey } from "../keys";
   import { dropIndex, moveDelta } from "../queue";
   import type { Act, Item } from "../types";
@@ -140,7 +141,7 @@
   const marked = $derived(drag && moveDelta(drag.from, drag.drop) !== 0 ? drag.y : null);
 </script>
 
-<div class="list" role="listbox" tabindex="-1" aria-label={t("Focus")} bind:this={list} {onkeydown}>
+<div class="list" role="listbox" tabindex="-1" aria-label={t("Tasks")} bind:this={list} {onkeydown}>
   {#each items as item, i (item.id)}
     <Row
       id={item.id}
@@ -182,7 +183,7 @@
             aria-label={t("As next")}
             onclick={(e) => (e.stopPropagation(), void run({ kind: "to_next", id: item.id }))}
           >
-            <ListStart size={16} />
+            <icons.next size={16} />
           </button>
         {/if}
         <button
@@ -191,7 +192,7 @@
           aria-label={t("Take over now")}
           onclick={(e) => (e.stopPropagation(), void start(item))}
         >
-          <Play size={16} />
+          <icons.now size={16} />
         </button>
       {/snippet}
     </Row>

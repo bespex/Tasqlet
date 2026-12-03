@@ -42,8 +42,9 @@ function kind(word: string): ResourceType | null {
   return null;
 }
 
-export function mockParse(text: string, today: Date = new Date()): QuickEntry {
-  const entry: QuickEntry = { title: "", date: null, delegate_to: null, resources: [] };
+export function mockParse(input: string, today: Date = new Date()): QuickEntry {
+  const [text, ...rest] = input.split("\n");
+  const entry: QuickEntry = { title: "", date: null, delegate_to: null, resources: [], body: [] };
   const words: string[] = [];
   for (const raw of text.split(/\s+/).filter(Boolean)) {
     const word = raw.replace(/^[<("]+|[.,;:!?)>"]+$/g, "");
@@ -70,6 +71,26 @@ export function mockParse(text: string, today: Date = new Date()): QuickEntry {
     if (base) entry.resources.push({ type: "url", target: `${base}/browse/${word}`, label: null, shown: word });
     words.push(raw);
   }
-  entry.title = words.join(" ") || entry.resources[0]?.shown || "";
+  entry.title = words.join(" ") || (rest.join("").trim() ? "" : entry.resources[0]?.shown || "");
+  // Like the core: links leave the text and become resources, "- " and "* " lines are steps.
+  for (const line of rest) {
+    const step = line.match(/^\s*[-*]\s+(\S.*)$/);
+    let lineText = step ? step[1].trim() : line.trimEnd();
+    const links = lineText.split(/\s+/).filter((w) => kind(w));
+    for (const link of links) {
+      if (!entry.resources.some((r) => r.target === link))
+        entry.resources.push({ type: kind(link)!, target: link, label: null, shown: label(link) });
+    }
+    if (links.length) {
+      lineText = lineText
+        .split(/\s+/)
+        .filter((w) => w && !kind(w))
+        .join(" ");
+      if (!lineText) continue;
+    }
+    entry.body.push({ text: lineText, step: !!step });
+  }
+  while (entry.body.length && !entry.body[0].text.trim()) entry.body.shift();
+  while (entry.body.length && !entry.body[entry.body.length - 1].text.trim()) entry.body.pop();
   return entry;
 }

@@ -135,6 +135,7 @@ Browser-Vorschau prüfen.
 | `src/lib/backend.ts` | alle Aufrufe an Rust, mit Mock (`inTauri`, `mock`) |
 | `src/lib/types.ts`, `src/lib/mock-data.ts` | Datenmodell aus Sicht der UI, Beispieldaten aus dem Dummy |
 | `src/app.css` | bindet `@bespex/themes/sx.css` ein (Rollen `--sx-*`, Zonen `.sx-emphasis` und `.sx-chrome`), Basis-Stile |
+| `src/lib/places.ts` | Symbol und Name je Ort (Im Fokus, Aufgaben, Zwischendurch, Ideen, Delegiert, Erledigt; D45) |
 | `src/lib/theme.ts` | Erscheinungsbild: Vorgabe (Leitstand), angebotene Achsen, `appearanceOf`, `applyAppearance` |
 | `src/lib/i18n.ts`, `src/lib/i18n.de.ts` | `t("English text")`, deutsches Wörterbuch |
 | `src/lib/toast.svelte.ts`, `src/lib/ui/` | Rückmeldung mit „Rückgängig“; Bausteine: Tabs, Chip, Row, Section, Notice, Toast |

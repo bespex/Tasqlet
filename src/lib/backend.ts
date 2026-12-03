@@ -17,6 +17,7 @@ import type {
   PopoverPosition,
   QuickEntry,
   SearchResult,
+  SearchScope,
   Settings,
   SidebarSide,
   Snapshot,
@@ -47,14 +48,20 @@ function sampleLang(): "de" | "en" {
   return language === "auto" ? systemLang() : language;
 }
 
-/** Most important resource first (last opened, then order of adding), each with its fixed digit. */
+/** The resources stay in the user's order; each gets its `Alt+n` digit by position. */
 export function rankResources(items: Item[]): Item[] {
   for (const item of items) {
-    const added = item.resources.map((r, index) => ({ ...r, digit: index < 9 ? index + 1 : null, index }));
-    added.sort((a, b) => (b.used_at ?? "").localeCompare(a.used_at ?? "") || a.index - b.index);
-    item.resources = added.map(({ index: _index, ...r }) => r);
+    item.resources = item.resources.map((r, index) => ({ ...r, digit: index < 9 ? index + 1 : null }));
   }
   return items;
+}
+
+/** Moves the entry with `id` by `delta` places, stopping at the ends. */
+function shift<T extends { id: string }>(list: T[], id: string, delta: number) {
+  const from = list.findIndex((e) => e.id === id);
+  if (from < 0) throw new Error("unknown entry");
+  const [entry] = list.splice(from, 1);
+  list.splice(Math.max(0, Math.min(list.length, from + delta)), 0, entry);
 }
 
 /** Mock values for the browser preview and for tests. */
@@ -206,7 +213,7 @@ export async function parseQuick(text: string): Promise<QuickEntry> {
 export async function capture(text: string, key: CaptureKey): Promise<Captured> {
   if (inTauri()) return invoke<Captured>("capture", { text, key });
   const entry = mockParse(text);
-  if (!entry.title && entry.resources.length === 0) throw new Error("nothing to save");
+  if (!entry.title && entry.resources.length === 0 && entry.body.length === 0) throw new Error("nothing to save");
   preview.history.push(structuredClone(preview.snapshot));
   const items = preview.snapshot.items;
   const focus = () => items.filter((i) => i.state === "focus").sort((a, b) => a.order - b.order);
@@ -220,8 +227,14 @@ export async function capture(text: string, key: CaptureKey): Promise<Captured> 
     active: false,
     last_active: false,
     order: 0,
-    note: "",
-    checklist: [],
+    note: entry.body
+      .filter((l) => !l.step || placed === "idea")
+      .map((l) => (l.step ? `- ${l.text}` : l.text))
+      .join("\n"),
+    checklist:
+      placed === "idea"
+        ? []
+        : entry.body.filter((l) => l.step).map((l) => ({ id: newId("mc"), text: l.text, done: false })),
     resources: entry.resources.map((r, i) => ({ ...r, id: newId("mr"), used_at: null })),
     date: entry.date,
     delegated_to: entry.delegate_to,
@@ -414,6 +427,20 @@ export async function act(change: Act): Promise<void> {
       item.checklist = item.checklist.filter((c) => c.id !== change.check);
       break;
     }
+    case "move_check":
+      shift(find(change.id).checklist, change.check, change.delta);
+      break;
+    case "move_resource":
+      shift(find(change.id).resources, change.resource, change.delta);
+      break;
+    case "delete": {
+      find(change.id);
+      items.splice(
+        items.findIndex((i) => i.id === change.id),
+        1,
+      );
+      break;
+    }
     case "set_date":
       find(change.id).date = change.date;
       break;
@@ -436,7 +463,7 @@ export async function act(change: Act): Promise<void> {
   preview.changed();
 }
 
-/** Opens one resource of an item and ranks it first. The preview only marks it as used. */
+/** Opens one resource of an item and notes the time. The preview only marks it as used. */
 export async function openResource(id: string, resource: string): Promise<void> {
   if (inTauri()) return invoke("open_resource", { id, resource });
   const found = preview.snapshot.items.find((i) => i.id === id)?.resources.find((r) => r.id === resource);
@@ -445,7 +472,7 @@ export async function openResource(id: string, resource: string): Promise<void> 
   preview.changed();
 }
 
-/** Opens all resources of an item, most important first. */
+/** Opens all resources of an item, in their order. */
 export async function openAll(id: string): Promise<void> {
   if (inTauri()) return invoke("open_all", { id });
   const item = preview.snapshot.items.find((i) => i.id === id);
@@ -456,11 +483,12 @@ export async function openAll(id: string): Promise<void> {
 }
 
 /** Full text search over everything, finished items included; without words the recently finished. */
-export async function search(query: string): Promise<SearchResult> {
-  if (inTauri()) return invoke<SearchResult>("search", { query });
-  const items = mock.snapshot().items;
-  const recent = searchTerms(query).length === 0;
-  return { recent, items: recent ? mockRecentlyDone(items) : mockSearch(items, query) };
+export async function search(query: string, scope: SearchScope = "all"): Promise<SearchResult> {
+  if (inTauri()) return invoke<SearchResult>("search", { query, scope });
+  const items = mock.snapshot().items.filter((i) => scope === "all" || (scope === "done") === (i.state === "done"));
+  const blank = searchTerms(query).length === 0;
+  const recent = blank && scope !== "open";
+  return { recent, items: recent ? mockRecentlyDone(items) : blank ? [] : mockSearch(items, query) };
 }
 
 /** The preview's settings live in the session, so a reload (language switch) keeps them. */

@@ -51,8 +51,8 @@ Strukturieren (Checkliste) und zum Merken (Notiz).
 | `state` | Bedeutung | Ort in der Oberfläche |
 |---|---|---|
 | `idea` | roher Gedanke, wachsende Notiz | Reiter **Ideen** |
-| `focus` | dringend, in fester Reihenfolge (#1, #2, …) | Reiter **Fokus**, Hauptliste |
-| `intermezzo` | klein, ohne Eile | Reiter **Fokus**, Leiste unten (⚡) |
+| `focus` | dringend, in fester Reihenfolge (#1, #2, …) | Reiter **Aufgaben**, Hauptliste (#1 „Im Fokus“) |
+| `intermezzo` | klein, ohne Eile | Reiter **Aufgaben**, Leiste unten (⚡) |
 | `delegated` | abgegeben an `@Name`, im Blick behalten | Reiter **Delegiert** |
 | `done` | erledigt, bleibt durchsuchbar | nur in der Suche |
 
@@ -134,17 +134,20 @@ erlaubt spätere Migrationen. Für Menschen gibt es `tasqlet export --markdown`.
 
 ### 3.1 Schnelleingabe
 
-Das Eingabefeld oben ist beim Öffnen fokussiert. Unter dem Feld stehen die Ziele, **sortiert nach
-Dringlichkeit**:
+Das Eingabefeld oben ist beim Öffnen fokussiert. Sobald Text im Feld steht, stehen darunter die Ziele,
+**sortiert nach Dringlichkeit** (D47):
 
 | Taste | Ziel | Wirkung |
 |---|---|---|
 | `Strg ⇧ ⏎` | **Jetzt** | sofort `active` auf #1, die bisherige rückt auf #2 |
 | `Strg ⏎` | **Fokus** | ans Ende der Fokus-Liste, die aktuelle Arbeit bleibt |
-| `Alt ⏎` | **Zwischendurch** | in die Leiste unten |
-| `⏎` | **Idee** | in die Ideen, ohne Dringlichkeit |
+| `Alt ⇧ ⏎` | **Zwischendurch** | in die Leiste unten |
+| `Alt ⏎` | **Idee** | in die Ideen, ohne Dringlichkeit |
 
-Jedes Speichern meldet sich kurz zurück, mit „Rückgängig“ (z. B. „Als Idee gespeichert (Strg ⏎ = Fokus)“).
+`Strg` steht für Aufgaben, `Alt` für alles andere, `⇧` jeweils für das Dringendere. `⏎` allein fügt
+eine neue Zeile ein; gespeichert wird nur bewusst mit `Strg` oder `Alt` (D48).
+
+Jedes Speichern meldet sich kurz zurück, mit „Rückgängig“ (z. B. „Als Idee gespeichert“).
 
 **Kürzel beim Tippen** werden live erkannt und unter dem Feld angezeigt:
 
@@ -152,6 +155,12 @@ Jedes Speichern meldet sich kurz zurück, mit „Rückgängig“ (z. B. „Als I
 - `!heute`, `!morgen`, `!fr`, `!28.11.`: notiert ein Datum.
 - Eine URL oder ein Pfad wird Arbeitsmittel und verschwindet aus dem Titel.
 - Ein Link allein ergibt einen Eintrag mit Smart-Label als Titel (`PR #42`).
+
+**Mehrzeilig (D46, D48):** `⏎` fügt eine neue Zeile ein, das Feld wächst bis 250 px und scrollt dann. Die
+erste Zeile ist der Titel, die weiteren die Beschreibung (Notiz). Zeilen mit `- ` oder `* ` am Anfang
+werden bei Aufgaben (Jetzt, Aufgaben, Zwischendurch, Delegiert) Checklistenpunkte, bei einer Idee
+Stichpunkte der Notiz. Mit `@Name` legt jede Speichertaste den Eintrag unter Delegiert ab. `@Name` und `!Datum` zählen nur in der Titelzeile; Links und Pfade werden in jeder
+Zeile Arbeitsmittel.
 
 ### 3.2 Weitere Wege
 
@@ -197,13 +206,12 @@ bleibt rein lokal.
 
 ## 5. Kurze Wege zu den Arbeitsmitteln
 
-- An der Arbeitskarte stehen **die drei wichtigsten** Arbeitsmittel als Chips. Wichtig heißt: zuletzt
-  aufgerufen (`used_at`), sonst in der Reihenfolge des Hinzufügens.
-- Der Chip **`…`** öffnet ein Menü mit allen Arbeitsmitteln (zuletzt benutzte oben), dazu „Alle öffnen“
-  und „Link oder Datei hinzufügen“.
-- `Alt+1` … `Alt+9` öffnet das n-te Arbeitsmittel der aktuellen Aufgabe. **Die Ziffer gehört fest zum
-  Arbeitsmittel** (Reihenfolge des Hinzufügens) und steht klein am Chip. Sie wandert nicht mit, wenn
-  sich die Anzeige umsortiert, `Alt+1` bleibt also meist das Ticket.
+- An der Arbeitskarte stehen **die drei obersten** Arbeitsmittel als Chips. Die Reihenfolge ist die
+  eigene: wie hinzugefügt, in der Ausarbeitung umsortierbar (D43). Öffnen sortiert nicht um.
+- Der Chip **`…`** öffnet ein Menü mit allen Arbeitsmitteln, dazu „Alle öffnen“ und „Link oder Datei
+  hinzufügen“.
+- `Alt+1` … `Alt+9` öffnet das n-te Arbeitsmittel der aktuellen Aufgabe; die Ziffer steht klein am
+  Chip und folgt der Reihenfolge.
 - Ein Rechtsklick aufs Tray-Symbol zeigt die Arbeitsmittel der aktuellen Aufgabe direkt im Menü, ohne
   das Popover.
 - Das `🔗` an einer Zeile der Queue klappt deren Arbeitsmittel aus.
@@ -222,9 +230,9 @@ bleibt rein lokal.
 ## 6. Oberfläche
 
 Das Popover ist rahmenlos, 700 px breit wie Maillets Fenster (D39), und in der Ausarbeitung breiter. Es gibt drei
-Reiter (Fokus, Ideen, Delegiert) und die Suche (`🔍`, `Strg+F`).
+Reiter (Aufgaben, Ideen, Delegiert, je mit dem Symbol ihres Orts, D45) und die Suche (`🔍`, `Strg+F`).
 
-### 6.1 Fokus
+### 6.1 Aufgaben (früher „Fokus“)
 
 **Arbeitskarte (#1)**
 
@@ -264,6 +272,7 @@ Karten, die neueste oben, mit dezentem Alter. Jede Karte zeigt höchstens 3 Stic
 „+n weitere“, außerdem Arbeitsmittel und den Checklisten-Fortschritt. Eine Einzeile „+ Brainstorm-
 Gedanke anfügen …“ hängt mit `⏎` einen Stichpunkt an (ist es ein Link, wird er Arbeitsmittel). Dazu
 kommen `→ Fokus`, `⚡ Zw.` und `⤢ Ausbau`.
+Ein Papierkorb an der Karte löscht die Idee, „Rückgängig“ holt sie zurück (D44).
 
 ### 6.3 Delegiert
 
@@ -274,13 +283,15 @@ nachfragen will, ohne Erinnerung), Notiz, Checkliste und Arbeitsmittel. Aktionen
 ### 6.4 Suche
 
 Volltext über Titel, Notizen, Checklisten, Arbeitsmittel (Label und Ziel) und `@Name`, auch über
-Erledigtes. Treffer werden markiert. Ohne Suchbegriff erscheint „Zuletzt erledigt“. Ein Klick öffnet die
-Ausarbeitung.
+Erledigtes. Treffer werden markiert, jeder zeigt seinen Ort mit Symbol. Ein Filter beschränkt auf
+Alle, Offen oder Erledigt. Ohne Suchbegriff erscheint „Zuletzt erledigt“. Ein Klick klappt den Treffer
+auf; von dort lässt er sich übernehmen oder in Aufgaben, Zwischendurch oder Ideen legen (D45).
 
 ### 6.5 Ausarbeitung (Split-View, `Strg+E`, `⤢`)
 
 Links alle offenen Einträge nach Liste gruppiert, rechts der Editor: Titel, Status, Datum, Delegieren,
-dann Arbeitsmittel, Checkliste und Notiz mit `+` an den Überschriften. `Esc` oder `Strg+E` schließt.
+dann Arbeitsmittel, Checkliste und Notiz mit `+` an den Überschriften. Arbeitsmittel und Schritte
+lassen sich am Griff ziehen oder mit `Alt+↑/↓` verschieben (D43). `Esc` oder `Strg+E` schließt.
 
 ### 6.6 Tastatur
 
@@ -292,7 +303,7 @@ dann Arbeitsmittel, Checkliste und Notiz mit `+` an den Überschriften. `Esc` od
 | überall | `Strg+P` / `Strg+O` / `Strg+L` | Pause und weiter / alle Arbeitsmittel öffnen / in die Schnelleingabe |
 | global (X11) | in den Einstellungen festgelegt | Popover ein- und ausblenden (D36); sonst `tasqlet --toggle` |
 | überall | `Esc` | schließt stufenweise: Menü oder Eingabe, Ausarbeitung, Suche, Popover |
-| Schnelleingabe | `Strg ⇧ ⏎`, `Strg ⏎`, `Alt ⏎`, `⏎` | siehe 3.1 |
+| Schnelleingabe | `Strg ⇧ ⏎`, `Strg ⏎`, `Alt ⇧ ⏎`, `Alt ⏎`; `⏎` neue Zeile | siehe 3.1 |
 | Schnelleingabe (leer) | `↓` | in die Queue |
 | Queue | `↑` / `↓` | Auswahl (`↑` auf der ersten Zeile zurück in die Eingabe) |
 | Queue | `⏎` | übernehmen |

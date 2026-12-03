@@ -19,6 +19,14 @@ use crate::model::{NewItem, NewResource, ResourceType, Target};
 use crate::resources::{classify, smart_label};
 
 /// What the quick entry recognised.
+/// A line of the description below the title. One that starts with `- ` or `* ` is a step: a
+/// checklist item for a task, a bullet of the note for an idea.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct BodyLine {
+    pub text: String,
+    pub step: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
 pub struct QuickEntry {
     pub title: String,
@@ -26,12 +34,14 @@ pub struct QuickEntry {
     /// Person from `@Name`, without the `@`.
     pub delegate_to: Option<String>,
     pub resources: Vec<NewResource>,
+    /// The lines below the first one: the description (D46).
+    pub body: Vec<BodyLine>,
 }
 
 impl QuickEntry {
     /// Nothing to save.
     pub fn is_empty(&self) -> bool {
-        self.title.is_empty() && self.resources.is_empty()
+        self.title.is_empty() && self.resources.is_empty() && self.body.is_empty()
     }
 
     /// Where the entry goes when saved with the key for `chosen`: with `@Name` always to
@@ -44,10 +54,20 @@ impl QuickEntry {
     }
 
     /// The new item for [`crate::Store::add`].
-    pub fn into_new_item(self) -> NewItem {
+    pub fn into_new_item(self, target: &Target) -> NewItem {
+        let idea = *target == Target::Idea;
         let mut item = NewItem::new(self.title);
         item.date = self.date;
         item.resources = self.resources;
+        let mut note: Vec<String> = Vec::new();
+        for line in self.body {
+            match (line.step, idea) {
+                (true, false) => item.checklist.push(line.text),
+                (true, true) => note.push(format!("- {}", line.text)),
+                (false, _) => note.push(line.text),
+            }
+        }
+        item.note = note.join("\n").trim_matches('\n').to_string();
         item
     }
 }
@@ -60,8 +80,10 @@ pub fn parse(input: &str, today: NaiveDate) -> QuickEntry {
 /// Parse with the learned Jira projects: a bare key of a known project becomes a resource and
 /// stays in the title. Jira links in the same input count as learned already.
 pub fn parse_with(input: &str, today: NaiveDate, jira: &JiraProjects) -> QuickEntry {
+    let (input, rest) = input.split_once('\n').unwrap_or((input, ""));
+    let all_words = || input.split_whitespace().chain(rest.split_whitespace());
     let mut jira = jira.clone();
-    for word in input.split_whitespace() {
+    for word in all_words() {
         jira.learn(trim_punctuation(word));
     }
     let mut entry = QuickEntry::default();
@@ -120,11 +142,64 @@ pub fn parse_with(input: &str, today: NaiveDate, jira: &JiraProjects) -> QuickEn
         .collect();
     entry.title = words.join(" ");
     if entry.title.is_empty()
+        && rest.trim().is_empty()
         && let Some(first) = entry.resources.first()
     {
         entry.title = smart_label(&first.target);
     }
+    entry.body = body(rest, &mut entry.resources);
     entry
+}
+
+/// The description: every line below the first. `@Name` and `!Datum` count only in the title line;
+/// links, paths and mails become resources in every line and leave the text. Blank lines at the
+/// start and the end are dropped.
+fn body(rest: &str, resources: &mut Vec<NewResource>) -> Vec<BodyLine> {
+    let mut lines = Vec::new();
+    for line in rest.lines() {
+        let trimmed = line.trim_start();
+        let (step, text) = match trimmed.strip_prefix(['-', '*']) {
+            Some(r) if r.starts_with(char::is_whitespace) && !r.trim().is_empty() => {
+                (true, r.trim())
+            }
+            _ => (false, line.trim_end()),
+        };
+        let mut found = false;
+        let kept: Vec<&str> = text
+            .split_whitespace()
+            .filter(|word| {
+                let core = trim_punctuation(word);
+                let Some(kind) = classify(core) else {
+                    return true;
+                };
+                found = true;
+                if !resources.iter().any(|r| r.target == core) {
+                    resources.push(NewResource {
+                        kind,
+                        target: core.to_string(),
+                        label: None,
+                    });
+                }
+                false
+            })
+            .collect();
+        let text = if found {
+            kept.join(" ")
+        } else {
+            text.to_string()
+        };
+        if found && text.is_empty() {
+            continue;
+        }
+        lines.push(BodyLine { text, step });
+    }
+    while lines.first().is_some_and(|l| l.text.trim().is_empty()) {
+        lines.remove(0);
+    }
+    while lines.last().is_some_and(|l| l.text.trim().is_empty()) {
+        lines.pop();
+    }
+    lines
 }
 
 /// A word without surrounding punctuation: `(https://x.de/a).` → `https://x.de/a`.
@@ -463,9 +538,42 @@ mod tests {
             "Review https://github.com/example/core/pull/42 !fr",
             today(),
         )
-        .into_new_item();
+        .into_new_item(&Target::Focus);
         assert_eq!(item.title, "Review");
         assert_eq!(item.date, d(11, 27));
         assert_eq!(item.resources.len(), 1);
+    }
+
+    #[test]
+    fn further_lines_are_the_description_and_dashes_are_steps() {
+        let today = NaiveDate::from_ymd_opt(2026, 12, 3).unwrap();
+        let e = parse(
+            "Release vorbereiten !fr\nmit @Jonas besprochen\n- Changelog https://example.com/cl\n* Tag setzen\n-kein Schritt\n",
+            today,
+        );
+        assert_eq!(e.title, "Release vorbereiten");
+        assert!(e.date.is_some());
+        assert_eq!(e.delegate_to, None, "@Name counts only in the title line");
+        assert_eq!(e.resources.len(), 1);
+        let task = e.clone().into_new_item(&Target::Focus);
+        assert_eq!(task.checklist, ["Changelog", "Tag setzen"]);
+        assert_eq!(task.note, "mit @Jonas besprochen\n-kein Schritt");
+        let idea = e.into_new_item(&Target::Idea);
+        assert!(idea.checklist.is_empty());
+        assert_eq!(
+            idea.note,
+            "mit @Jonas besprochen\n- Changelog\n- Tag setzen\n-kein Schritt"
+        );
+    }
+
+    #[test]
+    fn a_link_alone_in_the_title_line_still_names_the_entry() {
+        let today = NaiveDate::from_ymd_opt(2026, 12, 3).unwrap();
+        let e = parse("https://github.com/o/r/pull/42", today);
+        assert_eq!(e.title, "PR #42");
+        assert!(e.body.is_empty());
+        let e = parse("\n- erster Schritt", today);
+        assert_eq!(e.title, "");
+        assert!(!e.is_empty());
     }
 }

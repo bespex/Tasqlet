@@ -2,7 +2,8 @@
   // The bar for small things in between (docs/KONZEPT.md 6.1, plan 2.1): only a ⚡ as mark, the name and
   // the count are in its tooltip, then pills (three, then "+n"). A click takes the task over, a middle
   // click or the ✓ that shows on hover ticks it off.
-  import { Check, Zap } from "@lucide/svelte";
+  import { Check } from "@lucide/svelte";
+  import { icons } from "../places";
   import { t } from "../i18n";
   import type { Act, Item } from "../types";
 
@@ -27,7 +28,7 @@
 
 <div class="inter sx-chrome">
   <span class="il" title={`${t("In between")}: ${list.length}`} aria-label={`${t("In between")}, ${list.length}`}>
-    <Zap size={15} />
+    <icons.intermezzo size={15} />
   </span>
   <div class="pills">
     {#each shown as item (item.id)}
@@ -51,10 +52,20 @@
         </button>
       </span>
     {/each}
-    {#if !list.length}<span class="empty">{t("empty · Alt ⏎ puts something here")}</span>{/if}
+    {#if !list.length}<span class="empty">
+        {t(
+          "Small things for in between land here, e.g. a quick call. Type them in the quick entry, save with Alt ⇧ ⏎.",
+        )}
+      </span>{/if}
   </div>
   {#if list.length > MAX}
-    <button class="pill more" aria-expanded={all} onclick={() => (all = !all)}>
+    <button
+      class="pill more"
+      title={all ? t("Show fewer") : t("Show all")}
+      aria-label={all ? t("Show fewer") : t("Show all")}
+      aria-expanded={all}
+      onclick={() => (all = !all)}
+    >
       {all ? "−" : `+${list.length - MAX}`}
     </button>
   {/if}
@@ -140,7 +151,8 @@
   }
   .empty {
     align-self: center;
-    font-size: 13px;
+    font-size: 12.5px;
+    line-height: 1.35;
     color: var(--sx-ink-2);
   }
 </style>

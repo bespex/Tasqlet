@@ -48,6 +48,8 @@ pub enum Action {
     RenameCheck { id: Id, check: Id, text: String },
     /// Take a step off the checklist.
     RemoveCheck { id: Id, check: Id },
+    /// Move a step by `delta` places within the checklist.
+    MoveCheck { id: Id, check: Id, delta: i32 },
     /// Note a date, or clear it. Only noted, never evaluated (D2).
     SetDate { id: Id, date: Option<NaiveDate> },
     /// Attach a link, file or mail; the kind is derived from the text.
@@ -56,8 +58,21 @@ pub enum Action {
     Brainstorm { id: Id, text: String },
     /// Take a resource off an item.
     RemoveResource { id: Id, resource: Id },
-    /// A resource was opened: it ranks first from now on (`used_at`).
+    /// Move a resource by `delta` places; the order is what is shown and what `Alt+n` follows.
+    MoveResource { id: Id, resource: Id, delta: i32 },
+    /// Throw an item away for good, from any list; undo brings it back.
+    Delete(Id),
+    /// A resource was opened (`used_at`).
     MarkUsed { id: Id, resource: Id },
+}
+
+/// Where the element at `from` of `len` lands when moved by `delta`; `Unchanged` if it stays.
+fn moved_to(from: usize, delta: i32, len: usize) -> Result<usize, Error> {
+    let to = (from as i64 + i64::from(delta)).clamp(0, len as i64 - 1) as usize;
+    if to == from {
+        return Err(Error::Unchanged);
+    }
+    Ok(to)
 }
 
 /// Destination of [`Action::SendTo`].
@@ -257,10 +272,17 @@ impl Store {
             Action::ToggleCheck { id, check } => self.toggle_check(id, check, now),
             Action::RenameCheck { id, check, text } => self.rename_check(id, check, &text, now),
             Action::RemoveCheck { id, check } => self.remove_check(id, check, now),
+            Action::MoveCheck { id, check, delta } => self.move_check(id, check, delta, now),
+            Action::MoveResource {
+                id,
+                resource,
+                delta,
+            } => self.move_resource(id, resource, delta, now),
             Action::SetDate { id, date } => self.set_date(id, date, now),
             Action::AddResource { id, target } => self.add_resource(id, &target, now),
             Action::Brainstorm { id, text } => self.brainstorm(id, &text, now),
             Action::RemoveResource { id, resource } => self.remove_resource(id, resource, now),
+            Action::Delete(id) => self.delete(id),
             Action::MarkUsed { id, resource } => self.mark_used(id, resource, now),
         }
     }
@@ -383,6 +405,50 @@ impl Store {
         Ok(())
     }
 
+    /// Move a step within the checklist; past an end it stops there.
+    pub fn move_check(
+        &mut self,
+        id: Id,
+        check: Id,
+        delta: i32,
+        now: DateTime<Utc>,
+    ) -> Result<(), Error> {
+        let i = self.index(id)?;
+        let from = self.items[i]
+            .checklist
+            .iter()
+            .position(|c| c.id == check)
+            .ok_or(Error::UnknownItem(check))?;
+        let to = moved_to(from, delta, self.items[i].checklist.len())?;
+        let it = self.at(i);
+        let step = it.checklist.remove(from);
+        it.checklist.insert(to, step);
+        it.updated_at = now;
+        Ok(())
+    }
+
+    /// Move a resource; past an end it stops there. The `Alt+n` digits follow the new order.
+    pub fn move_resource(
+        &mut self,
+        id: Id,
+        resource: Id,
+        delta: i32,
+        now: DateTime<Utc>,
+    ) -> Result<(), Error> {
+        let i = self.index(id)?;
+        let from = self.items[i]
+            .resources
+            .iter()
+            .position(|r| r.id == resource)
+            .ok_or(Error::UnknownItem(resource))?;
+        let to = moved_to(from, delta, self.items[i].resources.len())?;
+        let it = self.at(i);
+        let moved = it.resources.remove(from);
+        it.resources.insert(to, moved);
+        it.updated_at = now;
+        Ok(())
+    }
+
     /// Note a date or clear it. The date is only shown, never evaluated (D2).
     pub fn set_date(
         &mut self,
@@ -437,7 +503,19 @@ impl Store {
         Ok(())
     }
 
-    /// Note that a resource was opened now, so it ranks first (`docs/KONZEPT.md` 5).
+    /// Remove an item for good (D44, D49). Deleting the active task ends the break; the lists
+    /// close their gap.
+    pub fn delete(&mut self, id: Id) -> Result<(), Error> {
+        let i = self.index(id)?;
+        if self.items[i].active {
+            self.on_break = false;
+        }
+        self.items.remove(i);
+        self.renumber();
+        Ok(())
+    }
+
+    /// Note that a resource was opened now (`used_at`).
     pub fn mark_used(&mut self, id: Id, resource: Id, now: DateTime<Utc>) -> Result<(), Error> {
         let i = self.index(id)?;
         let r = self
@@ -1249,17 +1327,33 @@ mod tests {
     }
 
     #[test]
-    fn opening_a_resource_ranks_it_first_and_removing_takes_it_off() {
+    fn tasks_and_ideas_can_be_deleted() {
+        let mut s = Store::default();
+        let now = add(&mut s, "now", Target::Now);
+        let next = add(&mut s, "next", Target::Focus);
+        let idea = add(&mut s, "idea", Target::Idea);
+        s.pause().unwrap();
+        s.delete(now).unwrap();
+        assert!(!s.on_break());
+        assert_eq!(s.list(State::Focus)[0].id, next);
+        s.delete(idea).unwrap();
+        assert!(s.get(idea).is_none());
+        s.check_invariants().unwrap();
+    }
+
+    #[test]
+    fn resources_move_by_hand_not_by_use_and_can_be_removed() {
         let mut s = Store::new();
         let a = add(&mut s, "a", Target::Now);
         s.add_resource(a, "https://example.com/1", t(1)).unwrap();
         s.add_resource(a, "https://example.com/2", t(1)).unwrap();
         let second = s.get(a).unwrap().resources[1].id;
         s.mark_used(a, second, t(5)).unwrap();
-        let ranked = crate::resources::ranked(&s.get(a).unwrap().resources);
-        assert_eq!(ranked[0].resource.id, second);
-        // The digit stays with the order of adding.
-        assert_eq!(ranked[0].digit, Some(2));
+        // Opening does not reorder.
+        assert_eq!(s.get(a).unwrap().resources[1].id, second);
+        s.move_resource(a, second, -5, t(5)).unwrap();
+        assert_eq!(s.get(a).unwrap().resources[0].id, second);
+        assert_eq!(s.move_resource(a, second, -1, t(5)), Err(Error::Unchanged));
         s.remove_resource(a, second, t(6)).unwrap();
         assert_eq!(s.get(a).unwrap().resources.len(), 1);
         assert!(matches!(

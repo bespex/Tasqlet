@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { icons } from "./lib/places";
   // The popover: tabs, quick entry (1.6), notices, the work card (1.7), the focus list and the feedback
   // line. The keyboard in the queue (1.8) follows.
   import { onMount, tick } from "svelte";
@@ -23,7 +24,7 @@
     setWide,
     type DropEvent,
   } from "./lib/backend";
-  import { ArrowUpToLine, Coffee, TriangleAlert } from "@lucide/svelte";
+  import { Coffee, TriangleAlert } from "@lucide/svelte";
   import { setLang, systemLang, t } from "./lib/i18n";
   import { appearanceOf, applyAppearance } from "./lib/theme";
   import { MANY_IN_FOCUS } from "./lib/queue";
@@ -60,9 +61,9 @@
   const focus = $derived(items.filter((i) => i.state === "focus").sort((a, b) => a.order - b.order));
   const count = (state: Item["state"]) => items.filter((i) => i.state === state).length;
   const tabs = $derived([
-    { id: "focus", label: t("Focus"), count: count("focus") },
-    { id: "idea", label: t("Ideas"), count: count("idea") },
-    { id: "delegated", label: t("Delegated"), count: count("delegated") },
+    { id: "focus", label: t("Tasks"), count: count("focus"), icon: icons.tasks },
+    { id: "idea", label: t("Ideas"), count: count("idea"), icon: icons.idea },
+    { id: "delegated", label: t("Delegated"), count: count("delegated"), icon: icons.delegated },
   ]);
 
   /** Everyone a task was handed to so far, for the suggestions when delegating (plan 2.3). */
@@ -406,7 +407,7 @@
           onelaborate={() => openElab(focus[0].id)}
         />
         {#if focus.length > 1}
-          <div class="head"><ArrowUpToLine size={14} />{t("Next")}<span class="n">{focus.length - 1}</span></div>
+          <div class="head"><icons.tasks size={14} />{t("Next")}<span class="n">{focus.length - 1}</span></div>
         {/if}
         <Queue
           bind:this={queue}

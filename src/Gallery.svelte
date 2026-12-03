@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { icons } from "./lib/places";
   // Components page (plan 1.5, acceptance; plan 2.6): every component in a sample of colour themes and
   // styles from @bespex/themes, light and dark, to compare with the click dummy. All themes in all
   // styles are on the kit's own gallery (../kit/themes/gallery). Open with
@@ -19,9 +20,9 @@
   const top = items.find((i) => i.active)!;
   const queue = items.filter((i) => i.state === "focus" && !i.active).sort((a, b) => a.order - b.order);
   const tabs = [
-    { id: "focus", label: t("Focus"), count: 6 },
-    { id: "idea", label: t("Ideas"), count: 4 },
-    { id: "delegated", label: t("Delegated"), count: 2 },
+    { id: "focus", label: t("Tasks"), count: 6, icon: icons.tasks },
+    { id: "idea", label: t("Ideas"), count: 4, icon: icons.idea },
+    { id: "delegated", label: t("Delegated"), count: 2, icon: icons.delegated },
   ];
 
   const variants: { label: string; look: Appearance }[] = [
@@ -76,7 +77,7 @@
               </ul>
             </Section>
           </article>
-          <div role="listbox" aria-label={t("Focus")}>
+          <div role="listbox" aria-label={t("Tasks")}>
             {#each queue.slice(0, 3) as item, i (item.id)}
               <Row
                 id={item.id}

@@ -1,7 +1,5 @@
-//! Work resources: recognising links, files and mails, their smart labels and their rank
+//! Work resources: recognising links, files and mails, their smart labels and their order
 //! (`docs/KONZEPT.md` 5).
-
-use std::cmp::Reverse;
 
 use crate::model::{Resource, ResourceType};
 
@@ -105,30 +103,25 @@ impl Resource {
     }
 }
 
-/// A resource in display order, with its fixed key.
+/// A resource in display order, with its key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Ranked<'a> {
     pub resource: &'a Resource,
-    /// Position in the order of adding, from 0.
-    pub index: usize,
-    /// The digit for `Alt+n`: fixed to the resource (order of adding), 1 to 9, `None` beyond.
+    /// The digit for `Alt+n`: the position, 1 to 9, `None` beyond.
     pub digit: Option<u8>,
 }
 
-/// Resources by importance: last opened first (`used_at` descending), never opened ones after
-/// them in the order of adding. The first three are shown at the work card (D6).
+/// Resources in the user's order (as added, until moved by hand), numbered from the top. The first
+/// three are shown at the work card (D43).
 pub fn ranked(resources: &[Resource]) -> Vec<Ranked<'_>> {
-    let mut list: Vec<Ranked<'_>> = resources
+    resources
         .iter()
         .enumerate()
         .map(|(index, resource)| Ranked {
             resource,
-            index,
             digit: u8::try_from(index + 1).ok().filter(|d| *d <= 9),
         })
-        .collect();
-    list.sort_by_key(|r| (Reverse(r.resource.used_at), r.index));
-    list
+        .collect()
 }
 
 /// Host of an `http(s)` link, without user info and port.
@@ -317,7 +310,7 @@ mod tests {
     }
 
     #[test]
-    fn rank_by_last_use_then_order_with_fixed_digits() {
+    fn the_users_order_counts_not_the_last_use() {
         let list = [
             res("https://jira.example.com/browse/CORE-418", None, None),
             res("~/spec.md", Some(5), None),
@@ -332,10 +325,10 @@ mod tests {
         assert_eq!(
             shown,
             [
-                ("gateway".into(), Some(4)),
-                ("spec.md".into(), Some(2)),
                 ("CORE-418".into(), Some(1)),
+                ("spec.md".into(), Some(2)),
                 ("PR #57".into(), Some(3)),
+                ("gateway".into(), Some(4)),
             ]
         );
     }

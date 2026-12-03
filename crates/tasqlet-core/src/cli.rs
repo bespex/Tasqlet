@@ -270,7 +270,7 @@ pub fn run(
                 Place::Idea => Target::Idea,
             };
             let target = entry.target(chosen);
-            let item = entry.into_new_item();
+            let item = entry.into_new_item(&target);
             let id = item.id;
             session
                 .apply(

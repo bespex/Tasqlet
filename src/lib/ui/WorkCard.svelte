@@ -3,9 +3,10 @@
   // button at the top right (✓ done, ▶ when "ready"), small round tools below that show on hover or
   // keyboard focus, then resources, checklist and note, and a footer bar with status and date.
   import { onDestroy, tick } from "svelte";
-  import { ArrowRight, Check, Coffee, Ellipsis, File, Link, Mail, Maximize2, Play, Plus } from "@lucide/svelte";
+  import { Check, Coffee, Ellipsis, File, Link, Mail, Maximize2, Play, Plus } from "@lucide/svelte";
   import { dateLabel } from "../format";
   import { t } from "../i18n";
+  import { icons } from "../places";
   import type { Act, Item } from "../types";
   import Chip from "./Chip.svelte";
   import Section from "./Section.svelte";
@@ -170,7 +171,14 @@
     </button>
   </section>
 {:else}
-  <section class="card sx-emphasis" class:active={item.active} class:ready data-drop={item.id}>
+  <section
+    class="card"
+    class:sx-emphasis={item.active}
+    class:sx-chrome={ready}
+    class:active={item.active}
+    class:ready
+    data-drop={item.id}
+  >
     <div class="top">
       {#if renaming}
         <input
@@ -234,7 +242,7 @@
           </button>
         {/if}
         <button class="rb" title={t("Delegate")} aria-label={t("Delegate")} onclick={openDelegate}>
-          <ArrowRight size={14} />
+          <icons.delegated size={14} />
         </button>
         <span class="menuwrap">
           <button
@@ -257,21 +265,21 @@
             >
               <button
                 role="menuitem"
-                onclick={() => sendBack({ kind: "to_back", id: item.id }, t("Back in the queue"))}
+                onclick={() => sendBack({ kind: "to_back", id: item.id }, t("Back in the tasks"))}
               >
-                {t("Back to the queue")}
+                <icons.end size={14} />{t("Back to the tasks")}
               </button>
               <button
                 role="menuitem"
                 onclick={() => sendBack({ kind: "send_to", id: item.id, to: "intermezzo" }, t("Put into “In between”"))}
               >
-                {t("In between")}
+                <icons.intermezzo size={14} />{t("In between")}
               </button>
               <button
                 role="menuitem"
                 onclick={() => sendBack({ kind: "send_to", id: item.id, to: "idea" }, t("Saved as idea"))}
               >
-                {t("To the ideas")}
+                <icons.idea size={14} />{t("To the ideas")}
               </button>
             </div>
           {/if}
@@ -394,8 +402,8 @@
 
     <footer class="bar">
       <span class="status" class:ready>{ready ? t("Ready") : t("In progress")}</span>
-      {#if item.checklist.length}<span>{steps}/{item.checklist.length}</span>{/if}
-      {#if item.date}<span>{dateLabel(item.date)}</span>{/if}
+      {#if item.checklist.length}<span title={t("Steps done")}>{steps}/{item.checklist.length}</span>{/if}
+      {#if item.date}<span title={t("Only noted, no reminder")}>{dateLabel(item.date)}</span>{/if}
       <span class="sp"></span>
       <button class="elab" title={withKey(t("Elaborate"), "Ctrl+E")} onclick={onelaborate}>
         <Maximize2 size={13} />{t("Elaborate")}
@@ -421,6 +429,13 @@
   }
   .card.active {
     border-color: var(--sx-emph-border);
+  }
+  /* Not started yet: a quiet tile in the colours of the quick entry area (chrome zone); the emphasis
+     belongs to the task in progress (D45). */
+  .card.ready {
+    border-width: 1px;
+    box-shadow: none;
+    background: var(--sx-bg);
   }
   .top {
     display: flex;
@@ -572,7 +587,7 @@
     top: -4px;
     z-index: 5;
     display: grid;
-    min-width: 170px;
+    min-width: 200px;
     padding: 4px;
     background: var(--sx-surface);
     border: 1px solid var(--sx-line-strong);
@@ -580,6 +595,10 @@
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
   }
   .menu button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
     border: 0;
     background: none;
     text-align: left;
@@ -624,6 +643,9 @@
     border: 0;
     border-top: 1px solid var(--sx-line);
     margin: 4px 0;
+  }
+  .menu button :global(svg) {
+    flex: none;
   }
   .menu button:hover {
     background: var(--sx-hover);

@@ -7,6 +7,8 @@
 
 use std::cmp::Reverse;
 
+use serde::Deserialize;
+
 use crate::model::{Item, State};
 use crate::store::Store;
 
@@ -21,6 +23,26 @@ const TAG: u32 = 50;
 const RESOURCE: u32 = 40;
 const STEP: u32 = 30;
 const NOTE: u32 = 20;
+
+/// Which items the search looks at: all, only the open ones, or only the finished ones.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Scope {
+    #[default]
+    All,
+    Open,
+    Done,
+}
+
+impl Scope {
+    fn admits(self, item: &Item) -> bool {
+        match self {
+            Scope::All => true,
+            Scope::Open => item.state != State::Done,
+            Scope::Done => item.state == State::Done,
+        }
+    }
+}
 
 /// How well `item` matches `terms` (all of them), `None` if one is missing.
 fn score(item: &Item, terms: &[String]) -> Option<u32> {
@@ -64,8 +86,9 @@ fn score(item: &Item, terms: &[String]) -> Option<u32> {
     Some(total)
 }
 
-/// The items that match `query`, best first, at most `limit`. A blank query matches nothing.
-pub fn search<'a>(store: &'a Store, query: &str, limit: usize) -> Vec<&'a Item> {
+/// The items in `scope` that match `query`, best first, at most `limit`. A blank query matches
+/// nothing.
+pub fn search<'a>(store: &'a Store, query: &str, scope: Scope, limit: usize) -> Vec<&'a Item> {
     let terms = terms(query);
     if terms.iter().all(|t| t.trim_start_matches('@').is_empty()) {
         return Vec::new();
@@ -74,6 +97,7 @@ pub fn search<'a>(store: &'a Store, query: &str, limit: usize) -> Vec<&'a Item> 
         .items()
         .iter()
         .map(|item| &**item)
+        .filter(|item| scope.admits(item))
         .filter_map(|item| score(item, &terms).map(|s| (s, item)))
         .collect();
     hits.sort_by_key(|(score, item)| {
@@ -123,6 +147,23 @@ mod tests {
     }
 
     #[test]
+    fn the_scope_keeps_open_or_finished_items_apart() {
+        let mut s = Store::default();
+        let open = add(&mut s, "Bericht offen", "", Target::Focus, 1);
+        let done = add(&mut s, "Bericht fertig", "", Target::Focus, 2);
+        s.finish(done, at(3)).unwrap();
+        let ids = |scope| -> Vec<crate::Id> {
+            search(&s, "bericht", scope, 10)
+                .iter()
+                .map(|i| i.id)
+                .collect()
+        };
+        assert_eq!(ids(Scope::All), [open, done]);
+        assert_eq!(ids(Scope::Open), [open]);
+        assert_eq!(ids(Scope::Done), [done]);
+    }
+
+    #[test]
     fn every_word_has_to_occur_and_case_does_not_matter() {
         let mut s = Store::new();
         add(&mut s, "Webhook umstellen", "", Target::Focus, 1);
@@ -134,11 +175,14 @@ mod tests {
             2,
         );
         add(&mut s, "Anderes", "", Target::Idea, 3);
-        assert_eq!(titles(&search(&s, "WEBHOOK", 10)).len(), 2);
-        assert_eq!(titles(&search(&s, "webhook notes", 10)), ["Release Notes"]);
-        assert!(search(&s, "webhook gibtsnicht", 10).is_empty());
-        assert!(search(&s, "   ", 10).is_empty());
-        assert!(search(&s, "@", 10).is_empty());
+        assert_eq!(titles(&search(&s, "WEBHOOK", Scope::All, 10)).len(), 2);
+        assert_eq!(
+            titles(&search(&s, "webhook notes", Scope::All, 10)),
+            ["Release Notes"]
+        );
+        assert!(search(&s, "webhook gibtsnicht", Scope::All, 10).is_empty());
+        assert!(search(&s, "   ", Scope::All, 10).is_empty());
+        assert!(search(&s, "@", Scope::All, 10).is_empty());
     }
 
     #[test]
@@ -148,7 +192,7 @@ mod tests {
         let title = add(&mut s, "Jira klären", "", Target::Focus, 2);
         let done = add(&mut s, "Jira erledigt", "", Target::Focus, 3);
         s.finish(done, at(4)).unwrap();
-        let hits = search(&s, "jira", 10);
+        let hits = search(&s, "jira", Scope::All, 10);
         assert_eq!(
             hits.iter().map(|i| i.id).collect::<Vec<_>>(),
             vec![title, done, note]
@@ -171,11 +215,11 @@ mod tests {
         );
         let old = add(&mut s, "Altes", "", Target::Focus, 4);
         s.finish(old, at(5)).unwrap();
-        assert_eq!(search(&s, "staging", 10)[0].id, a);
-        assert_eq!(search(&s, "CORE-418", 10)[0].id, a);
-        assert_eq!(search(&s, "@jonas", 10)[0].id, d);
-        assert_eq!(search(&s, "jonas", 10)[0].id, d);
-        assert_eq!(search(&s, "altes", 10)[0].id, old);
+        assert_eq!(search(&s, "staging", Scope::All, 10)[0].id, a);
+        assert_eq!(search(&s, "CORE-418", Scope::All, 10)[0].id, a);
+        assert_eq!(search(&s, "@jonas", Scope::All, 10)[0].id, d);
+        assert_eq!(search(&s, "jonas", Scope::All, 10)[0].id, d);
+        assert_eq!(search(&s, "altes", Scope::All, 10)[0].id, old);
     }
 
     #[test]
@@ -187,7 +231,7 @@ mod tests {
         for (n, id) in ids.iter().enumerate() {
             s.finish(*id, at(10 + n as i64)).unwrap();
         }
-        assert_eq!(search(&s, "task", 3).len(), 3);
+        assert_eq!(search(&s, "task", Scope::All, 3).len(), 3);
         let recent = recently_done(&s, 2);
         assert_eq!(titles(&recent), ["Task 4", "Task 3"]);
     }
@@ -206,7 +250,7 @@ mod tests {
             }
         }
         let start = std::time::Instant::now();
-        let hits = search(&s, "thema 12 notiz", 50);
+        let hits = search(&s, "thema 12 notiz", Scope::All, 50);
         let took = start.elapsed();
         assert!(!hits.is_empty());
         // Release builds are far faster; even unoptimised this stays well below the limit of 50 ms.

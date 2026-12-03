@@ -85,7 +85,7 @@ pub fn capture(app: AppHandle, text: String, key: Key) -> Result<Captured, Strin
     let replaced = target == Target::Now && data.store().active().is_some();
     let title = entry.title.clone();
     let delegated_to = entry.delegate_to.clone();
-    let item = entry.into_new_item();
+    let item = entry.into_new_item(&target);
     let id = item.id;
     data::apply(
         &app,

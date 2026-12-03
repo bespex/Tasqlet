@@ -3,10 +3,12 @@
   // then resources, checklist and note with "+" at the headings. Any item from any list can be edited
   // completely here. One editor per item (the view keys it by id), so drafts never leak into the next.
   // No native <select> or date picker: their pop-ups are windows of their own and would close the popover.
-  import { onDestroy } from "svelte";
-  import { Check, Plus, X } from "@lucide/svelte";
+  import { onDestroy, tick } from "svelte";
+  import { Check, GripVertical, Plus, Trash2, X } from "@lucide/svelte";
   import { dateLabel, parseDay } from "../format";
   import { t } from "../i18n";
+  import { icons, type Place } from "../places";
+  import { dropIndex, moveDelta } from "../queue";
   import type { Act, Item, State } from "../types";
   import Chip from "./Chip.svelte";
 
@@ -15,19 +17,22 @@
     people,
     run,
     open,
+    ondelete,
   }: {
     item: Item;
+    /** Throw the item away (undo brings it back). */
+    ondelete: () => void;
     people: string[];
     run: (change: Act, message?: string) => Promise<boolean>;
     open: (resource: string) => void;
   } = $props();
 
-  const states: { id: State; label: () => string }[] = [
-    { id: "idea", label: () => t("Idea") },
-    { id: "focus", label: () => t("Focus") },
-    { id: "intermezzo", label: () => t("In between") },
-    { id: "delegated", label: () => t("Delegated") },
-    { id: "done", label: () => t("Done") },
+  const states: { id: State; place: Place; label: () => string }[] = [
+    { id: "idea", place: "idea", label: () => t("Idea") },
+    { id: "focus", place: "tasks", label: () => t("Task") },
+    { id: "intermezzo", place: "intermezzo", label: () => t("In between") },
+    { id: "delegated", place: "delegated", label: () => t("Delegated") },
+    { id: "done", place: "done", label: () => t("Done") },
   ];
 
   // --- title ---
@@ -103,6 +108,62 @@
     await run({ kind: "rename_check", id: item.id, check: id, text });
   }
 
+  // --- order of resources and steps: pointer at the grip (no HTML5 drag and drop) or Alt+↑/↓ ---
+  type Sortable = "resource" | "check";
+  let drag = $state<{ list: Sortable; id: string; from: number; drop: number } | null>(null);
+  const move = (list: Sortable, id: string, delta: number) =>
+    run(
+      list === "check"
+        ? { kind: "move_check", id: item.id, check: id, delta }
+        : { kind: "move_resource", id: item.id, resource: id, delta },
+    );
+
+  async function moveKey(e: KeyboardEvent, list: Sortable, id: string) {
+    if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const row = (e.currentTarget as HTMLElement).closest("li");
+    const focused = document.activeElement as HTMLElement | null;
+    await move(list, id, e.key === "ArrowUp" ? -1 : 1);
+    await tick();
+    if (row?.isConnected) focused?.focus(); // moving the row in the DOM drops the focus
+  }
+
+  function startDrag(e: PointerEvent, list: Sortable, id: string, from: number) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const grip = e.currentTarget as HTMLElement;
+    grip.setPointerCapture(e.pointerId);
+    const rows = [...grip.closest("ul")!.querySelectorAll("li")];
+    drag = { list, id, from, drop: from };
+    const over = (ev: PointerEvent) => {
+      const middles = rows.map((r) => {
+        const b = r.getBoundingClientRect();
+        return b.top + b.height / 2;
+      });
+      if (drag) drag.drop = dropIndex(ev.clientY, middles);
+    };
+    const end = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", over);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      over(ev);
+      const delta = drag && ev.type === "pointerup" ? moveDelta(drag.from, drag.drop) : 0;
+      drag = null;
+      if (delta) void move(list, id, delta);
+    };
+    window.addEventListener("pointermove", over);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  }
+
+  /** The drop mark of row `i`: above it, or below the last one; none if nothing would move. */
+  function mark(list: Sortable, i: number, length: number): "before" | "after" | null {
+    if (!drag || drag.list !== list || moveDelta(drag.from, drag.drop) === 0) return null;
+    if (drag.drop === i) return "before";
+    return drag.drop === length && i === length - 1 ? "after" : null;
+  }
+
   // --- note: saves while typing ---
   let note = $state("");
   let noteField = $state<HTMLTextAreaElement>();
@@ -140,28 +201,34 @@
   };
 </script>
 
-<input
-  class="title"
-  bind:value={title}
-  placeholder={t("Title")}
-  aria-label={t("Title")}
-  onfocus={() => (titleFocused = true)}
-  onblur={saveTitle}
-  onkeydown={(e) => {
-    onEnter(e, () => e.currentTarget instanceof HTMLInputElement && e.currentTarget.blur());
-    stop(e, () => {
-      title = item.title;
-      (e.currentTarget as HTMLInputElement).blur();
-    });
-  }}
-/>
+<div class="head">
+  <input
+    class="title"
+    bind:value={title}
+    placeholder={t("Title")}
+    aria-label={t("Title")}
+    onfocus={() => (titleFocused = true)}
+    onblur={saveTitle}
+    onkeydown={(e) => {
+      onEnter(e, () => e.currentTarget instanceof HTMLInputElement && e.currentTarget.blur());
+      stop(e, () => {
+        title = item.title;
+        (e.currentTarget as HTMLInputElement).blur();
+      });
+    }}
+  />
+  <button class="ib del" title={t("Delete")} aria-label={t("Delete")} onclick={ondelete}>
+    <Trash2 size={16} />
+  </button>
+</div>
 
 <div class="row" role="group" aria-label={t("Status")}>
   <span class="k">{t("Status")}</span>
   <div class="seg">
     {#each states as s (s.id)}
+      {@const Icon = icons[s.place]}
       <button class:on={item.state === s.id} aria-pressed={item.state === s.id} onclick={() => changeState(s.id)}>
-        {s.label()}
+        <Icon size={13} />{s.label()}
       </button>
     {/each}
   </div>
@@ -228,11 +295,27 @@
   {/if}
 </div>
 
+{#snippet grip(list: Sortable, id: string, i: number)}
+  <button
+    class="ib grip"
+    title={t("Drag to sort (Alt+↑/↓)")}
+    aria-label={t("Drag to sort (Alt+↑/↓)")}
+    onpointerdown={(e) => startDrag(e, list, id, i)}
+    onkeydown={(e) => moveKey(e, list, id)}
+  >
+    <GripVertical size={14} />
+  </button>
+{/snippet}
+
 <h4>{t("Resources")}</h4>
-<div class="chips">
-  {#each item.resources as r (r.id)}
-    <span class="chipwrap">
-      <Chip resource={r} onopen={() => open(r.id)} />
+<ul class="sortable" role="list">
+  {#each item.resources as r, i (r.id)}
+    {@const at = mark("resource", i, item.resources.length)}
+    <li class:before={at === "before"} class:after={at === "after"} class:dragging={drag?.id === r.id}>
+      {@render grip("resource", r.id, i)}
+      <span class="chipwrap">
+        <Chip resource={r} digit={r.digit} onopen={() => open(r.id)} />
+      </span>
       <button
         class="ib x"
         title={t("Remove")}
@@ -241,9 +324,9 @@
       >
         <X size={13} />
       </button>
-    </span>
+    </li>
   {/each}
-</div>
+</ul>
 <div class="add">
   <Plus size={14} />
   <input
@@ -255,9 +338,11 @@
 </div>
 
 <h4>{t("Checklist")}</h4>
-<ul class="steps" role="list">
-  {#each item.checklist as step (step.id)}
-    <li>
+<ul class="sortable" role="list">
+  {#each item.checklist as step, i (step.id)}
+    {@const at = mark("check", i, item.checklist.length)}
+    <li class:before={at === "before"} class:after={at === "after"} class:dragging={drag?.id === step.id}>
+      {@render grip("check", step.id, i)}
       <button
         class="box"
         class:on={step.done}
@@ -276,6 +361,7 @@
         oninput={(e) => (stepEdit[step.id] = e.currentTarget.value)}
         onblur={() => saveStep(step.id, step.text)}
         onkeydown={(e) => {
+          void moveKey(e, "check", step.id);
           onEnter(e, () => (e.currentTarget as HTMLInputElement).blur());
           stop(e, () => {
             delete stepEdit[step.id];
@@ -316,7 +402,20 @@
   onkeydown={(e) => stop(e, () => noteField?.blur())}></textarea>
 
 <style>
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .del {
+    flex: none;
+  }
+  .del:hover {
+    color: var(--sx-warn, #d9534f);
+  }
   .title {
+    flex: 1;
+    min-width: 0;
     width: 100%;
     box-sizing: border-box;
     border: 0;
@@ -366,6 +465,9 @@
     border-color: var(--sx-accent);
   }
   .seg button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     border-radius: 0;
     margin-left: -1px;
   }
@@ -421,14 +523,10 @@
     text-transform: uppercase;
     color: var(--sx-ink-2);
   }
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
   .chipwrap {
-    display: inline-flex;
-    align-items: center;
+    flex: 1;
+    display: flex;
+    min-width: 0;
   }
   .add {
     display: flex;
@@ -442,17 +540,42 @@
     min-width: 0;
     border-style: dashed;
   }
-  .steps {
+  .sortable {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
     gap: 4px;
   }
-  .steps li {
+  .sortable li {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+  .sortable li.dragging {
+    opacity: 0.5;
+  }
+  .sortable li.before::before,
+  .sortable li.after::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 3px;
+    border-radius: var(--sx-radius-s);
+    background: var(--sx-accent-fill);
+  }
+  .sortable li.before::before {
+    top: -3px;
+  }
+  .sortable li.after::after {
+    bottom: -3px;
+  }
+  .grip {
+    flex: none;
+    cursor: grab;
+    touch-action: none;
   }
   .box {
     flex: none;

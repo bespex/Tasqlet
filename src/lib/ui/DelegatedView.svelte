@@ -2,9 +2,10 @@
   // Delegated (docs/KONZEPT.md 6.3, plan 2.3): grouped by the person, each entry with the day it was
   // handed over, the noted date (no reminder, D2), note, checklist and resources. Actions: back to
   // focus and done.
-  import { Check, Maximize2, Undo2 } from "@lucide/svelte";
+  import { Maximize2 } from "@lucide/svelte";
   import { dateLabel } from "../format";
   import { t } from "../i18n";
+  import { icons } from "../places";
   import { withKey } from "../keys";
   import type { Act, Item } from "../types";
   import Chip from "./Chip.svelte";
@@ -52,7 +53,7 @@
 {:else}
   {#each groups as group (group.name)}
     <section class="person">
-      <h2>@{group.name} <span class="count">{group.list.length}</span></h2>
+      <h2><icons.delegated size={14} />@{group.name} <span class="count">{group.list.length}</span></h2>
       <ul role="list">
         {#each group.list as item (item.id)}
           <li class="entry" data-drop={item.id}>
@@ -86,11 +87,18 @@
               </div>
             {/if}
             <div class="acts">
-              <button onclick={() => run({ kind: "send_to", id: item.id, to: "focus" }, t("Back in focus"))}>
-                <Undo2 size={14} />{t("Back to focus")}
+              <button
+                title={t("To the end of the tasks")}
+                onclick={() => run({ kind: "send_to", id: item.id, to: "focus" }, t("Back in the tasks"))}
+              >
+                <icons.end size={14} />{t("Back to the tasks")}
               </button>
-              <button class="primary" onclick={() => run({ kind: "finish", id: item.id }, t("Marked as done"))}>
-                <Check size={14} />{t("Done")}
+              <button
+                class="primary"
+                title={t("Mark as done")}
+                onclick={() => run({ kind: "finish", id: item.id }, t("Marked as done"))}
+              >
+                <icons.done size={14} />{t("Done")}
               </button>
             </div>
           </li>

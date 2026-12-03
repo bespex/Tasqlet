@@ -34,4 +34,16 @@ describe("search in the preview", () => {
     const days = result.items.map((i) => i.done_at ?? "");
     expect([...days].sort().reverse()).toEqual(days);
   });
+
+  it("the scope keeps open and finished items apart", async () => {
+    mock.reset();
+    const done = (await search("")).items[0];
+    const word = done.title.split(" ")[0];
+    expect((await search(word, "done")).items.every((i) => i.state === "done")).toBe(true);
+    expect((await search(word, "done")).items.map((i) => i.id)).toContain(done.id);
+    expect((await search(word, "open")).items.some((i) => i.state === "done")).toBe(false);
+    const blank = await search("", "open");
+    expect(blank.recent).toBe(false);
+    expect(blank.items).toEqual([]);
+  });
 });

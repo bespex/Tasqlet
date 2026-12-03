@@ -71,6 +71,19 @@ pub enum Act {
         id: Id,
         check: Id,
     },
+    MoveCheck {
+        id: Id,
+        check: Id,
+        delta: i32,
+    },
+    MoveResource {
+        id: Id,
+        resource: Id,
+        delta: i32,
+    },
+    Delete {
+        id: Id,
+    },
     /// `date` as `YYYY-MM-DD`, or null to clear it.
     SetDate {
         id: Id,
@@ -113,6 +126,17 @@ impl Act {
             Act::ToggleCheck { id, check } => Action::ToggleCheck { id, check },
             Act::RenameCheck { id, check, text } => Action::RenameCheck { id, check, text },
             Act::RemoveCheck { id, check } => Action::RemoveCheck { id, check },
+            Act::MoveCheck { id, check, delta } => Action::MoveCheck { id, check, delta },
+            Act::MoveResource {
+                id,
+                resource,
+                delta,
+            } => Action::MoveResource {
+                id,
+                resource,
+                delta,
+            },
+            Act::Delete { id } => Action::Delete(id),
             Act::SetDate { id, date } => Action::SetDate { id, date },
             Act::AddResource { id, target } => Action::AddResource { id, target },
             Act::Brainstorm { id, text } => Action::Brainstorm { id, text },

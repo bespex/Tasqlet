@@ -18,7 +18,7 @@
   <div class="lbl">
     {label}
     {#if onadd}
-      <button class="plus" title={t("Add")} aria-label={`${label}: ${t("Add")}`} onclick={onadd}>
+      <button class="plus" title={`${label}: ${t("Add")}`} aria-label={`${label}: ${t("Add")}`} onclick={onadd}>
         <Plus size={13} />
       </button>
     {/if}

@@ -2,10 +2,11 @@
   // Ideas (docs/KONZEPT.md 6.2, plan 2.2): cards, newest first, with a quiet age. Each shows at most
   // three bullets of the note and "+n more", its resources and the checklist progress. A line at the
   // bottom adds a brainstorm thought with Enter (a link becomes a resource); the buttons send the idea
-  // on: "→ Focus" and "⚡ In between".
-  import { Link, Maximize2 } from "@lucide/svelte";
+  // on: now, to the tasks or in between, the bin deletes it.
+  import { Link, Maximize2, Trash2 } from "@lucide/svelte";
   import { ageLabel, bullets } from "../format";
   import { t } from "../i18n";
+  import { icons } from "../places";
   import { withKey } from "../keys";
   import type { Act, Item } from "../types";
   import Chip from "./Chip.svelte";
@@ -42,7 +43,7 @@
 
 {#if ideas.length === 0}
   <div class="empty">
-    <p><b>{t("No ideas yet.")}</b><br />{t("⏎ in the quick entry saves a thought as idea.")}</p>
+    <p><b>{t("No ideas yet.")}</b><br />{t("Alt ⏎ in the quick entry saves a thought as idea.")}</p>
   </div>
 {:else}
   <ul role="list">
@@ -59,6 +60,14 @@
             onclick={() => onelaborate(item.id)}
           >
             <Maximize2 size={13} />
+          </button>
+          <button
+            class="expand"
+            title={t("Delete idea")}
+            aria-label={t("Delete idea")}
+            onclick={() => run({ kind: "delete", id: item.id }, t("Idea deleted"))}
+          >
+            <Trash2 size={13} />
           </button>
         </div>
         {#if p.rest.length}
@@ -88,14 +97,21 @@
           }}
         />
         <div class="acts">
+          <button title={t("Take over now")} onclick={() => run({ kind: "start", id: item.id }, t("Now in progress"))}>
+            <icons.now size={13} />{t("Now")}
+          </button>
           <button
             class="primary"
-            onclick={() => run({ kind: "send_to", id: item.id, to: "focus" }, t("Moved to focus"))}
+            title={t("To the end of the tasks")}
+            onclick={() => run({ kind: "send_to", id: item.id, to: "focus" }, t("Moved to the tasks"))}
           >
-            {t("→ Focus")}
+            <icons.end size={13} />{t("Tasks")}
           </button>
-          <button onclick={() => run({ kind: "send_to", id: item.id, to: "intermezzo" }, t("Put into “In between”"))}>
-            {t("⚡ In between")}
+          <button
+            title={t("Into the bar for small things in between")}
+            onclick={() => run({ kind: "send_to", id: item.id, to: "intermezzo" }, t("Put into “In between”"))}
+          >
+            <icons.intermezzo size={13} />{t("In between")}
           </button>
         </div>
       </li>
@@ -198,6 +214,9 @@
     margin-top: 8px;
   }
   .acts button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     border: 1px solid var(--sx-line-strong);
     background: var(--sx-field);
     color: var(--sx-ink);
