@@ -60,9 +60,7 @@ pub fn set_form(app: &AppHandle, form: WindowForm, side: SidebarSide) {
     if let Some(w) = window(app).filter(|w| w.is_visible().unwrap_or(false)) {
         state.pinned.store(false, Ordering::Relaxed);
         let _ = w.set_always_on_top(form == WindowForm::Popover);
-        let wide = state.wide.load(Ordering::Relaxed);
-        resize(app, &w, wide);
-        place(app, &w);
+        apply(app, &w);
         settle(app, &w);
         let _ = app.emit_to(LABEL, "popover-shown", ());
     }
@@ -167,12 +165,10 @@ pub fn show(app: &AppHandle, at: Option<(i32, i32)>) {
     }
     *lock(&state.shown_at) = Some(Instant::now());
     *lock(&state.lowered) = None;
-    // The sidebar takes the height of the screen it opens on.
-    resize(app, &w, state.wide.load(Ordering::Relaxed));
     // GTK ignores moves of hidden windows: place, show, place again.
-    place(app, &w);
+    apply(app, &w);
     let _ = w.show();
-    place(app, &w);
+    apply(app, &w);
     settle(app, &w);
     // Above other windows: the popover always, the sidebar only when pinned.
     let _ = w.set_always_on_top(!is_sidebar(app) || state.pinned.load(Ordering::Relaxed));
@@ -181,18 +177,19 @@ pub fn show(app: &AppHandle, at: Option<(i32, i32)>) {
     let _ = app.emit_to(LABEL, "popover-shown", ());
 }
 
-/// The first time the window is mapped, its size (and the window manager's frame) is only known
-/// a moment later, so the first placement can be off. Place again once it has settled.
+/// The window manager applies a new size a moment later and keeps windows on screen, so a move
+/// sent with the old size can be clamped, and a resize right after mapping can get lost. Apply size
+/// and place again once it has settled (as Maillet does).
 fn settle(app: &AppHandle, w: &WebviewWindow) {
     let (app, w) = (app.clone(), w.clone());
     std::thread::spawn(move || {
-        for delay in [40, 120] {
+        for delay in [80, 200] {
             std::thread::sleep(Duration::from_millis(delay));
             if !w.is_visible().unwrap_or(false) {
                 return;
             }
             let (app, w) = (app.clone(), w.clone());
-            let _ = app.clone().run_on_main_thread(move || place(&app, &w));
+            let _ = app.clone().run_on_main_thread(move || apply(&app, &w));
         }
     });
 }
@@ -214,8 +211,9 @@ pub fn hide(app: &AppHandle) {
         let state = app.state::<PopoverState>();
         state.wide.store(false, Ordering::Relaxed);
         state.pinned.store(false, Ordering::Relaxed);
-        resize(app, &w, false);
+        // Hidden first: shrinking a visible window shows as a flicker. Showing places it anew.
         let _ = w.hide();
+        let _ = w.set_size(tauri::LogicalSize::new(WIDTH, HEIGHT));
         let _ = app.emit_to(LABEL, "popover-hidden", ());
     }
 }
@@ -228,15 +226,6 @@ const WIDTH_WIDE: f64 = 940.0;
 /// Height of the normal popover.
 const HEIGHT: f64 = 680.0;
 
-/// The monitor the popover is on (or would appear on).
-fn monitor_of(app: &AppHandle, w: &WebviewWindow) -> Option<tauri::Monitor> {
-    let anchor = *lock(&app.state::<PopoverState>().anchor);
-    let point = anchor.or_else(|| app.cursor_position().ok().map(|p| (p.x as i32, p.y as i32)));
-    point
-        .and_then(|(x, y)| w.monitor_from_point(x as f64, y as f64).ok().flatten())
-        .or_else(|| w.primary_monitor().ok().flatten())
-}
-
 /// The size of the elaboration: roomy, but never larger than the screen allows (logical pixels).
 pub fn wide_size(work_area: (f64, f64)) -> (f64, f64) {
     let (aw, ah) = work_area;
@@ -247,27 +236,6 @@ pub fn wide_size(work_area: (f64, f64)) -> (f64, f64) {
         .clamp(HEIGHT, 900.0)
         .min(ah - 2.0 * MARGIN as f64);
     (width, height)
-}
-
-/// Resize to the normal popover or the roomy elaboration; as a sidebar always the full height.
-fn resize(app: &AppHandle, w: &WebviewWindow, wide: bool) {
-    let work = monitor_of(app, w).map(|m| {
-        let scale = m.scale_factor();
-        let area = m.work_area();
-        (
-            area.size.width as f64 / scale,
-            area.size.height as f64 / scale,
-        )
-    });
-    let mut size = match (wide, work) {
-        (true, Some(work)) => wide_size(work),
-        (true, None) => (WIDTH_WIDE, HEIGHT),
-        (false, _) => (WIDTH, HEIGHT),
-    };
-    if let (true, Some((_, height))) = (is_sidebar(app), work) {
-        size.1 = height;
-    }
-    let _ = w.set_size(tauri::LogicalSize::new(size.0, size.1));
 }
 
 /// Make the popover roomy for the elaboration, always in the middle of the screen, or normal again
@@ -284,9 +252,7 @@ pub fn set_wide(app: AppHandle, wide: bool) {
     {
         return;
     }
-    resize(&app, &w, wide);
-    // The window manager applies the size a moment later: place again afterwards.
-    place(&app, &w);
+    apply(&app, &w);
     settle(&app, &w);
 }
 
@@ -358,62 +324,103 @@ pub fn position(
     )
 }
 
-fn place(app: &AppHandle, w: &WebviewWindow) {
-    if is_sidebar(app) {
-        return place_sidebar(app, w);
-    }
-    let wide = app.state::<PopoverState>().wide.load(Ordering::Relaxed);
-    let anchor = if crate::platform::is_x11() && !wide {
-        *lock(&app.state::<PopoverState>().anchor)
-    } else {
-        None
-    };
-    let point = anchor.or_else(|| app.cursor_position().ok().map(|p| (p.x as i32, p.y as i32)));
-    let monitor = point
-        .and_then(|(x, y)| w.monitor_from_point(x as f64, y as f64).ok().flatten())
-        .or_else(|| w.primary_monitor().ok().flatten());
-    let (Some(monitor), Ok(size)) = (monitor, w.outer_size()) else {
-        return;
-    };
-    let area = monitor.work_area();
-    let (x, y) = position(
-        anchor,
-        (
-            area.position.x,
-            area.position.y,
-            area.size.width as i32,
-            area.size.height as i32,
-        ),
-        (size.width as i32, size.height as i32),
-        wide || app.state::<PopoverState>().center.load(Ordering::Relaxed),
-    );
-    let _ = w.set_position(PhysicalPosition::new(x, y));
-}
-
-fn place_sidebar(app: &AppHandle, w: &WebviewWindow) {
+/// The screen the window belongs on: the elaboration stays on the screen the popover is on; the
+/// popover and the sidebar go to the tray icon's screen (X11) or the one under the mouse.
+fn monitor(app: &AppHandle, w: &WebviewWindow, wide: bool) -> Option<tauri::Monitor> {
     let state = app.state::<PopoverState>();
+    if wide
+        && w.is_visible().unwrap_or(false)
+        && let Some(m) = w.current_monitor().ok().flatten()
+    {
+        return Some(m);
+    }
     let anchor = *lock(&state.anchor);
     let point = anchor.or_else(|| app.cursor_position().ok().map(|p| (p.x as i32, p.y as i32)));
-    let monitor = point
+    point
         .and_then(|(x, y)| w.monitor_from_point(x as f64, y as f64).ok().flatten())
-        .or_else(|| w.primary_monitor().ok().flatten());
-    let (Some(monitor), Ok(size)) = (monitor, w.outer_size()) else {
+        .or_else(|| w.primary_monitor().ok().flatten())
+}
+
+/// Size (logical) and top left corner (physical) the window should have now: popover, roomy
+/// elaboration or sidebar. Computed from the size it is going to have, not from the size the window
+/// manager reports, which lags behind a resize.
+fn target(
+    app: &AppHandle,
+    w: &WebviewWindow,
+) -> Option<(tauri::LogicalSize<f64>, PhysicalPosition<i32>)> {
+    let state = app.state::<PopoverState>();
+    let wide = state.wide.load(Ordering::Relaxed);
+    let monitor = monitor(app, w, wide)?;
+    let scale = monitor.scale_factor();
+    let a = monitor.work_area();
+    let area = (
+        a.position.x,
+        a.position.y,
+        a.size.width as i32,
+        a.size.height as i32,
+    );
+    let work = (area.2 as f64 / scale, area.3 as f64 / scale);
+    let (mut width, mut height) = if wide {
+        wide_size(work)
+    } else {
+        (WIDTH, HEIGHT)
+    };
+    let physical = |v: f64| (v * scale).round() as i32;
+    let (x, y) = if is_sidebar(app) {
+        height = work.1;
+        width = width.min(work.0);
+        let anchor = *lock(&state.anchor);
+        // Seen from a tray click (X11): in which half of its screen the icon sits.
+        if let (true, Some((cx, _))) = (crate::platform::is_x11(), anchor) {
+            *lock(&state.tray_left) = Some(cx < area.0 + area.2 / 2);
+        }
+        let left = sidebar_left(*lock(&state.side), *lock(&state.tray_left));
+        sidebar_position(area, physical(width), left)
+    } else {
+        let anchor = if crate::platform::is_x11() && !wide {
+            *lock(&state.anchor)
+        } else {
+            None
+        };
+        position(
+            anchor,
+            area,
+            (physical(width), physical(height)),
+            wide || state.center.load(Ordering::Relaxed),
+        )
+    };
+    Some((
+        tauri::LogicalSize::new(width, height),
+        PhysicalPosition::new(x, y),
+    ))
+}
+
+/// Give the window its size and place, sending only what differs from where it is: every move or
+/// resize shows as a flicker (Maillet's rule), and [`settle`] calls this again. The order keeps it on
+/// its screen: growing, it moves first (grown in place near the edge it would reach onto the next
+/// screen for a moment); shrinking, it resizes first. Wayland compositors may ignore the position.
+fn apply(app: &AppHandle, w: &WebviewWindow) {
+    let Some((size, at)) = target(app, w) else {
         return;
     };
-    let area = monitor.work_area();
-    let area = (
-        area.position.x,
-        area.position.y,
-        area.size.width as i32,
-        area.size.height as i32,
+    let scale = w.scale_factor().unwrap_or(1.0);
+    let goal = (
+        (size.width * scale).round() as u32,
+        (size.height * scale).round() as u32,
     );
-    // Seen from a tray click (X11): in which half of its screen the icon sits.
-    if let (true, Some((cx, _))) = (crate::platform::is_x11(), anchor) {
-        *lock(&state.tray_left) = Some(cx < area.0 + area.2 / 2);
+    let now = w.outer_size().ok().map(|s| (s.width, s.height));
+    let resize = now != Some(goal);
+    let moved = w.outer_position().ok() != Some(at);
+    let grows = now.is_some_and(|(width, height)| goal.0 > width || goal.1 > height);
+    if moved && (grows || !resize) {
+        let _ = w.set_position(at);
     }
-    let left = sidebar_left(*lock(&state.side), *lock(&state.tray_left));
-    let (x, y) = sidebar_position(area, size.width as i32, left);
-    let _ = w.set_position(PhysicalPosition::new(x, y));
+    if resize {
+        let _ = w.set_size(size);
+    }
+    if moved && resize && !grows {
+        let _ = w.set_position(at);
+    }
 }
 
 /// Window managers refuse the focus to windows of background programs, and a tray click does not
