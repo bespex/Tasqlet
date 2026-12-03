@@ -4,7 +4,8 @@ Focus and notes in your Linux tray: capture a thought or a link in seconds, see 
 glance, and open the ticket, mail or file of the current task with one click.
 
 One task is in focus. Everything else stays calm: a short queue of what is urgent, small things for
-in between, and ideas that grow over days. Local data, no cloud, and no time tracking.
+in between, and ideas that grow over days. Local data, no cloud, and no time tracking. An AI assistant
+such as Claude can work on the task in focus when you ask it to ([MCP](#ai-assistants-mcp)).
 
 ## Install
 
@@ -46,13 +47,17 @@ add to the note, attach links and files, and add a new task (end of the focus li
 for in between, or an idea. It cannot start, finish, reorder, delegate or delete tasks. Each change
 shows in the popover marked "AI", with undo.
 
-Claude Code:
+The server runs locally as a program the assistant starts itself: no network port, no token. Set it
+up once.
+
+Claude Code, for all your projects (check with `claude mcp list`, or `/mcp` in a session):
 
 ```sh
 claude mcp add --scope user tasqlet -- tasqlet mcp
 ```
 
-Claude Desktop (`~/.config/Claude/claude_desktop_config.json`):
+Claude Desktop and other MCP clients: a server that runs the command `tasqlet mcp`. For Claude
+Desktop in `~/.config/Claude/claude_desktop_config.json`, then restart it:
 
 ```json
 { "mcpServers": { "tasqlet": { "command": "tasqlet", "args": ["mcp"] } } }
