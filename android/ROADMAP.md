@@ -26,8 +26,8 @@ Ziel: Klarheit, ob der gemeinsame Rust-Kern auf dem Handy trägt (A1), bevor etw
 
 Voraussetzung: keine
 
-- [ ] T6 Rust-Bibliothek per UniFFI auf dem Handy zum Laufen bringen
-- [ ] T7 Aus Rust auf dem Gerät: HTTPS-Objekt schreiben und lesen, ein Paket verschlüsseln
+- [~] T6 Rust-Bibliothek per UniFFI auf dem Handy zum Laufen bringen
+- [~] T7 Aus Rust auf dem Gerät: HTTPS-Objekt schreiben und lesen, ein Paket verschlüsseln
 - [x] T8 Ordner über `content://` aus Kotlin als `Transport` an Rust übergeben
 - [ ] T9 Ergebnis des Machbarkeitstests festhalten
 
