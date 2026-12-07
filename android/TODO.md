@@ -14,9 +14,10 @@
   - Warum: Erste Prüfung von A1; ohne sie baut nichts darauf auf.
   - Fertig, wenn: eine Funktion aus `tasqlet-core` (etwa Parser oder Laden von `items.json`) läuft auf einem echten Gerät, gebaut mit NDK und `cargo-ndk`.
   - Stand (2026-12-07): `tasqlet-core` baut ohne Änderung für `aarch64-linux-android` und `x86_64-linux-android` (`dirs`, `notify` stören nicht); UniFFI-Bindings (0.33, Proc-Makros) erzeugt; Parser und Laden von `items.json` laufen im x86_64-Emulator (Android 16). `.so` je Ziel etwa 1,2 MB (Release, ohne Verkleinern). Offen: Lauf auf einem echten arm64-Gerät.
-- [ ] T7 Aus Rust auf dem Gerät: HTTPS-Objekt schreiben und lesen, ein Paket verschlüsseln
+- [~] T7 Aus Rust auf dem Gerät: HTTPS-Objekt schreiben und lesen, ein Paket verschlüsseln
   - Warum: Netzwerk (`reqwest` mit `rustls`, Zertifikatsspeicher, DNS) und Verschlüsselung sind die Risiken von A1.
   - Fertig, wenn: ein Objekt wird gegen einen echten S3-Speicher geschrieben und gelesen, ein verschlüsseltes Paket auf dem Desktop wieder entschlüsselt.
+  - Stand (2026-12-07, Emulator x86_64): `reqwest` 0.13 mit `rustls` und `aws-lc` baut mit dem NDK für beide Ziele. HTTPS-GET klappt (`example.org` 200, Backblaze-Endpunkt antwortet, abgelaufenes Zertifikat wird abgelehnt), aber nur mit gebündelten Wurzelzertifikaten (`webpki-root-certs`, `tls_certs_only`); mit dem Standard (Plattform-Prüfer von Android) stürzt der Aufruf ab, weil dieser eine JNI-Initialisierung braucht. XChaCha20-Poly1305 mit Argon2id (19 MiB, 2 Durchläufe) braucht auf dem Emulator rund 180 ms; ein auf dem Gerät versiegeltes Paket öffnet der Desktop, eine veränderte Fassung wird abgelehnt. Offen: Schreiben und Lesen gegen einen echten S3-Speicher (Zugangsdaten), echtes arm64-Gerät; Entscheidung nötig: gebündelte Wurzelzertifikate oder Plattform-Prüfer (dann Kotlin-Teil).
 - [ ] T8 Ordner über `content://` aus Kotlin als `Transport` an Rust übergeben
   - Warum: Android gibt Ordner nicht als Dateipfade frei; der Ordner-Anbieter muss in Kotlin entstehen.
   - Fertig, wenn: Rust listet, liest, schreibt und löscht über ein Kotlin-Gegenstück in einem frei gewählten Ordner.
