@@ -20,7 +20,7 @@
 - [~] T17 Anbieterliste mit echten Zugängen prüfen, zuerst Backblaze B2
   - Warum: Alle Einträge stehen auf `tested: false`; Endpunkt und Signaturregion von Hetzner sind eine Annahme, die Regionen von Backblaze unvollständig.
   - Fertig, wenn: Backblaze B2 ist vom Nutzer getestet (A16) und steht auf `tested: true`, `checked` aktuell, Regionen vollständig; die übrigen Einträge bleiben `tested: false`, bis jemand sie prüft (Hetzner: Endpunkt und Signaturregion sind eine Annahme).
-  - Stand (2026-12-07): Der S3-Client besteht gegen Backblaze B2 in `eu-central-003` Prüfreihe und verschlüsselten Abgleich (A23); `eu-central-003` fehlt noch in der Liste. `tested: true` erst nach dem Verbindungstest der App (A7, T18).
+  - Stand (2026-12-07): Der S3-Client besteht gegen Backblaze B2 in `eu-central-003` Prüfreihe und verschlüsselten Abgleich (A23); die Region steht schon in der Liste, ob sie vollständig ist, ist offen. `tested: true` erst nach dem Verbindungstest der App (A7, T18).
 - [ ] T18 Verbindungstest (Probeobjekt schreiben, lesen, auflisten, löschen)
   - Fertig, wenn: Fehler (falscher Schlüssel, Bucket fehlt, kein Netz) zeigen eine verständliche Meldung statt eines Rohfehlers.
 - [ ] T19 Einrichtungsassistent am Desktop (Einstellungen)
