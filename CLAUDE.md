@@ -6,8 +6,7 @@ Svelte 5 + TypeScript (`src/`). Stand: Phase 0 und Schritte 1.1–1.10, 2.1 bis 
 
 ## Lesen, bevor gearbeitet wird
 
-- <!-- @ai: Dies ist ein Test -->
-  `ROADMAP.md`: den ersten offenen Schritt suchen und nur diesen bearbeiten; Vorgehen unter
+- `ROADMAP.md`: den ersten offenen Schritt suchen und nur diesen bearbeiten; Vorgehen unter
   „So läuft jeder Schritt“ unten. Offene Fragen und kleinere Aufgaben in `TODO.md`, Ideen in `IDEAS.md`.
 - `docs/KONZEPT.md`: die Vorgabe. Nur die Abschnitte lesen, die der Schritt nennt.
 - `docs/click-dummy/`: das Zielbild. Es ist Vorlage, kein Bauplan. Abweichungen nur nach Rückfrage.
@@ -69,7 +68,7 @@ wird auf allen dreien abgenommen.
 
 ## Bauen und prüfen
 
-Cargo-Workspace im Root (`crates/tasqlet-core`, `src-tauri`), Frontend im Root (`src/`, Vite auf
+Cargo-Workspace im Root (`crates/tasqlet-core`, `crates/tasqlet-sync`, `src-tauri`), Frontend im Root (`src/`, Vite auf
 Port 1430). Voraussetzungen: Rust stable, Node.js 22, `libwebkit2gtk-4.1-dev`, `librsvg2-dev`.
 
 ```sh
@@ -116,6 +115,7 @@ Browser-Vorschau prüfen.
 | `crates/tasqlet-core/src/cli.rs`, `src-tauri/src/cli.rs` | Kommandozeile `add`/`open`/`current`/`list`: Argumente und Ausführung im Core; Hülle führt sie in der App (Socket) oder direkt auf den Dateien aus |
 | `crates/tasqlet-core/src/ai.rs` | Werkzeuge für KI-Assistenten (MCP, D50): nur die Aufgabe im Fokus, ID-Prüfung, je Aufruf ein Undo-Schritt, Beschreibungen und Schemas, Prompt `review_task` |
 | `src-tauri/src/mcp.rs`, `src-tauri/src/ai.rs` | `tasqlet mcp`: App-neutraler stdio-Server (`rmcp`, soll ins Kit-Crate K6); Aufruf über den Socket der App oder direkt auf den Dateien, Ereignis `ai-changed` |
+| `crates/tasqlet-sync/` | Abgleich ohne Server für Tasqlet auf Android (Konzept und Roadmap im Repository `Tasqlet-Android`): `Transport` mit Namensregeln (`Key`), Ordner-Anbieter für den Desktop, `conformance::check` für jeden Anbieter; kennt keine Aufgaben |
 | `crates/tasqlet-core/src/overview.rs` | Stand auf einen Blick (Modus, Zahl, aktuelle und nächste Aufgabe) für das Tray |
 | `src-tauri/src/lib.rs` | Start (Einzelinstanz, `--toggle`), Tauri-Builder, Commands (`schema_version`, `snapshot`) |
 | `src-tauri/src/act.rs` | Befehl `act`: Änderungen an einem Eintrag (Karte) als `Action` an den Core |

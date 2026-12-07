@@ -1,0 +1,17 @@
+[package]
+name = "tasqlet-sync"
+description = "Serverless sync of Tasqlet: storage transports, packets, merge and encryption; knows nothing about tasks"
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tempfile = "3.27.0"

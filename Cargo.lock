@@ -3834,6 +3834,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "tasqlet-sync"
+version = "0.5.0"
+dependencies = [
+ "tempfile",
+]
+
+[[package]]
 name = "tauri"
 version = "2.12.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
