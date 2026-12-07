@@ -33,7 +33,7 @@ Ziel: Der Abgleich funktioniert ohne Oberfläche, getestet mit zwei simulierten 
 Voraussetzung: E2 (oder die dort getroffene Entscheidung)
 
 - [x] T10 Crate `tasqlet-sync` in `../Tasqlet` anlegen: Schnittstelle `Transport`, Ordner-Anbieter für den Desktop
-- [ ] T11 Zeitmarken (Hybrid Logical Clock) und Änderungen aus dem Vergleich vor und nach dem Speichern
+- [x] T11 Zeitmarken (Hybrid Logical Clock) und Änderungen aus dem Vergleich vor und nach dem Speichern
 - [ ] T12 Zusammenführen mit Neuberechnung der Invarianten
 - [ ] T13 Pakete, Verschlüsselung, Snapshots und Verdichten
 - [ ] T14 Tests mit zwei simulierten Geräten (`proptest`)

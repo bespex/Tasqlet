@@ -13,9 +13,6 @@
 - [ ] T33 Machbarkeitstest auf einem echten arm64-Handy wiederholen
   - Warum: Der Test aus E2 lief nur im x86_64-Emulator (A18).
   - Fertig, wenn: die Test-App aus E2 (Parser, `items.json`, HTTPS, Verschlüsseln, Ordner über `content://`) läuft auf dem Handy des Nutzers; sonst neue Entscheidung.
-- [ ] T11 Zeitmarken (Hybrid Logical Clock) und Änderungen aus dem Vergleich vor und nach dem Speichern
-  - Fertig, wenn: eine Änderung durch CLI oder MCP, direkt auf die Dateien, erzeugt dieselben Änderungen wie eine in der App.
-  - Siehe: docs/KONZEPT.md#22-wie-aus-änderungen-pakete-werden
 - [ ] T12 Zusammenführen mit Neuberechnung der Invarianten
   - Fertig, wenn: beliebige Mischungen zweier Geräte ergeben nach dem Zusammenführen einen gültigen Stand (`order` lückenlos, höchstens ein `active`) und auf jedem Gerät denselben; „erledigt“ gewinnt gegen gleichzeitige Zustandsänderungen, eine spätere bewusste Wiederaufnahme gewinnt (A14, „gesehen bis“-Marken).
   - Siehe: docs/KONZEPT.md#23-zusammenführen
