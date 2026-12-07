@@ -6,10 +6,6 @@
 <!-- Fragestellungen, offene Entscheidungen und notwendige Abklärungen -->
 
 ## Aufgaben
-- [~] T31 Repository `Data` anlegen und die Anbieterliste dorthin umziehen
-  - Warum: A15: alles Geteilte an einer Stelle, flexibel für weitere Datensätze.
-  - Fertig, wenn: `Data` enthält Struktur, `storage-providers/v1/` mit Schema und Prüfung samt CI, ist committet; `providers/` und die zugehörige CI sind aus diesem Repository entfernt.
-  - Stand: Struktur angelegt, geprüft, committet und gepusht (alle drei Repositories, 2026-12-07); lokale Prüfung `ok: 1 data files`. Auf GitHub lief in `Data` noch kein CI-Lauf: prüfen, ob die Workflow-Datei auslöst. Der Nutzer stellt `Data` rechtzeitig vor dem ersten Abruf durch eine App auf öffentlich (A15); davor prüfen, dass nichts Vertrauliches in Dateien oder Verlauf steht.
 - [ ] T33 Machbarkeitstest auf einem echten arm64-Handy wiederholen
   - Warum: Der Test aus E2 lief nur im x86_64-Emulator (A18).
   - Fertig, wenn: die Test-App aus E2 (Parser, `items.json`, HTTPS, Verschlüsseln, Ordner über `content://`) läuft auf dem Handy des Nutzers; sonst neue Entscheidung.

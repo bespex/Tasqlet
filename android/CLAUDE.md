@@ -4,10 +4,11 @@ Android-App zu Tasqlet (Fokus- und Notiz-Werkzeug): dieselben Daten wie am Deskt
 Handy. Kotlin mit Jetpack Compose, gemeinsame Logik in Rust (`tasqlet-core`, `tasqlet-sync` aus
 `../Tasqlet`, über UniFFI). Die Anbieterliste für den Speicher-Abgleich liegt im Repository `../Data` (A15).
 
-Stand (2026-12-07): Konzept, Entscheidungen und Roadmap stehen; E2 (Machbarkeitstest) ist erledigt, A1 bestätigt
-(A18). Es gibt noch keinen App-Code, der Test liegt als Wegwerf-Code in `.scratch/e2/`. E3 (Abgleich im Core, Crate
-`tasqlet-sync` in `../Tasqlet`) ist erledigt; in Arbeit: E4 (S3 und Anbieterliste).
-Zugangsdaten für Tests mit Backblaze B2 liegen lokal in `~/.config/tasqlet-dev/b2.env` (nie ins Repository, nie ausgeben).
+Stand (2026-12-07): E1 bis E3 erledigt, E4 (S3 und Anbieterliste) in Arbeit: T15 fertig, T17 teilweise, als Nächstes
+T18 (Verbindungstest), dann T16 (Anbieterliste laden, `Data` ist öffentlich). Der Abgleich liegt in `../Tasqlet`
+(`crates/tasqlet-sync`, `crates/tasqlet-core/src/sync.rs`), Entscheidungen A18 bis A23. Es gibt noch keinen App-Code;
+der Machbarkeitstest liegt als Wegwerf-Code in `.scratch/e2/`. Zugangsdaten für Tests mit Backblaze B2 liegen lokal in
+`~/.config/tasqlet-dev/b2.env` (nie ins Repository, nie ausgeben).
 
 ## Lesen, bevor gearbeitet wird
 
@@ -51,8 +52,18 @@ Zugangsdaten für Tests mit Backblaze B2 liegen lokal in `~/.config/tasqlet-dev/
 
 ## Prüfen
 
-Noch kein App-Code, also noch keine Prüfschritte. Die Anbieterliste wird in `../Data` geprüft
-(`python3 scripts/validate.py`).
+Noch kein App-Code. Der Abgleich wird in `../Tasqlet` geprüft (dort `CLAUDE.md`, „Bauen und prüfen“), zusätzlich:
+
+```sh
+cargo clippy -p tasqlet-sync --all-targets --features s3 -- -D warnings
+cargo test -p tasqlet-core --test sync_two_devices          # proptest, zwei Geräte (~45 s)
+# S3 gegen Backblaze B2, Zugangsdaten nur aus der lokalen Datei:
+(set -a; . ~/.config/tasqlet-dev/b2.env; set +a; S3_TEST_ENDPOINT="https://$B2_ENDPOINT" S3_TEST_REGION="$B2_REGION" \
+  S3_TEST_BUCKET="$B2_BUCKET" S3_TEST_KEY_ID="$B2_KEY_ID" S3_TEST_SECRET="$B2_APP_KEY" cargo test -p tasqlet-sync --features s3 s3::)
+```
+
+Ohne `S3_TEST_*` überspringen sich die S3-Tests still; die CI von Tasqlet setzt sie für einen lokalen SeaweedFS.
+Die Anbieterliste wird in `../Data` geprüft (`python3 scripts/validate.py`).
 
 ## Karte
 
@@ -60,7 +71,8 @@ Noch kein App-Code, also noch keine Prüfschritte. Die Anbieterliste wird in `..
 |---|---|
 | `docs/KONZEPT.md`, `docs/ENTSCHEIDUNGEN.md`, `docs/click-dummy/` | Konzept, Entscheidungen `A1 …`, Click-Dummy (Zielbild der Oberfläche) |
 | `ROADMAP.md`, `TODO.md` | Etappen E1 …, Aufgaben und offene Punkte T1 … |
-| `../Data/storage-providers/` | Anbieterliste (Repository `Data`), von der App über die Raw-Adresse von `main` geladen, mit mitgelieferter Kopie |
+| `../Data/storage-providers/` | Anbieterliste (Repository `Data`, öffentlich), von der App über die Raw-Adresse von `main` geladen, mit mitgelieferter Kopie |
+| `../Tasqlet/crates/tasqlet-sync/`, `../Tasqlet/crates/tasqlet-core/src/sync.rs` | Abgleich: Transport, Ordner und S3, Uhr, Änderungen, Zusammenführen, Tresor; Tasqlet-Regeln und `sync_round` |
 
 ## Aufgaben, Ideen, Roadmap
 

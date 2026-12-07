@@ -8,15 +8,9 @@ Details der Aufgaben in `TODO.md`, Entscheidungen (A…) in `docs/ENTSCHEIDUNGEN
 
 ## E1: Grundlagen
 
-Status: in Arbeit
+Status: erledigt
 
-Ziel: Repository mit Konzept, Entscheidungen, Click-Dummy; die Anbieterliste liegt samt Schema und Prüfung in `Data` (A15).
-
-Voraussetzung: keine
-
-- [~] T31 Repository `Data` anlegen und die Anbieterliste dorthin umziehen
-
-Prüfung: `Data` ist auf GitHub, die CI prüft die Liste; `Data` ist öffentlich, bevor eine App die Liste lädt (spätestens vor E4).
+Ergebnis: Konzept, Entscheidungen und Click-Dummy stehen; die Anbieterliste liegt mit Schema, Prüfung und CI im öffentlichen Repository `Data` (A15).
 
 ## E2: Machbarkeitstest
 
