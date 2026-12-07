@@ -36,18 +36,19 @@ Schreiber um ein Objekt streiten.
 
 ```
 <Ablage>/tasqlet/
-  meta.enc                  Format-Version, Schlüssel-Prüfwert (kein Klartext)
-  ops/<Gerät>/<Nr>.enc      unveränderliche Änderungspakete eines Geräts, fortlaufend nummeriert
-  snapshots/<Gerät>-<Zeitmarke>.enc   Gesamtstand zum Verdichten
+  meta.json                     Format-Version, Schlüsselableitung, Salz, Schlüssel-Prüfwert (kein Geheimnis)
+  ops/<Gerät>/<Nr>.enc          unveränderliche Änderungspakete eines Geräts, fortlaufend nummeriert
+  snapshots/<Gerät>/<Nr>.enc    Gesamtstand eines Geräts nach seinem Paket <Nr>, nur der neueste bleibt
+  acks/<Gerät>.enc              welche Pakete jedes Geräts dieses Gerät übernommen hat
 ```
 
 - **Nur neue Objekte, nie Überschreiben.** Jedes Gerät schreibt ausschließlich Objekte mit eigenem
   Namen (Geräte-ID plus Nummer); es kann deshalb nie einen fremden Namen belegen. Ein bedingtes
   „nur anlegen, wenn neu“ braucht der Speicher dafür nicht.
 - **Was der Speicher können muss:** Auflisten nach Präfix, Lesen, Schreiben, Löschen. Mehr nicht.
-- **Verdichten:** Ab etwa 200 Paketen schreibt ein Gerät einen Snapshot. Ältere Pakete werden erst
-  gelöscht, wenn alle bekannten Geräte den Snapshot bestätigt haben (Marke je Gerät in `meta`). Ein
-  Gerät, das lange offline war, steigt über den Snapshot wieder ein.
+- **Verdichten:** Ab etwa 200 Paketen schreibt ein Gerät einen Snapshot. Seine eigenen älteren Pakete
+  löscht es erst, wenn alle bekannten Geräte sie in `acks/` bestätigt haben (A21). Ein neues Gerät steigt
+  über den neuesten Snapshot jedes Geräts ein und liest danach die Pakete.
 
 **Archiv:** Abgeglichen wird nur der aktuelle Stand (`items.json`), nicht `archive/<Jahr>.json` (A13). Das
 Erledigen eines Eintrags wird als Zustandsänderung übertragen; jedes Gerät archiviert selbst. Das Handy
