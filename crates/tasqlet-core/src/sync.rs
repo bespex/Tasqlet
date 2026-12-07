@@ -5,10 +5,12 @@
 //! `last_active` and `on_break` travel too, but after merging they are recomputed, not trusted
 //! (A4). Done items finished before the device joined stay out (the archive is not synced, A13).
 
+use chrono::{DateTime, Utc};
 use serde_json::Value;
-pub use tasqlet_sync::{Change, Doc, SyncState};
+use tasqlet_sync::merge::later;
+pub use tasqlet_sync::{Batch, Change, Doc, Hlc, Policy, Resolution, Side, SyncState, Winner};
 
-use crate::{State, Store};
+use crate::{Id, Item, State, Store};
 
 /// Record holding the fields of the store itself.
 pub const STORE_RECORD: &str = "store";
@@ -39,6 +41,148 @@ pub fn doc_of(store: &Store, since: u64) -> Doc {
         tasqlet_sync::doc::add_record(&mut doc, &item.id.to_string(), &fields, &COLLECTIONS);
     }
     doc
+}
+
+/// Tasqlet's rules for concurrent changes of one field (A4, A14); everything else: the later stamp.
+///
+/// - `state`: "done" wins against a concurrent other state, so a finished item cannot come back
+///   through a device that did not know it was finished. A change made after seeing the "done"
+///   (reopening) is not concurrent and wins normally.
+/// - `done_at`: goes with that: a set date wins against a concurrent `null`.
+/// - `note`: the later text wins; the other one is appended as a conflict copy, so no text is lost.
+pub struct TasqletPolicy;
+
+impl Policy for TasqletPolicy {
+    fn resolve(&self, path: &str, local: Side<'_>, remote: Side<'_>) -> Resolution {
+        let field = path.rsplit('/').next().unwrap_or_default();
+        let is_item_field = path.split('/').count() == 2;
+        let prefer = |local_wins: bool| Resolution {
+            winner: if local_wins {
+                Winner::Local
+            } else {
+                Winner::Remote
+            },
+            value: None,
+        };
+        match field {
+            "state" if is_item_field => {
+                let done = |v: &Value| v.as_str() == Some("done");
+                match (done(local.value), done(remote.value)) {
+                    (true, false) => prefer(true),
+                    (false, true) => prefer(false),
+                    _ => later(local, remote),
+                }
+            }
+            "done_at" if is_item_field => match (local.value.is_null(), remote.value.is_null()) {
+                (false, true) => prefer(true),
+                (true, false) => prefer(false),
+                _ => later(local, remote),
+            },
+            "note" if is_item_field => {
+                let mut r = later(local, remote);
+                let (winner, loser) = match r.winner {
+                    Winner::Local => (local, remote),
+                    Winner::Remote => (remote, local),
+                };
+                let (w, l) = (
+                    winner.value.as_str().unwrap_or_default(),
+                    loser.value.as_str().unwrap_or_default(),
+                );
+                if !l.trim().is_empty() && w != l {
+                    r.value = Some(Value::String(conflict_note(w, l, loser.at)));
+                }
+                r
+            }
+            _ => later(local, remote),
+        }
+    }
+}
+
+/// The winning note with the losing one appended as a conflict copy, dated by the losing stamp
+/// (UTC, the same text on every device).
+fn conflict_note(winner: &str, loser: &str, loser_at: &Hlc) -> String {
+    let when = i64::try_from(loser_at.wall)
+        .ok()
+        .and_then(DateTime::<Utc>::from_timestamp_millis)
+        .map_or_else(String::new, |t| t.format("%Y-%m-%d %H:%M UTC").to_string());
+    let sep = if winner.is_empty() { "" } else { "\n\n" };
+    format!("{winner}{sep}--- Konflikt vom {when} ---\n{loser}")
+}
+
+/// Merge batches of other devices into `store` and return the result with its invariants
+/// restored (A4): the store is turned into a [`Doc`], the batches merged with [`TasqletPolicy`],
+/// and the items rebuilt. Items the doc never held (finished before joining) stay as they are.
+/// Of several active items the one activated last stays active, the next one becomes
+/// `last_active`; the lists are ordered by `(order, stamp of order, id)` and renumbered. Run
+/// [`SyncState::observe`] on the store before, so local changes are known, and after, so the
+/// recomputed fields go out as changes too.
+pub fn merge_into(store: &Store, state: &mut SyncState, batches: &[Batch]) -> Store {
+    let mut doc = doc_of(store, state.since);
+    for batch in batches {
+        state.merge(&mut doc, batch, &TasqletPolicy);
+    }
+    let records = tasqlet_sync::doc::records(&doc, &COLLECTIONS);
+    let on_break = records
+        .get(STORE_RECORD)
+        .and_then(|r| r.get("on_break"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+
+    let mut items: Vec<Item> = records
+        .iter()
+        .filter(|(name, _)| name.as_str() != STORE_RECORD)
+        .filter_map(|(_, fields)| serde_json::from_value(Value::Object(fields.clone())).ok())
+        .collect();
+    let in_doc = |id: Id| doc.contains_key(&format!("{id}/{}", tasqlet_sync::doc::EXISTS));
+    items.extend(
+        store
+            .items()
+            .iter()
+            .filter(|it| !in_doc(it.id))
+            .map(|it| (**it).clone()),
+    );
+
+    let stamp = |id: Id, field: &str| {
+        state
+            .fields
+            .get(&format!("{id}/{field}"))
+            .map(|k| k.at.clone())
+    };
+    // One active item: the one activated last; the runner-up becomes `last_active`.
+    let mut active: Vec<(Option<Hlc>, Id)> = items
+        .iter()
+        .filter(|it| it.active && it.state == State::Focus)
+        .map(|it| (stamp(it.id, "active"), it.id))
+        .collect();
+    if active.len() > 1 {
+        active.sort();
+        let keep = active.pop().map(|(_, id)| id);
+        let runner_up = active.pop().map(|(_, id)| id);
+        for it in &mut items {
+            if it.active && Some(it.id) != keep {
+                it.active = false;
+            }
+            if runner_up.is_some() {
+                it.last_active = Some(it.id) == runner_up;
+            }
+        }
+    }
+    // Gap-free order per list, the same on every device.
+    for list in [State::Focus, State::Intermezzo] {
+        let mut ordered: Vec<(bool, u32, Option<Hlc>, Id)> = items
+            .iter()
+            .filter(|it| it.state == list)
+            .map(|it| (!it.active, it.order, stamp(it.id, "order"), it.id))
+            .collect();
+        ordered.sort();
+        for (pos, (_, _, _, id)) in ordered.into_iter().enumerate() {
+            if let Some(it) = items.iter_mut().find(|it| it.id == id) {
+                it.order = u32::try_from(pos).unwrap_or(u32::MAX);
+            }
+        }
+    }
+    items.sort_by_key(|it| (it.created_at, it.id));
+    Store::repaired(on_break, items).0
 }
 
 #[cfg(test)]
@@ -183,5 +327,224 @@ mod tests {
         let doc = doc_of(&s, joined.since);
         assert!(!doc.contains_key(&format!("{old}/@")));
         assert!(doc.contains_key(&format!("{new}/@")));
+    }
+
+    // ---- merging (T12) --------------------------------------------------------------------
+
+    use crate::store::List;
+
+    /// A simulated device: its store and sync state.
+    struct Device {
+        store: Store,
+        state: SyncState,
+    }
+
+    impl Device {
+        fn new(name: &str, store: Store) -> Self {
+            Self {
+                store,
+                state: SyncState::new(name),
+            }
+        }
+
+        /// Changes since the last call, as a batch to send.
+        fn send(&mut self) -> Batch {
+            self.state
+                .observe_batch(&doc_of(&self.store, self.state.since))
+        }
+
+        fn receive(&mut self, batches: &[Batch]) {
+            self.state.observe(&doc_of(&self.store, self.state.since));
+            self.store = merge_into(&self.store, &mut self.state, batches);
+            self.store
+                .check_invariants()
+                .expect("invariants after merge");
+        }
+
+        fn act(&mut self, action: Action) {
+            self.store.apply(action, Utc::now()).unwrap();
+        }
+
+        fn item(&self, id: Id) -> Option<&Item> {
+            self.store.get(id)
+        }
+    }
+
+    /// Desktop with tasks, phone that joined and got everything.
+    fn desk_and_phone() -> (Device, Device) {
+        let mut desk = Device::new("desk", store_with_tasks());
+        let mut phone = Device::new("phone", Store::new());
+        let first = desk.send();
+        phone.receive(&[first]);
+        phone.send();
+        (desk, phone)
+    }
+
+    /// Exchange in both directions, then once more so recomputed fields settle.
+    fn exchange(a: &mut Device, b: &mut Device) {
+        for _ in 0..2 {
+            let (from_a, from_b) = (a.send(), b.send());
+            a.receive(&[from_b]);
+            b.receive(&[from_a]);
+        }
+    }
+
+    fn assert_same(a: &Device, b: &Device) {
+        assert_eq!(doc_of(&a.store, 0), doc_of(&b.store, 0));
+    }
+
+    #[test]
+    fn a_joining_device_gets_everything() {
+        let (desk, phone) = desk_and_phone();
+        assert_same(&desk, &phone);
+        assert_eq!(phone.store.items().len(), 5);
+    }
+
+    #[test]
+    fn done_wins_against_a_concurrent_move() {
+        let (mut desk, mut phone) = desk_and_phone();
+        let id = desk.store.items()[1].id;
+        desk.act(Action::Finish(id));
+        phone.act(Action::SendTo {
+            id,
+            list: List::Intermezzo,
+        });
+        exchange(&mut desk, &mut phone);
+        assert_same(&desk, &phone);
+        assert_eq!(desk.item(id).unwrap().state, State::Done);
+        assert!(desk.item(id).unwrap().done_at.is_some());
+    }
+
+    #[test]
+    fn reopening_after_seeing_done_wins() {
+        let (mut desk, mut phone) = desk_and_phone();
+        let id = desk.store.items()[1].id;
+        desk.act(Action::Finish(id));
+        exchange(&mut desk, &mut phone);
+        assert_eq!(phone.item(id).unwrap().state, State::Done);
+        phone.act(Action::SendTo {
+            id,
+            list: List::Focus,
+        });
+        exchange(&mut desk, &mut phone);
+        assert_same(&desk, &phone);
+        assert_eq!(desk.item(id).unwrap().state, State::Focus);
+        assert_eq!(desk.item(id).unwrap().done_at, None);
+    }
+
+    #[test]
+    fn concurrent_notes_keep_both_texts() {
+        let (mut desk, mut phone) = desk_and_phone();
+        let id = desk.store.items()[0].id;
+        desk.act(Action::SetNote {
+            id,
+            note: "desk text".into(),
+        });
+        phone.act(Action::SetNote {
+            id,
+            note: "phone text".into(),
+        });
+        exchange(&mut desk, &mut phone);
+        assert_same(&desk, &phone);
+        let note = &desk.item(id).unwrap().note;
+        assert!(
+            note.contains("desk text") && note.contains("phone text"),
+            "{note}"
+        );
+        assert!(note.contains("--- Konflikt vom "), "{note}");
+    }
+
+    #[test]
+    fn two_devices_starting_different_tasks_end_with_one_active() {
+        let (mut desk, mut phone) = desk_and_phone();
+        let (a, b) = (desk.store.items()[1].id, desk.store.items()[4].id);
+        desk.act(Action::Start(a));
+        phone.act(Action::Start(b));
+        exchange(&mut desk, &mut phone);
+        assert_same(&desk, &phone);
+        let active: Vec<_> = desk
+            .store
+            .items()
+            .iter()
+            .filter(|i| i.active)
+            .map(|i| i.id)
+            .collect();
+        assert_eq!(active, [b], "the later start wins");
+        assert!(desk.item(a).unwrap().last_active);
+    }
+
+    #[test]
+    fn tasks_added_on_both_devices_are_all_kept_in_one_gap_free_order() {
+        let (mut desk, mut phone) = desk_and_phone();
+        desk.store
+            .add(NewItem::new("desk new"), Target::Focus, Utc::now())
+            .unwrap();
+        phone
+            .store
+            .add(NewItem::new("phone new"), Target::Focus, Utc::now())
+            .unwrap();
+        phone
+            .store
+            .add(NewItem::new("phone idea"), Target::Idea, Utc::now())
+            .unwrap();
+        exchange(&mut desk, &mut phone);
+        assert_same(&desk, &phone);
+        assert_eq!(desk.store.items().len(), 8);
+        assert_eq!(desk.store.list(State::Focus).len(), 5);
+    }
+
+    #[test]
+    fn checklist_items_added_on_both_devices_are_all_kept() {
+        let (mut desk, mut phone) = desk_and_phone();
+        let id = desk.store.items()[0].id;
+        desk.act(Action::AddCheck {
+            id,
+            text: "from desk".into(),
+        });
+        phone.act(Action::AddCheck {
+            id,
+            text: "from phone".into(),
+        });
+        exchange(&mut desk, &mut phone);
+        assert_same(&desk, &phone);
+        let texts: Vec<_> = desk
+            .item(id)
+            .unwrap()
+            .checklist
+            .iter()
+            .map(|c| c.text.clone())
+            .collect();
+        assert_eq!(texts.len(), 4);
+        assert!(texts.contains(&"from desk".into()) && texts.contains(&"from phone".into()));
+    }
+
+    #[test]
+    fn deleting_wins_against_a_concurrent_edit() {
+        let (mut desk, mut phone) = desk_and_phone();
+        let id = desk.store.items()[3].id;
+        desk.store.delete(id).unwrap();
+        phone.act(Action::Rename {
+            id,
+            title: "renamed later".into(),
+        });
+        exchange(&mut desk, &mut phone);
+        assert_same(&desk, &phone);
+        assert!(desk.item(id).is_none());
+    }
+
+    #[test]
+    fn items_finished_before_joining_stay_on_the_desktop() {
+        let mut store = store_with_tasks();
+        let old = store.items()[2].id;
+        store
+            .apply(Action::Finish(old), Utc::now() - Duration::days(30))
+            .unwrap();
+        let mut desk = Device::new("desk", store);
+        let mut phone = Device::new("phone", Store::new());
+        let first = desk.send();
+        phone.receive(&[first]);
+        exchange(&mut desk, &mut phone);
+        assert!(phone.item(old).is_none());
+        assert_eq!(desk.item(old).unwrap().state, State::Done);
     }
 }

@@ -51,6 +51,64 @@ pub fn add_record(doc: &mut Doc, record: &str, fields: &Map<String, Value>, coll
     }
 }
 
+/// The records of `doc` that exist (`@` is `true`), as objects again: `id` set to the record name,
+/// collections as arrays of their existing elements ordered by position (then ID), `null` values
+/// left out. The inverse of [`add_record`].
+pub fn records(doc: &Doc, collections: &[&str]) -> BTreeMap<String, Map<String, Value>> {
+    let mut fields: BTreeMap<&str, Map<String, Value>> = BTreeMap::new();
+    let mut elements: BTreeMap<(&str, &str, &str), Map<String, Value>> = BTreeMap::new();
+    for (path, value) in doc {
+        let parts: Vec<&str> = path.split('/').collect();
+        match parts.as_slice() {
+            [record, field] => {
+                fields
+                    .entry(record)
+                    .or_default()
+                    .insert((*field).to_owned(), value.clone());
+            }
+            [record, coll, id, field] if collections.contains(coll) => {
+                elements
+                    .entry((record, coll, id))
+                    .or_default()
+                    .insert((*field).to_owned(), value.clone());
+            }
+            _ => {}
+        }
+    }
+    let exists = |m: &Map<String, Value>| m.get(EXISTS) == Some(&Value::Bool(true));
+    let mut out = BTreeMap::new();
+    for (record, mut map) in fields {
+        if !exists(&map) {
+            continue;
+        }
+        map.remove(EXISTS);
+        map.retain(|_, v| !v.is_null());
+        for coll in collections {
+            let mut list: Vec<(u64, &str, Map<String, Value>)> = elements
+                .iter()
+                .filter(|((r, c, _), m)| *r == record && c == coll && exists(m))
+                .map(|((_, _, id), m)| {
+                    let pos = m.get(POSITION).and_then(Value::as_u64).unwrap_or(u64::MAX);
+                    let mut m = m.clone();
+                    m.remove(EXISTS);
+                    m.remove(POSITION);
+                    m.retain(|_, v| !v.is_null());
+                    m.insert("id".into(), Value::String((*id).to_owned()));
+                    (pos, *id, m)
+                })
+                .collect();
+            list.sort_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)));
+            map.insert(
+                (*coll).to_owned(),
+                Value::Array(list.into_iter().map(|(_, _, m)| Value::Object(m)).collect()),
+            );
+        }
+        map.insert("id".into(), Value::String(record.to_owned()));
+        out.insert(record.to_owned(), map);
+    }
+    out
+}
+
 /// Canonical text of a value: object keys sorted at every level, so equal values give equal text
 /// on every device and with every serde_json feature set.
 pub fn canonical(value: &Value) -> String {
@@ -118,6 +176,30 @@ mod tests {
         assert_eq!(doc["R1/checklist/C1/#"], json!(1));
         assert_eq!(doc["R1/checklist/C1/done"], json!(true));
         assert!(!doc.contains_key("R1/id") && !doc.contains_key("R1/checklist/C1/id"));
+    }
+
+    #[test]
+    fn records_are_the_inverse_of_add_record() {
+        let fields = json!({
+            "id": "R1", "title": "T", "date": null,
+            "checklist": [{"id": "C2", "text": "b"}, {"id": "C1", "text": "a"}]
+        });
+        let mut doc = Doc::new();
+        add_record(&mut doc, "R1", fields.as_object().unwrap(), &["checklist"]);
+        add_record(
+            &mut doc,
+            "R2",
+            json!({"title": "gone"}).as_object().unwrap(),
+            &["checklist"],
+        );
+        doc.insert("R2/@".into(), json!(false));
+        doc.insert("R1/checklist/C2/@".into(), json!(false));
+        let back = records(&doc, &["checklist"]);
+        assert_eq!(back.len(), 1);
+        assert_eq!(
+            Value::Object(back["R1"].clone()),
+            json!({"id": "R1", "title": "T", "checklist": [{"id": "C1", "text": "a"}]})
+        );
     }
 
     #[test]

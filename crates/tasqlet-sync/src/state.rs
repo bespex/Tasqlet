@@ -41,6 +41,9 @@ pub struct SyncState {
     /// before that (old archive) are not synced.
     pub since: u64,
     pub fields: BTreeMap<String, Known>,
+    /// Highest stamp merged from each other device (see [`crate::merge`]).
+    #[serde(default)]
+    pub seen: BTreeMap<String, Hlc>,
 }
 
 impl SyncState {
@@ -52,6 +55,7 @@ impl SyncState {
             clock: clock.last().clone(),
             since,
             fields: BTreeMap::new(),
+            seen: BTreeMap::new(),
         }
     }
 
