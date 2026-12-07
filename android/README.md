@@ -4,14 +4,13 @@ The Android companion of [Tasqlet](https://github.com/bespex/Tasqlet), a persona
 the same tasks and ideas as on the desktop, on your phone, synced through storage you choose, end-to-end
 encrypted.
 
-Status: draft. There is no app yet. The design is in the Tasqlet repository
-(`docs/KONZEPT-ANDROID.md`, in German).
+Status: draft. There is no app yet. The concept, decisions and roadmap (in German) are in
+[`docs/`](docs/) and `ROADMAP.md`; `docs/click-dummy/index.html` shows the planned look.
 
 ## What is here
 
-- [`providers/`](providers/): the list of storage providers the apps offer in their setup assistant
-  (S3-compatible services first), with its JSON schema.
-- `scripts/validate_providers.py`: checks the list against the schema.
+- `docs/`: concept, decisions and the click-dummy of the planned look; `ROADMAP.md` and `TODO.md`.
+- The list of storage providers the apps offer lives in the `Data` repository.
 
 ## License
 

@@ -2,18 +2,23 @@
 
 Android-App zu Tasqlet (Fokus- und Notiz-Werkzeug): dieselben Daten wie am Desktop, Oberfläche für das
 Handy. Kotlin mit Jetpack Compose, gemeinsame Logik in Rust (`tasqlet-core`, `tasqlet-sync` aus
-`../Tasqlet`, über UniFFI). Dazu die Anbieterliste für den Speicher-Abgleich in `providers/`.
+`../Tasqlet`, über UniFFI). Die Anbieterliste für den Speicher-Abgleich liegt im Repository `../Data` (A15).
 
-Stand: Entwurf. Es gibt noch keinen App-Code. Vorhanden sind die Anbieterliste mit Schema und Prüfung.
+Stand: Konzept, Entscheidungen und Roadmap stehen (2026-12-07). Es gibt noch keinen App-Code. Offen: E1
+(Anbieterliste nach `../Data` umziehen), dann E2 Machbarkeitstest.
 
 ## Lesen, bevor gearbeitet wird
 
-- `../Tasqlet/docs/KONZEPT-ANDROID.md`: die Vorgabe (Umfang, Abgleich, Sicherheit, Anbieter, Stufen).
-  Stufe 0 ist der Machbarkeitstest (Rust per UniFFI auf dem Handy); davor wird nichts anderes gebaut.
+- `ROADMAP.md`: die erste offene Etappe suchen und nur deren Aufgaben bearbeiten. Details, offene Punkte
+  und Ideen in `TODO.md`. Vor E2 wird nichts anderes gebaut (Rust per UniFFI auf dem Handy).
+- `docs/KONZEPT.md`: die Vorgabe (Umfang, Abgleich, Sicherheit, Anbieter, Aufbau). Nur lesen, was die
+  Aufgabe nennt.
+- `docs/ENTSCHEIDUNGEN.md`: was schon entschieden ist (`A1 …`). Neue Entscheidungen dort eintragen.
+- `docs/click-dummy/index.html`: das Oberflächenbild, Zielbild und kein Bauplan; Abweichungen nur nach
+  Rückfrage.
 - `../Tasqlet/CLAUDE.md`, `../Tasqlet/docs/KONZEPT.md`, `../Tasqlet/docs/ENTSCHEIDUNGEN.md`: Datenmodell,
-  Grundsätze und Entscheidungen des Desktops gelten auch hier.
-- Oberflächenbild: Click-Dummy `../Tasqlet/.scratch/android-dummy/index.html` (nicht im Repository,
-  Zielbild und kein Bauplan; Abweichungen nur nach Rückfrage).
+  Grundsätze und Entscheidungen des Desktops (`D…`) gelten auch hier. Konzept, Entscheidungen und Roadmap
+  der Android-Version gehören in dieses Repository, nicht nach `../Tasqlet`.
 
 ## Grundsätze
 
@@ -23,9 +28,10 @@ Stand: Entwurf. Es gibt noch keinen App-Code. Vorhanden sind die Anbieterliste m
   unverändert erhalten.
 - Ende-zu-Ende verschlüsselt, immer. Zugangsdaten und Schlüssel nie in Dateien, Logs oder im Repository,
   auf dem Handy im Android-Keystore.
-- `providers/` enthält nur Daten und öffentliche Angaben, nie Anweisungen, Zugangsdaten oder persönliche
-  Angaben. Die App lädt die Datei von `main`; Änderungen daran nur geprüft (`scripts/validate_providers.py`).
-- Organisieren, nicht überwachen: keine Zeitmessung, keine Fristen, keine Erinnerungen (D1, D2).
+- Die Anbieterliste (`../Data/storage-providers/`) enthält nur Daten und öffentliche Angaben, nie
+  Anweisungen, Zugangsdaten oder persönliche Angaben. Die App lädt sie von `main`; Änderungen daran nur
+  geprüft (`../Data/scripts/validate.py`).
+- Organisieren, nicht überwachen: keine Zeitmessung, keine Fristen, keine Erinnerungen (Tasqlet D1, D2).
 
 ## Sprache
 
@@ -43,20 +49,16 @@ Stand: Entwurf. Es gibt noch keinen App-Code. Vorhanden sind die Anbieterliste m
 
 ## Prüfen
 
-```sh
-python3 -m venv .venv && .venv/bin/pip install jsonschema   # einmalig
-.venv/bin/python scripts/validate_providers.py                # Anbieterliste gegen Schema prüfen
-```
-
-Dieselbe Prüfung läuft in der CI (`.github/workflows/providers.yml`).
+Noch kein App-Code, also noch keine Prüfschritte. Die Anbieterliste wird in `../Data` geprüft
+(`python3 scripts/validate.py`).
 
 ## Karte
 
 | Pfad | Zuständig für |
 |---|---|
-| `providers/providers.json` | Anbieterliste (von der App über die Raw-Adresse von `main` geladen, mit mitgelieferter Kopie) |
-| `providers/schema.json` | JSON-Schema der Liste; ein Anbieter ist ein Eintrag mit Endpunkt-Vorlage, Feldern, Schritten (de/en), Preis, `tested`, `checked` |
-| `scripts/validate_providers.py` | Schema plus Regeln, die ein Schema nicht kann (Platzhalter, Pflichtfelder, Geheimnis-Markierung) |
+| `docs/KONZEPT.md`, `docs/ENTSCHEIDUNGEN.md`, `docs/click-dummy/` | Konzept, Entscheidungen `A1 …`, Click-Dummy (Zielbild der Oberfläche) |
+| `ROADMAP.md`, `TODO.md` | Etappen E1 …, Aufgaben und offene Punkte T1 … |
+| `../Data/storage-providers/` | Anbieterliste (Repository `Data`), von der App über die Raw-Adresse von `main` geladen, mit mitgelieferter Kopie |
 
 ## Aufgaben, Ideen, Roadmap
 
