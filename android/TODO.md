@@ -18,11 +18,9 @@
   - Warum: Netzwerk (`reqwest` mit `rustls`, Zertifikatsspeicher, DNS) und Verschlüsselung sind die Risiken von A1.
   - Fertig, wenn: ein Objekt wird gegen einen echten S3-Speicher geschrieben und gelesen, ein verschlüsseltes Paket auf dem Desktop wieder entschlüsselt.
   - Stand (2026-12-07, Emulator x86_64): `reqwest` 0.13 mit `rustls` und `aws-lc` baut mit dem NDK für beide Ziele. HTTPS-GET klappt (`example.org` 200, Backblaze-Endpunkt antwortet, abgelaufenes Zertifikat wird abgelehnt), aber nur mit gebündelten Wurzelzertifikaten (`webpki-root-certs`, `tls_certs_only`); mit dem Standard (Plattform-Prüfer von Android) stürzt der Aufruf ab, weil dieser eine JNI-Initialisierung braucht. XChaCha20-Poly1305 mit Argon2id (19 MiB, 2 Durchläufe) braucht auf dem Emulator rund 180 ms; ein auf dem Gerät versiegeltes Paket öffnet der Desktop, eine veränderte Fassung wird abgelehnt. Offen: Schreiben und Lesen gegen einen echten S3-Speicher (Zugangsdaten), echtes arm64-Gerät; Entscheidung nötig: gebündelte Wurzelzertifikate oder Plattform-Prüfer (dann Kotlin-Teil).
-- [ ] T8 Ordner über `content://` aus Kotlin als `Transport` an Rust übergeben
-  - Warum: Android gibt Ordner nicht als Dateipfade frei; der Ordner-Anbieter muss in Kotlin entstehen.
-  - Fertig, wenn: Rust listet, liest, schreibt und löscht über ein Kotlin-Gegenstück in einem frei gewählten Ordner.
 - [ ] T9 Ergebnis des Machbarkeitstests festhalten
   - Fertig, wenn: A1 bestätigt oder der Rückfall (reines Kotlin mit gemeinsamen Testdateien) als neue Entscheidung eingetragen ist; Aufbau und Aufwand notiert.
+  - Befund T8 (2026-12-07, Emulator): `Transport` als UniFFI-Schnittstelle mit `with_foreign`, in Kotlin über das Storage Access Framework (`DocumentFile`) umgesetzt; Rust schreibt, listet, liest (auch ein verschlüsseltes Paket), überschreibt ohne Doppel und löscht in einem frei gewählten Ordner, die Freigabe bleibt über einen Neustart erhalten. Etwa 1,4 s für zehn Zugriffe: `DocumentFile.findFile` listet jedes Mal den Ordner, für viele Pakete später direkt mit `DocumentsContract` arbeiten. Leere Unterordner bleiben nach dem Löschen stehen.
 - [ ] T10 Crate `tasqlet-sync` in `../Tasqlet` anlegen: Schnittstelle `Transport`, Ordner-Anbieter für den Desktop
   - Warum: Kern des Abgleichs, unabhängig von Aufgaben (später als `bespex-sync` ins Kit).
   - Fertig, wenn: Crate baut, kennt weder `Item` noch Aufgaben, Tests laufen in der CI von Tasqlet.

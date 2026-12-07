@@ -20,7 +20,7 @@ Prüfung: `Data` ist auf GitHub, die CI prüft die Liste; `Data` ist öffentlich
 
 ## E2: Machbarkeitstest
 
-Status: offen
+Status: in Arbeit
 
 Ziel: Klarheit, ob der gemeinsame Rust-Kern auf dem Handy trägt (A1), bevor etwas darauf gebaut wird.
 
@@ -28,7 +28,7 @@ Voraussetzung: keine
 
 - [ ] T6 Rust-Bibliothek per UniFFI auf dem Handy zum Laufen bringen
 - [ ] T7 Aus Rust auf dem Gerät: HTTPS-Objekt schreiben und lesen, ein Paket verschlüsseln
-- [ ] T8 Ordner über `content://` aus Kotlin als `Transport` an Rust übergeben
+- [x] T8 Ordner über `content://` aus Kotlin als `Transport` an Rust übergeben
 - [ ] T9 Ergebnis des Machbarkeitstests festhalten
 
 Prüfung: Alles läuft auf einem echten Gerät, oder der Rückfall auf reines Kotlin ist als Entscheidung eingetragen.
