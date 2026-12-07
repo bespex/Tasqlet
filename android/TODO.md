@@ -10,9 +10,10 @@
   - Warum: A15: alles Geteilte an einer Stelle, flexibel für weitere Datensätze.
   - Fertig, wenn: `Data` enthält Struktur, `storage-providers/v1/` mit Schema und Prüfung samt CI, ist committet; `providers/` und die zugehörige CI sind aus diesem Repository entfernt.
   - Stand: Struktur angelegt, geprüft, committet und gepusht (alle drei Repositories, 2026-12-07); lokale Prüfung `ok: 1 data files`. Auf GitHub lief in `Data` noch kein CI-Lauf: prüfen, ob die Workflow-Datei auslöst. Der Nutzer stellt `Data` rechtzeitig vor dem ersten Abruf durch eine App auf öffentlich (A15); davor prüfen, dass nichts Vertrauliches in Dateien oder Verlauf steht.
-- [ ] T6 Rust-Bibliothek per UniFFI auf dem Handy zum Laufen bringen
+- [~] T6 Rust-Bibliothek per UniFFI auf dem Handy zum Laufen bringen
   - Warum: Erste Prüfung von A1; ohne sie baut nichts darauf auf.
   - Fertig, wenn: eine Funktion aus `tasqlet-core` (etwa Parser oder Laden von `items.json`) läuft auf einem echten Gerät, gebaut mit NDK und `cargo-ndk`.
+  - Stand (2026-12-07): `tasqlet-core` baut ohne Änderung für `aarch64-linux-android` und `x86_64-linux-android` (`dirs`, `notify` stören nicht); UniFFI-Bindings (0.33, Proc-Makros) erzeugt; Parser und Laden von `items.json` laufen im x86_64-Emulator (Android 16). `.so` je Ziel etwa 1,2 MB (Release, ohne Verkleinern). Offen: Lauf auf einem echten arm64-Gerät.
 - [ ] T7 Aus Rust auf dem Gerät: HTTPS-Objekt schreiben und lesen, ein Paket verschlüsseln
   - Warum: Netzwerk (`reqwest` mit `rustls`, Zertifikatsspeicher, DNS) und Verschlüsselung sind die Risiken von A1.
   - Fertig, wenn: ein Objekt wird gegen einen echten S3-Speicher geschrieben und gelesen, ein verschlüsseltes Paket auf dem Desktop wieder entschlüsselt.
