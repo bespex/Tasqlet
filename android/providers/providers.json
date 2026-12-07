@@ -1,0 +1,115 @@
+{
+  "schema": 1,
+  "updated": "2026-12-07",
+  "providers": [
+    {
+      "id": "cloudflare-r2",
+      "name": "Cloudflare R2",
+      "kind": "s3",
+      "endpoint": { "template": "https://{account_id}.r2.cloudflarestorage.com", "signing_region": "auto" },
+      "addressing": "path",
+      "fields": [
+        { "key": "account_id", "label": { "de": "Konto-ID", "en": "Account ID" }, "hint": { "de": "Steht im Cloudflare-Dashboard unter R2.", "en": "Shown in the Cloudflare dashboard under R2." }, "secret": false },
+        { "key": "bucket", "label": { "de": "Bucket", "en": "Bucket" }, "secret": false },
+        { "key": "access_key_id", "label": { "de": "Zugangsschlüssel (ID)", "en": "Access key ID" }, "secret": false },
+        { "key": "secret_access_key", "label": { "de": "Geheimer Schlüssel", "en": "Secret access key" }, "secret": true }
+      ],
+      "links": { "signup": "https://dash.cloudflare.com/sign-up", "docs": "https://developers.cloudflare.com/r2/api/tokens/" },
+      "steps": {
+        "de": [
+          "Bei Cloudflare ein Konto anlegen und R2 aktivieren.",
+          "Einen Bucket anlegen, zum Beispiel „tasqlet“.",
+          "Unter R2 einen API-Token mit Lese- und Schreibrechten nur für diesen Bucket erstellen.",
+          "Konto-ID, Zugangsschlüssel und geheimen Schlüssel hier eintragen."
+        ],
+        "en": [
+          "Create a Cloudflare account and enable R2.",
+          "Create a bucket, for example “tasqlet”.",
+          "Under R2 create an API token with read and write rights for this bucket only.",
+          "Enter account ID, access key ID and secret access key here."
+        ]
+      },
+      "pricing": { "de": "10 GB gratis im Monat, Abrufe ohne Gebühr (Stand Dezember 2026, bitte beim Anbieter prüfen).", "en": "10 GB free per month, no egress fees (as of December 2026, please check with the provider)." },
+      "notes": { "de": "Ob für den Gratis-Tarif ein Zahlungsmittel nötig ist, ist noch nicht geprüft.", "en": "Whether the free tier requires a payment method has not been checked yet." },
+      "tested": false,
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "backblaze-b2",
+      "name": "Backblaze B2",
+      "kind": "s3",
+      "endpoint": {
+        "template": "https://s3.{region}.backblazeb2.com",
+        "regions": [
+          { "id": "us-west-004", "label": "us-west-004" },
+          { "id": "us-west-002", "label": "us-west-002" },
+          { "id": "eu-central-003", "label": "eu-central-003" }
+        ]
+      },
+      "addressing": "path",
+      "fields": [
+        { "key": "bucket", "label": { "de": "Bucket", "en": "Bucket" }, "secret": false },
+        { "key": "access_key_id", "label": { "de": "Anwendungsschlüssel (ID)", "en": "Application key ID" }, "secret": false },
+        { "key": "secret_access_key", "label": { "de": "Anwendungsschlüssel", "en": "Application key" }, "secret": true }
+      ],
+      "links": { "signup": "https://www.backblaze.com/sign-up/cloud-storage", "docs": "https://www.backblaze.com/docs/cloud-storage-s3-compatible-api" },
+      "steps": {
+        "de": [
+          "Bei Backblaze ein Konto anlegen und B2 aktivieren.",
+          "Einen privaten Bucket anlegen. Die Region steht in den Bucket-Details, im Endpunkt „s3.<Region>.backblazeb2.com“.",
+          "Einen Anwendungsschlüssel nur für diesen Bucket mit Lese- und Schreibrechten erstellen.",
+          "Region, Schlüssel-ID und Schlüssel hier eintragen."
+        ],
+        "en": [
+          "Create a Backblaze account and enable B2.",
+          "Create a private bucket. The region is shown in the bucket details, in the endpoint “s3.<region>.backblazeb2.com”.",
+          "Create an application key limited to this bucket with read and write rights.",
+          "Enter region, key ID and key here."
+        ]
+      },
+      "pricing": { "de": "Die ersten 10 GB gratis, danach ab etwa 6,95 $ pro TB und Monat (Stand Dezember 2026, bitte beim Anbieter prüfen).", "en": "First 10 GB free, then from about $6.95 per TB per month (as of December 2026, please check with the provider)." },
+      "notes": { "de": "Die Liste der Regionen ist nicht vollständig; im Zweifel den Endpunkt aus den Bucket-Details übernehmen.", "en": "The list of regions is not complete; if in doubt take the endpoint from the bucket details." },
+      "tested": false,
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "hetzner-object-storage",
+      "name": "Hetzner Object Storage",
+      "kind": "s3",
+      "endpoint": {
+        "template": "https://{region}.your-objectstorage.com",
+        "regions": [
+          { "id": "fsn1", "label": "Falkenstein (fsn1)" },
+          { "id": "nbg1", "label": "Nürnberg (nbg1)" },
+          { "id": "hel1", "label": "Helsinki (hel1)" }
+        ],
+        "signing_region": "us-east-1"
+      },
+      "addressing": "path",
+      "fields": [
+        { "key": "bucket", "label": { "de": "Bucket", "en": "Bucket" }, "secret": false },
+        { "key": "access_key_id", "label": { "de": "Zugangsschlüssel (ID)", "en": "Access key ID" }, "secret": false },
+        { "key": "secret_access_key", "label": { "de": "Geheimer Schlüssel", "en": "Secret access key" }, "secret": true }
+      ],
+      "links": { "signup": "https://console.hetzner.com/", "docs": "https://docs.hetzner.com/storage/object-storage/overview" },
+      "steps": {
+        "de": [
+          "In der Hetzner-Konsole ein Projekt anlegen und Object Storage öffnen.",
+          "Einen Bucket in der gewünschten Region anlegen.",
+          "S3-Zugangsdaten erzeugen.",
+          "Region, Bucket und beide Schlüssel hier eintragen."
+        ],
+        "en": [
+          "Create a project in the Hetzner console and open Object Storage.",
+          "Create a bucket in the region you want.",
+          "Generate S3 credentials.",
+          "Enter region, bucket and both keys here."
+        ]
+      },
+      "pricing": { "de": "Ab etwa 6,49 € pro Monat netto mit 1 TB Speicher (Stand Dezember 2026, Quellen widersprechen sich, bitte beim Anbieter prüfen).", "en": "From about €6.49 per month net including 1 TB (as of December 2026, sources disagree, please check with the provider)." },
+      "notes": { "de": "Für unsere kleine Datenmenge überdimensioniert, dafür in der EU. Endpunkt und Signaturregion sind noch nicht geprüft.", "en": "Oversized for our small amount of data, but in the EU. Endpoint and signing region have not been checked yet." },
+      "tested": false,
+      "checked": "2026-12-07"
+    }
+  ]
+}
