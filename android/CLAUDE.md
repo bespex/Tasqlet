@@ -6,7 +6,8 @@ Handy. Kotlin mit Jetpack Compose, gemeinsame Logik in Rust (`tasqlet-core`, `ta
 
 Stand (2026-12-07): Konzept, Entscheidungen und Roadmap stehen; E2 (Machbarkeitstest) ist erledigt, A1 bestätigt
 (A18). Es gibt noch keinen App-Code, der Test liegt als Wegwerf-Code in `.scratch/e2/`. E3 (Abgleich im Core, Crate
-`tasqlet-sync` in `../Tasqlet`) ist erledigt; als Nächstes E4 (S3 und Anbieterliste).
+`tasqlet-sync` in `../Tasqlet`) ist erledigt; in Arbeit: E4 (S3 und Anbieterliste).
+Zugangsdaten für Tests mit Backblaze B2 liegen lokal in `~/.config/tasqlet-dev/b2.env` (nie ins Repository, nie ausgeben).
 
 ## Lesen, bevor gearbeitet wird
 
