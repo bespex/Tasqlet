@@ -57,7 +57,7 @@ Ziel: Der Abgleich läuft über einen echten S3-Anbieter, die Anbieterliste ist 
 
 Voraussetzung: E3, `Data` ist öffentlich (A15)
 
-- [ ] T15 S3-Anbieter im Core, parametriert durch die Anbieterliste
+- [ ] T15 S3-Anbieter im Core (Signatur, Auflisten, Lesen, Schreiben, Löschen), parametriert durch die Anbieterliste
 - [ ] T16 Anbieterliste aus `Data` laden: Zwischenspeicher, mitgelieferte Kopie, Schema-Prüfung, bestätigter Endpunkt
 - [ ] T17 Anbieterliste mit echten Zugängen prüfen, zuerst Backblaze B2
 - [ ] T18 Verbindungstest (Probeobjekt schreiben, lesen, auflisten, löschen)
@@ -116,7 +116,7 @@ Ziel: Dropbox als Speicher für Nutzer, die schon dort sind (auf Wunsch).
 
 Voraussetzung: E4, Freigabe durch den Nutzer
 
-- [ ] T30 Dropbox-Anbieter
+- [ ] T30 Dropbox-Anbieter (auf Wunsch)
 
 Prüfung: Abgleich über den App-Ordner, Änderungen kommen per Long-Poll an.
 
