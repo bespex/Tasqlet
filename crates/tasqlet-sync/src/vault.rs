@@ -262,10 +262,19 @@ impl<'t> Vault<'t> {
             let changes = state
                 .fields
                 .iter()
-                .map(|(path, known)| Change {
-                    path: path.clone(),
-                    value: doc.get(path).cloned().unwrap_or(Value::Null),
-                    at: known.at.clone(),
+                .map(|(path, known)| match known.concurrent.split_first() {
+                    Some((first, rest)) => Change {
+                        path: path.clone(),
+                        value: first.value.clone(),
+                        at: first.at.clone(),
+                        others: rest.to_vec(),
+                    },
+                    None => Change {
+                        path: path.clone(),
+                        value: doc.get(path).cloned().unwrap_or(Value::Null),
+                        at: known.at.clone(),
+                        others: Vec::new(),
+                    },
                 })
                 .collect();
             let mut covers = state.read.clone();

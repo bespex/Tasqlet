@@ -1,10 +1,12 @@
 //! Merging the changes of other devices into the local data (A4, A14).
 //!
 //! Changes travel in [`Batch`]es: the changes of one observation of one device, with the stamps of
-//! all devices that device had incorporated ("seen up to"). For a path changed on both sides this
-//! tells apart a later, deliberate change (the remote device knew the local value: it wins) from a
-//! concurrent one (neither knew the other: the [`Policy`] decides, by default the later stamp).
-//! Batches of one device must be merged in their order; changes already merged are skipped.
+//! all devices that device had merged ("seen up to"). Each path holds a set of concurrent values
+//! (a multi-value register): a new value replaces exactly those its author knew, and keeps those
+//! it did not know beside it. The [`Policy`] picks the shown value from the whole set, so every
+//! device that holds the same set shows the same value, whatever order the batches came in.
+//! A local edit knows everything and leaves a single value. Batches of one device must be merged
+//! in their order; changes already merged are skipped.
 
 use std::collections::BTreeMap;
 
@@ -27,51 +29,40 @@ pub struct Batch {
     pub snapshot: bool,
 }
 
-/// One side of a conflict.
-#[derive(Debug, Clone, Copy)]
-pub struct Side<'a> {
-    pub value: &'a Value,
-    pub at: &'a Hlc,
+/// One of several concurrent values of a path.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Sibling {
+    pub value: Value,
+    pub at: Hlc,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Winner {
-    Local,
-    Remote,
-}
-
-/// Outcome of a concurrent change: which side wins (its stamp is kept) and, if the policy combines
-/// both, the value to store instead of the winner's (e.g. a note with a conflict copy).
+/// Which of the concurrent values is shown (its stamp is kept) and, if the policy combines them,
+/// the value to show instead (e.g. a note with conflict copies).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Resolution {
-    pub winner: Winner,
+    pub winner: usize,
     pub value: Option<Value>,
 }
 
-/// Rules for concurrent changes of one path. Must give the same result on every device, whichever
-/// side is local: `resolve(p, a, b)` and `resolve(p, b, a)` must pick the same side and value.
+/// Rules for concurrent values of one path. Gets at least two values, sorted by stamp, and must
+/// decide from the set alone, so that every device comes to the same result.
 pub trait Policy {
-    fn resolve(&self, path: &str, local: Side<'_>, remote: Side<'_>) -> Resolution;
+    fn resolve(&self, path: &str, values: &[Sibling]) -> Resolution;
 }
 
 /// The later stamp wins.
 pub struct LastWriterWins;
 
 impl Policy for LastWriterWins {
-    fn resolve(&self, _path: &str, local: Side<'_>, remote: Side<'_>) -> Resolution {
-        later(local, remote)
+    fn resolve(&self, _path: &str, values: &[Sibling]) -> Resolution {
+        latest(values)
     }
 }
 
-/// The side with the later stamp, value unchanged.
-pub fn later(local: Side<'_>, remote: Side<'_>) -> Resolution {
-    let winner = if remote.at > local.at {
-        Winner::Remote
-    } else {
-        Winner::Local
-    };
+/// The value with the latest stamp, unchanged.
+pub fn latest(values: &[Sibling]) -> Resolution {
     Resolution {
-        winner,
+        winner: values.len().saturating_sub(1),
         value: None,
     }
 }
@@ -102,46 +93,62 @@ impl SyncState {
         // What was merged before this batch, per device that made a change.
         let merged = self.seen.clone();
         let mut newest = self.seen.clone();
+        let known_before =
+            |at: &Hlc| at.device == me || merged.get(&at.device).is_some_and(|m| at <= m);
 
         for change in &batch.changes {
-            let author = &change.at.device;
-            let known_before = *author == me || merged.get(author).is_some_and(|m| change.at <= *m);
-            if known_before {
+            let incoming: Vec<Sibling> = std::iter::once(Sibling {
+                value: change.value.clone(),
+                at: change.at.clone(),
+            })
+            .chain(change.others.iter().cloned())
+            .filter(|s| !known_before(&s.at))
+            .collect();
+            if incoming.is_empty() {
                 continue; // merged before (or my own change, coming back in a snapshot)
             }
-            clock.observe(&change.at);
-            if newest.get(author).is_none_or(|n| change.at > *n) {
-                newest.insert(author.clone(), change.at.clone());
-            }
-            let local_value = doc.get(&change.path).cloned().unwrap_or(Value::Null);
-            let (value, at) = match self.fields.get(&change.path) {
-                None => (change.value.clone(), change.at.clone()),
-                Some(known) if knew(batch, &known.at) => (change.value.clone(), change.at.clone()),
-                Some(known) => {
-                    let local = Side {
-                        value: &local_value,
-                        at: &known.at,
-                    };
-                    let remote = Side {
-                        value: &change.value,
-                        at: &change.at,
-                    };
-                    let r = policy.resolve(&change.path, local, remote);
-                    let (side_value, side_at) = match r.winner {
-                        Winner::Local => (&local_value, &known.at),
-                        Winner::Remote => (&change.value, &change.at),
-                    };
-                    (
-                        r.value.unwrap_or_else(|| side_value.clone()),
-                        side_at.clone(),
-                    )
+            for s in &incoming {
+                clock.observe(&s.at);
+                if newest.get(&s.at.device).is_none_or(|n| s.at > *n) {
+                    newest.insert(s.at.device.clone(), s.at.clone());
                 }
+            }
+
+            let local_value = doc.get(&change.path).cloned().unwrap_or(Value::Null);
+            let local: Vec<Sibling> = match self.fields.get(&change.path) {
+                None => Vec::new(),
+                Some(k) if !k.concurrent.is_empty() => k.concurrent.clone(),
+                Some(k) => vec![Sibling {
+                    value: local_value.clone(),
+                    at: k.at.clone(),
+                }],
+            };
+            let mut set: Vec<Sibling> = local
+                .into_iter()
+                .filter(|s| !knew(batch, &s.at))
+                .chain(incoming)
+                .collect();
+            set.sort_by(|a, b| a.at.cmp(&b.at));
+            set.dedup_by(|a, b| a.at == b.at);
+
+            let (value, at, concurrent) = if set.len() == 1 {
+                let s = set.remove(0);
+                (s.value, s.at, Vec::new())
+            } else {
+                let r = policy.resolve(&change.path, &set);
+                let w = &set[r.winner.min(set.len() - 1)];
+                (
+                    r.value.unwrap_or_else(|| w.value.clone()),
+                    w.at.clone(),
+                    set.clone(),
+                )
             };
             self.fields.insert(
                 change.path.clone(),
                 Known {
                     fp: fingerprint(&value),
                     at,
+                    concurrent,
                 },
             );
             if value != local_value {

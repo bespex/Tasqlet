@@ -22,7 +22,7 @@ pub mod vault;
 pub use crypto::{KdfParams, VaultKey};
 pub use doc::Doc;
 pub use hlc::{Clock, Hlc};
-pub use merge::{Batch, LastWriterWins, Policy, Resolution, Side, Winner};
+pub use merge::{Batch, LastWriterWins, Policy, Resolution, Sibling};
 pub use state::{Change, SyncState};
 pub use transport::{Key, Transport, TransportError};
 pub use vault::{SyncError, Vault};

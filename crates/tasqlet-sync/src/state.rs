@@ -13,6 +13,7 @@ use serde_json::Value;
 
 use crate::doc::{Doc, fingerprint};
 use crate::hlc::{Clock, Hlc};
+use crate::merge::Sibling;
 
 /// Version of `sync-state.json`.
 pub const STATE_VERSION: u32 = 1;
@@ -22,6 +23,10 @@ pub struct Known {
     /// Fingerprint of the value (see [`fingerprint`]); that of `null` for a vanished path.
     pub fp: String,
     pub at: Hlc,
+    /// All concurrent values when there is more than one (see [`crate::merge`]); `at` is then
+    /// the stamp of the shown one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub concurrent: Vec<Sibling>,
 }
 
 /// One field set to a value at a time. `null` means the path vanished.
@@ -30,6 +35,9 @@ pub struct Change {
     pub path: String,
     pub value: Value,
     pub at: Hlc,
+    /// Further concurrent values (only in snapshots).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub others: Vec<Sibling>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -87,11 +95,19 @@ impl SyncState {
         let mut record =
             |path: &str, value: &Value, fp: String, fields: &mut BTreeMap<String, Known>| {
                 let at = stamp.get_or_insert_with(|| clock.now()).clone();
-                fields.insert(path.to_owned(), Known { fp, at: at.clone() });
+                fields.insert(
+                    path.to_owned(),
+                    Known {
+                        fp,
+                        at: at.clone(),
+                        concurrent: Vec::new(),
+                    },
+                );
                 changes.push(Change {
                     path: path.to_owned(),
                     value: value.clone(),
                     at,
+                    others: Vec::new(),
                 });
             };
 

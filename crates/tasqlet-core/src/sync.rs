@@ -7,10 +7,10 @@
 
 use chrono::{DateTime, Utc};
 use serde_json::Value;
-use tasqlet_sync::merge::later;
+use tasqlet_sync::merge::latest;
 pub use tasqlet_sync::{
-    Batch, Change, Doc, Hlc, KdfParams, Policy, Resolution, Side, SyncError, SyncState, Vault,
-    VaultKey, Winner,
+    Batch, Change, Doc, Hlc, KdfParams, Policy, Resolution, Sibling, SyncError, SyncState, Vault,
+    VaultKey,
 };
 
 use crate::{Id, Item, State, Store};
@@ -46,70 +46,61 @@ pub fn doc_of(store: &Store, since: u64) -> Doc {
     doc
 }
 
-/// Tasqlet's rules for concurrent changes of one field (A4, A14); everything else: the later stamp.
+/// Tasqlet's rules for concurrent values of one field (A4, A14); everything else: the later stamp.
 ///
-/// - `state`: "done" wins against a concurrent other state, so a finished item cannot come back
+/// - `state`: "done" wins against concurrent other states, so a finished item cannot come back
 ///   through a device that did not know it was finished. A change made after seeing the "done"
-///   (reopening) is not concurrent and wins normally.
+///   (reopening) replaces it and is not concurrent to it.
 /// - `done_at`: goes with that: a set date wins against a concurrent `null`.
-/// - `note`: the later text wins; the other one is appended as a conflict copy, so no text is lost.
+/// - `note`: the latest text is shown; every other non-empty text is appended as a conflict copy,
+///   oldest first, so no text is lost.
 pub struct TasqletPolicy;
 
 impl Policy for TasqletPolicy {
-    fn resolve(&self, path: &str, local: Side<'_>, remote: Side<'_>) -> Resolution {
+    fn resolve(&self, path: &str, values: &[Sibling]) -> Resolution {
         let field = path.rsplit('/').next().unwrap_or_default();
         let is_item_field = path.split('/').count() == 2;
-        let prefer = |local_wins: bool| Resolution {
-            winner: if local_wins {
-                Winner::Local
-            } else {
-                Winner::Remote
-            },
-            value: None,
+        let last_where = |keep: &dyn Fn(&Value) -> bool| {
+            values.iter().rposition(|s| keep(&s.value)).map_or_else(
+                || latest(values),
+                |winner| Resolution {
+                    winner,
+                    value: None,
+                },
+            )
         };
         match field {
-            "state" if is_item_field => {
-                let done = |v: &Value| v.as_str() == Some("done");
-                match (done(local.value), done(remote.value)) {
-                    (true, false) => prefer(true),
-                    (false, true) => prefer(false),
-                    _ => later(local, remote),
-                }
-            }
-            "done_at" if is_item_field => match (local.value.is_null(), remote.value.is_null()) {
-                (false, true) => prefer(true),
-                (true, false) => prefer(false),
-                _ => later(local, remote),
-            },
+            "state" if is_item_field => last_where(&|v| v.as_str() == Some("done")),
+            "done_at" if is_item_field => last_where(&|v| !v.is_null()),
             "note" if is_item_field => {
-                let mut r = later(local, remote);
-                let (winner, loser) = match r.winner {
-                    Winner::Local => (local, remote),
-                    Winner::Remote => (remote, local),
-                };
-                let (w, l) = (
-                    winner.value.as_str().unwrap_or_default(),
-                    loser.value.as_str().unwrap_or_default(),
-                );
-                if !l.trim().is_empty() && w != l {
-                    r.value = Some(Value::String(conflict_note(w, l, loser.at)));
+                let mut r = latest(values);
+                let shown = values[r.winner].value.as_str().unwrap_or_default();
+                let mut note = shown.to_owned();
+                for s in &values[..r.winner] {
+                    let text = s.value.as_str().unwrap_or_default();
+                    if !text.trim().is_empty() && text != shown {
+                        note = conflict_note(&note, text, &s.at);
+                    }
+                }
+                if note != shown {
+                    r.value = Some(Value::String(note));
                 }
                 r
             }
-            _ => later(local, remote),
+            _ => latest(values),
         }
     }
 }
 
-/// The winning note with the losing one appended as a conflict copy, dated by the losing stamp
-/// (UTC, the same text on every device).
-fn conflict_note(winner: &str, loser: &str, loser_at: &Hlc) -> String {
-    let when = i64::try_from(loser_at.wall)
+/// `note` with another text appended as a conflict copy, dated by that text's stamp (UTC, the
+/// same text on every device).
+fn conflict_note(note: &str, other: &str, other_at: &Hlc) -> String {
+    let when = i64::try_from(other_at.wall)
         .ok()
         .and_then(DateTime::<Utc>::from_timestamp_millis)
         .map_or_else(String::new, |t| t.format("%Y-%m-%d %H:%M UTC").to_string());
-    let sep = if winner.is_empty() { "" } else { "\n\n" };
-    format!("{winner}{sep}--- Konflikt vom {when} ---\n{loser}")
+    let sep = if note.is_empty() { "" } else { "\n\n" };
+    format!("{note}{sep}--- Konflikt vom {when} ---\n{other}")
 }
 
 /// Merge batches of other devices into `store` and return the result with its invariants
@@ -456,6 +447,38 @@ mod tests {
         assert_same(&desk, &phone);
         assert_eq!(desk.item(id).unwrap().state, State::Focus);
         assert_eq!(desk.item(id).unwrap().done_at, None);
+    }
+
+    /// Found by the property test (T14): the desktop must not lose its concurrent move just
+    /// because it merged the phone's intermediate "done" before the phone's reopening.
+    #[test]
+    fn a_move_concurrent_with_finish_and_reopen_converges() {
+        let (mut desk, mut phone) = desk_and_phone();
+        let id = desk.store.items()[1].id;
+        phone.act(Action::Finish(id));
+        let finished = phone.send();
+        phone.act(Action::SendTo {
+            id,
+            list: List::Focus,
+        });
+        let reopened = phone.send();
+        desk.act(Action::SendTo {
+            id,
+            list: List::Intermezzo,
+        });
+        let moved = desk.send();
+        desk.receive(&[finished]); // desk sees the intermediate "done" first
+        desk.receive(&[reopened]);
+        phone.receive(&[moved]);
+        exchange(&mut desk, &mut phone);
+        assert_same(&desk, &phone);
+        // The reopening knew the finish and replaced it; the move is concurrent to the reopening,
+        // so the later of the two wins and the item is not done.
+        let state = desk.item(id).unwrap().state;
+        assert!(
+            matches!(state, State::Focus | State::Intermezzo),
+            "{state:?}"
+        );
     }
 
     #[test]
