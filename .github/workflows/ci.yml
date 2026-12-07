@@ -32,3 +32,20 @@ jobs:
         run: mkdir -p dist && cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Rust tests
         run: cargo test --workspace --locked
+      # S3 transport of tasqlet-sync against a local S3 server that checks signatures (SeaweedFS).
+      - name: Rust lint (S3 transport)
+        run: cargo clippy -p tasqlet-sync --all-targets --features s3 --locked -- -D warnings
+      - name: Local S3 server
+        run: |
+          echo '{"identities":[{"name":"ci","credentials":[{"accessKey":"tasqlet-ci","secretKey":"tasqlet-ci-secret"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' > "$RUNNER_TEMP/s3.json"
+          docker run -d --name s3 -p 8333:8333 -v "$RUNNER_TEMP/s3.json:/etc/s3.json:ro" chrislusf/seaweedfs server -s3 -s3.config=/etc/s3.json
+          for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:8333/ && break; sleep 1; done
+      - name: Rust tests (S3 transport)
+        run: cargo test -p tasqlet-sync --features s3 --locked s3::
+        env:
+          S3_TEST_ENDPOINT: http://127.0.0.1:8333
+          S3_TEST_REGION: us-east-1
+          S3_TEST_BUCKET: tasqlet
+          S3_TEST_KEY_ID: tasqlet-ci
+          S3_TEST_SECRET: tasqlet-ci-secret
+          S3_TEST_CREATE_BUCKET: "1"

@@ -15,6 +15,8 @@ pub mod doc;
 pub mod folder;
 pub mod hlc;
 pub mod merge;
+#[cfg(feature = "s3")]
+pub mod s3;
 pub mod state;
 mod transport;
 pub mod vault;
