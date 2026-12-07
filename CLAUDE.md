@@ -115,7 +115,8 @@ Browser-Vorschau prüfen.
 | `crates/tasqlet-core/src/cli.rs`, `src-tauri/src/cli.rs` | Kommandozeile `add`/`open`/`current`/`list`: Argumente und Ausführung im Core; Hülle führt sie in der App (Socket) oder direkt auf den Dateien aus |
 | `crates/tasqlet-core/src/ai.rs` | Werkzeuge für KI-Assistenten (MCP, D50): nur die Aufgabe im Fokus, ID-Prüfung, je Aufruf ein Undo-Schritt, Beschreibungen und Schemas, Prompt `review_task` |
 | `src-tauri/src/mcp.rs`, `src-tauri/src/ai.rs` | `tasqlet mcp`: App-neutraler stdio-Server (`rmcp`, soll ins Kit-Crate K6); Aufruf über den Socket der App oder direkt auf den Dateien, Ereignis `ai-changed` |
-| `crates/tasqlet-sync/` | Abgleich ohne Server für Tasqlet auf Android (Konzept und Roadmap im Repository `Tasqlet-Android`): `Transport` mit Namensregeln (`Key`), Ordner-Anbieter für den Desktop, `conformance::check` für jeden Anbieter; kennt keine Aufgaben |
+| `crates/tasqlet-sync/` | Abgleich ohne Server für Tasqlet auf Android (Konzept und Roadmap im Repository `Tasqlet-Android`): `Transport` mit Namensregeln (`Key`), Ordner-Anbieter, `conformance::check` für jeden Anbieter; Uhr (`hlc`), flaches Datenmodell (`doc`), `SyncState` (`sync-state.json`) mit Änderungen aus dem Vergleich; kennt keine Aufgaben |
+| `crates/tasqlet-core/src/sync.rs` | `Store` als flaches Dokument für den Abgleich (`doc_of`) |
 | `crates/tasqlet-core/src/overview.rs` | Stand auf einen Blick (Modus, Zahl, aktuelle und nächste Aufgabe) für das Tray |
 | `src-tauri/src/lib.rs` | Start (Einzelinstanz, `--toggle`), Tauri-Builder, Commands (`schema_version`, `snapshot`) |
 | `src-tauri/src/act.rs` | Befehl `act`: Änderungen an einem Eintrag (Karte) als `Action` an den Core |

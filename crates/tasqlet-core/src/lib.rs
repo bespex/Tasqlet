@@ -17,6 +17,7 @@ mod session;
 pub mod settings;
 pub mod storage;
 mod store;
+pub mod sync;
 
 pub use model::{
     ChecklistItem, Id, Item, NewItem, NewResource, Resource, ResourceType, State, Target,

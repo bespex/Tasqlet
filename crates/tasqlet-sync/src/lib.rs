@@ -5,10 +5,18 @@
 //! storage needs no locking: a [`Transport`] only has to list, read, write and delete.
 //!
 //! So far: the [`Transport`] interface, the desktop [`folder::FolderTransport`] and the
-//! [`conformance`] checks every transport must pass. Clocks, packets, merge and encryption follow.
+//! [`conformance`] checks every transport must pass; the [`hlc`] clock, the flat [`doc`] model and
+//! the [`state`] that turns two versions of the data into [`Change`]s. Merge, packets and
+//! encryption follow.
 
 pub mod conformance;
+pub mod doc;
 pub mod folder;
+pub mod hlc;
+pub mod state;
 mod transport;
 
+pub use doc::Doc;
+pub use hlc::{Clock, Hlc};
+pub use state::{Change, SyncState};
 pub use transport::{Key, Transport, TransportError};
