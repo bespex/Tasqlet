@@ -34,7 +34,7 @@ Voraussetzung: E2 (oder die dort getroffene Entscheidung)
 
 - [x] T10 Crate `tasqlet-sync` in `../Tasqlet` anlegen: Schnittstelle `Transport`, Ordner-Anbieter für den Desktop
 - [x] T11 Zeitmarken (Hybrid Logical Clock) und Änderungen aus dem Vergleich vor und nach dem Speichern
-- [ ] T12 Zusammenführen mit Neuberechnung der Invarianten
+- [x] T12 Zusammenführen mit Neuberechnung der Invarianten
 - [ ] T13 Pakete, Verschlüsselung, Snapshots und Verdichten
 - [ ] T14 Tests mit zwei simulierten Geräten (`proptest`)
 - [ ] T33 Machbarkeitstest auf einem echten arm64-Handy wiederholen
