@@ -9,7 +9,7 @@
 - [~] T31 Repository `Data` anlegen und die Anbieterliste dorthin umziehen
   - Warum: A15: alles Geteilte an einer Stelle, flexibel für weitere Datensätze.
   - Fertig, wenn: `Data` enthält Struktur, `storage-providers/v1/` mit Schema und Prüfung samt CI, ist committet; `providers/` und die zugehörige CI sind aus diesem Repository entfernt.
-  - Stand: Struktur angelegt, geprüft und committet (`Data` Commit f947573); Push aller drei Repositories steht aus. Der Nutzer stellt `Data` rechtzeitig vor dem ersten Abruf durch eine App auf öffentlich (A15); davor prüfen, dass nichts Vertrauliches in Dateien oder Verlauf steht.
+  - Stand: Struktur angelegt, geprüft, committet und gepusht (alle drei Repositories, 2026-12-07); lokale Prüfung `ok: 1 data files`. Auf GitHub lief in `Data` noch kein CI-Lauf: prüfen, ob die Workflow-Datei auslöst. Der Nutzer stellt `Data` rechtzeitig vor dem ersten Abruf durch eine App auf öffentlich (A15); davor prüfen, dass nichts Vertrauliches in Dateien oder Verlauf steht.
 - [ ] T6 Rust-Bibliothek per UniFFI auf dem Handy zum Laufen bringen
   - Warum: Erste Prüfung von A1; ohne sie baut nichts darauf auf.
   - Fertig, wenn: eine Funktion aus `tasqlet-core` (etwa Parser oder Laden von `items.json`) läuft auf einem echten Gerät, gebaut mit NDK und `cargo-ndk`.
