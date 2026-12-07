@@ -5,8 +5,8 @@ Handy. Kotlin mit Jetpack Compose, gemeinsame Logik in Rust (`tasqlet-core`, `ta
 `../Tasqlet`, über UniFFI). Die Anbieterliste für den Speicher-Abgleich liegt im Repository `../Data` (A15).
 
 Stand (2026-12-07): Konzept, Entscheidungen und Roadmap stehen; E2 (Machbarkeitstest) ist erledigt, A1 bestätigt
-(A18). Es gibt noch keinen App-Code, der Test liegt als Wegwerf-Code in `.scratch/e2/`. In Arbeit: E3 (Abgleich im
-Core, Crate `tasqlet-sync` in `../Tasqlet`).
+(A18). Es gibt noch keinen App-Code, der Test liegt als Wegwerf-Code in `.scratch/e2/`. E3 (Abgleich im Core, Crate
+`tasqlet-sync` in `../Tasqlet`) ist erledigt; als Nächstes E4 (S3 und Anbieterliste).
 
 ## Lesen, bevor gearbeitet wird
 

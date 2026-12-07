@@ -13,8 +13,6 @@
 - [ ] T33 Machbarkeitstest auf einem echten arm64-Handy wiederholen
   - Warum: Der Test aus E2 lief nur im x86_64-Emulator (A18).
   - Fertig, wenn: die Test-App aus E2 (Parser, `items.json`, HTTPS, Verschlüsseln, Ordner über `content://`) läuft auf dem Handy des Nutzers; sonst neue Entscheidung.
-- [ ] T14 Tests mit zwei simulierten Geräten (`proptest`)
-  - Fertig, wenn: beliebige Folgen von Aktionen auf zwei Geräten führen nach dem Abgleich zum selben, gültigen Stand; verschiedene Reihenfolgen des Abgleichs ändern nichts.
 - [ ] T15 S3-Anbieter im Core (Signatur, Auflisten, Lesen, Schreiben, Löschen), parametriert durch die Anbieterliste
   - Warum: Erster Netzwerk-Anbieter (A6); ein Client für viele Dienste.
   - Fertig, wenn: läuft gegen einen lokalen S3-Server (z. B. MinIO) in der CI und gegen einen echten Anbieter; Ergebnis, ob ein Crate auf Android baut oder die Signatur selbst geschrieben wird, ist notiert.

@@ -26,20 +26,9 @@ Ergebnis: A1 bestätigt (A18): Core, UniFFI, HTTPS, Verschlüsselung und Ordner 
 
 ## E3: Core-Abgleich
 
-Status: in Arbeit
+Status: erledigt
 
-Ziel: Der Abgleich funktioniert ohne Oberfläche, getestet mit zwei simulierten Geräten.
-
-Voraussetzung: E2 (oder die dort getroffene Entscheidung)
-
-- [x] T10 Crate `tasqlet-sync` in `../Tasqlet` anlegen: Schnittstelle `Transport`, Ordner-Anbieter für den Desktop
-- [x] T11 Zeitmarken (Hybrid Logical Clock) und Änderungen aus dem Vergleich vor und nach dem Speichern
-- [x] T12 Zusammenführen mit Neuberechnung der Invarianten
-- [x] T13 Pakete, Verschlüsselung, Snapshots und Verdichten
-- [ ] T14 Tests mit zwei simulierten Geräten (`proptest`)
-- [ ] T33 Machbarkeitstest auf einem echten arm64-Handy wiederholen
-
-Prüfung: Beliebige Folgen von Aktionen auf zwei Geräten führen nach dem Abgleich zum selben, gültigen Stand, unabhängig von der Reihenfolge des Abgleichs.
+Ergebnis: Abgleich in `tasqlet-sync` und `tasqlet_core::sync` (A19 bis A22): Änderungen aus dem Vergleich, Zusammenführen mit Mengen gleichzeitiger Werte, verschlüsselte Pakete mit Snapshots; ein `proptest` mit zwei Geräten über einen verschlüsselten Ordner konvergiert.
 
 ## E4: S3 und Anbieterliste
 
@@ -79,6 +68,7 @@ Ziel: Auf dem Handy alles sehen (außer Delegiertem), die aktuelle Aufgabe bearb
 Voraussetzung: E5
 
 - [ ] T22 Android-Projekt (Gradle, Compose) mit eingebundenem Core
+- [ ] T33 Machbarkeitstest auf einem echten arm64-Handy wiederholen
 - [ ] T23 Ansicht „Aufgaben“ (Fokus-Karte, Danach mit Wischen, Zwischendurch)
 - [ ] T24 Bearbeiten einer Aufgabe (Titel, Checkliste, Notiz, Arbeitsmittel, Verschieben, Löschen)
 - [ ] T25 Eingabe „Neu“ als Vollbild mit vier Zielen
