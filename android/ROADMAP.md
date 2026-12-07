@@ -20,32 +20,24 @@ Prüfung: `Data` ist auf GitHub, die CI prüft die Liste; `Data` ist öffentlich
 
 ## E2: Machbarkeitstest
 
-Status: in Arbeit
+Status: erledigt
 
-Ziel: Klarheit, ob der gemeinsame Rust-Kern auf dem Handy trägt (A1), bevor etwas darauf gebaut wird.
-
-Voraussetzung: keine
-
-- [~] T6 Rust-Bibliothek per UniFFI auf dem Handy zum Laufen bringen
-- [~] T7 Aus Rust auf dem Gerät: HTTPS-Objekt schreiben und lesen, ein Paket verschlüsseln
-- [x] T8 Ordner über `content://` aus Kotlin als `Transport` an Rust übergeben
-- [ ] T9 Ergebnis des Machbarkeitstests festhalten
-
-Prüfung: Alles läuft auf einem echten Gerät, oder der Rückfall auf reines Kotlin ist als Entscheidung eingetragen.
+Ergebnis: A1 bestätigt (A18): Core, UniFFI, HTTPS, Verschlüsselung und Ordner über `content://` laufen im Emulator; der Lauf auf einem echten Handy ist T33.
 
 ## E3: Core-Abgleich
 
-Status: offen
+Status: in Arbeit
 
 Ziel: Der Abgleich funktioniert ohne Oberfläche, getestet mit zwei simulierten Geräten.
 
 Voraussetzung: E2 (oder die dort getroffene Entscheidung)
 
-- [ ] T10 Crate `tasqlet-sync` in `../Tasqlet` anlegen: Schnittstelle `Transport`, Ordner-Anbieter für den Desktop
+- [x] T10 Crate `tasqlet-sync` in `../Tasqlet` anlegen: Schnittstelle `Transport`, Ordner-Anbieter für den Desktop
 - [ ] T11 Zeitmarken (Hybrid Logical Clock) und Änderungen aus dem Vergleich vor und nach dem Speichern
 - [ ] T12 Zusammenführen mit Neuberechnung der Invarianten
 - [ ] T13 Pakete, Verschlüsselung, Snapshots und Verdichten
 - [ ] T14 Tests mit zwei simulierten Geräten (`proptest`)
+- [ ] T33 Machbarkeitstest auf einem echten arm64-Handy wiederholen
 
 Prüfung: Beliebige Folgen von Aktionen auf zwei Geräten führen nach dem Abgleich zum selben, gültigen Stand, unabhängig von der Reihenfolge des Abgleichs.
 

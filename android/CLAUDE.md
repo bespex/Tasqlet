@@ -4,13 +4,14 @@ Android-App zu Tasqlet (Fokus- und Notiz-Werkzeug): dieselben Daten wie am Deskt
 Handy. Kotlin mit Jetpack Compose, gemeinsame Logik in Rust (`tasqlet-core`, `tasqlet-sync` aus
 `../Tasqlet`, über UniFFI). Die Anbieterliste für den Speicher-Abgleich liegt im Repository `../Data` (A15).
 
-Stand: Konzept, Entscheidungen und Roadmap stehen (2026-12-07). Es gibt noch keinen App-Code. Offen: E1
-(Anbieterliste nach `../Data` umziehen), dann E2 Machbarkeitstest.
+Stand (2026-12-07): Konzept, Entscheidungen und Roadmap stehen; E2 (Machbarkeitstest) ist erledigt, A1 bestätigt
+(A18). Es gibt noch keinen App-Code, der Test liegt als Wegwerf-Code in `.scratch/e2/`. In Arbeit: E3 (Abgleich im
+Core, Crate `tasqlet-sync` in `../Tasqlet`).
 
 ## Lesen, bevor gearbeitet wird
 
 - `ROADMAP.md`: die erste offene Etappe suchen und nur deren Aufgaben bearbeiten. Details, offene Punkte
-  und Ideen in `TODO.md`. Vor E2 wird nichts anderes gebaut (Rust per UniFFI auf dem Handy).
+  und Ideen in `TODO.md`.
 - `docs/KONZEPT.md`: die Vorgabe (Umfang, Abgleich, Sicherheit, Anbieter, Aufbau). Nur lesen, was die
   Aufgabe nennt.
 - `docs/ENTSCHEIDUNGEN.md`: was schon entschieden ist (`A1 …`). Neue Entscheidungen dort eintragen.
