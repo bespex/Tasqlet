@@ -8,7 +8,10 @@
 use chrono::{DateTime, Utc};
 use serde_json::Value;
 use tasqlet_sync::merge::later;
-pub use tasqlet_sync::{Batch, Change, Doc, Hlc, Policy, Resolution, Side, SyncState, Winner};
+pub use tasqlet_sync::{
+    Batch, Change, Doc, Hlc, KdfParams, Policy, Resolution, Side, SyncError, SyncState, Vault,
+    VaultKey, Winner,
+};
 
 use crate::{Id, Item, State, Store};
 
@@ -183,6 +186,29 @@ pub fn merge_into(store: &Store, state: &mut SyncState, batches: &[Batch]) -> St
     }
     items.sort_by_key(|it| (it.created_at, it.id));
     Store::repaired(on_break, items).0
+}
+
+/// After how many own packets a device writes a snapshot (`docs/KONZEPT.md` 2.1).
+pub const SNAPSHOT_EVERY: u64 = 200;
+
+/// One sync round: send local changes, merge those of the other devices, send what the merge
+/// recomputed, acknowledge, compact. Returns the merged store. Save the store first, then the
+/// state ([`SyncState::save`] to [`STATE_FILE`]); if the round fails, keep both as they were.
+pub fn sync_round(
+    store: &Store,
+    state: &mut SyncState,
+    vault: &Vault<'_>,
+) -> Result<Store, SyncError> {
+    let local = state.observe_batch(&doc_of(store, state.since));
+    vault.push(state, &local)?;
+    let pulled = vault.pull(state)?;
+    let merged = merge_into(store, state, &pulled.batches);
+    let doc = doc_of(&merged, state.since);
+    let recomputed = state.observe_batch(&doc);
+    vault.push(state, &recomputed)?;
+    vault.ack(state)?;
+    vault.compact(state, &doc, SNAPSHOT_EVERY)?;
+    Ok(merged)
 }
 
 #[cfg(test)]
@@ -546,5 +572,41 @@ mod tests {
         exchange(&mut desk, &mut phone);
         assert!(phone.item(old).is_none());
         assert_eq!(desk.item(old).unwrap().state, State::Done);
+    }
+
+    // ---- through an encrypted vault (T13) -------------------------------------------------
+
+    #[test]
+    fn desktop_and_phone_sync_through_an_encrypted_folder() {
+        use tasqlet_sync::folder::FolderTransport;
+        let dir = tempfile::tempdir().unwrap();
+        let folder = FolderTransport::open(dir.path()).unwrap();
+        let fast = KdfParams {
+            memory_kib: 64,
+            passes: 1,
+        };
+        let desk_vault = Vault::create(&folder, "passphrase", fast).unwrap();
+        let phone_vault = Vault::with_key(&folder, desk_vault.key().clone()).unwrap();
+
+        let mut desk = Device::new("desk", store_with_tasks());
+        let mut phone = Device::new("phone", Store::new());
+        desk.store = sync_round(&desk.store, &mut desk.state, &desk_vault).unwrap();
+        phone.store = sync_round(&phone.store, &mut phone.state, &phone_vault).unwrap();
+        assert_same(&desk, &phone);
+
+        let id = phone.store.items()[1].id;
+        phone.act(Action::Finish(id));
+        desk.act(Action::SetNote {
+            id,
+            note: "while the phone finished it".into(),
+        });
+        for _ in 0..2 {
+            phone.store = sync_round(&phone.store, &mut phone.state, &phone_vault).unwrap();
+            desk.store = sync_round(&desk.store, &mut desk.state, &desk_vault).unwrap();
+        }
+        assert_same(&desk, &phone);
+        assert_eq!(desk.item(id).unwrap().state, State::Done);
+        assert_eq!(desk.item(id).unwrap().note, "while the phone finished it");
+        desk.store.check_invariants().unwrap();
     }
 }

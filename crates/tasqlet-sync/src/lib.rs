@@ -6,19 +6,23 @@
 //!
 //! So far: the [`Transport`] interface, the desktop [`folder::FolderTransport`] and the
 //! [`conformance`] checks every transport must pass; the [`hlc`] clock, the flat [`doc`] model and
-//! the [`state`] that turns two versions of the data into [`Change`]s, and [`merge`] for the
-//! changes of other devices. Packets and encryption follow.
+//! the [`state`] that turns two versions of the data into [`Change`]s, [`merge`] for the
+//! changes of other devices, and the encrypted [`vault`] of packets, snapshots and acknowledgements.
 
 pub mod conformance;
+pub mod crypto;
 pub mod doc;
 pub mod folder;
 pub mod hlc;
 pub mod merge;
 pub mod state;
 mod transport;
+pub mod vault;
 
+pub use crypto::{KdfParams, VaultKey};
 pub use doc::Doc;
 pub use hlc::{Clock, Hlc};
 pub use merge::{Batch, LastWriterWins, Policy, Resolution, Side, Winner};
 pub use state::{Change, SyncState};
 pub use transport::{Key, Transport, TransportError};
+pub use vault::{SyncError, Vault};

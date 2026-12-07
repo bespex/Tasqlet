@@ -4,7 +4,7 @@
 //! all devices that device had incorporated ("seen up to"). For a path changed on both sides this
 //! tells apart a later, deliberate change (the remote device knew the local value: it wins) from a
 //! concurrent one (neither knew the other: the [`Policy`] decides, by default the later stamp).
-//! Batches of one device must be merged in their order; a batch already merged is skipped.
+//! Batches of one device must be merged in their order; changes already merged are skipped.
 
 use std::collections::BTreeMap;
 
@@ -21,6 +21,10 @@ pub struct Batch {
     /// Highest stamp of each other device the author had merged when it made these changes.
     pub seen: BTreeMap<String, Hlc>,
     pub changes: Vec<Change>,
+    /// The whole data of a device instead of the changes of one observation (see
+    /// [`crate::vault`]); `seen` then includes the author's own last stamp.
+    #[serde(default)]
+    pub snapshot: bool,
 }
 
 /// One side of a conflict.
@@ -79,6 +83,7 @@ impl SyncState {
             device: self.device().to_owned(),
             seen: self.seen.clone(),
             changes,
+            snapshot: false,
         }
     }
 
@@ -93,16 +98,20 @@ impl SyncState {
     pub fn merge(&mut self, doc: &mut Doc, batch: &Batch, policy: &impl Policy) -> Vec<String> {
         let mut clock = Clock::resume(self.clock.clone());
         let mut changed = Vec::new();
-        let merged_up_to = self.seen.get(&batch.device).cloned();
-        let mut newest = merged_up_to.clone();
+        let me = self.device().to_owned();
+        // What was merged before this batch, per device that made a change.
+        let merged = self.seen.clone();
+        let mut newest = self.seen.clone();
 
         for change in &batch.changes {
-            if merged_up_to.as_ref().is_some_and(|m| change.at <= *m) {
-                continue; // merged before
+            let author = &change.at.device;
+            let known_before = *author == me || merged.get(author).is_some_and(|m| change.at <= *m);
+            if known_before {
+                continue; // merged before (or my own change, coming back in a snapshot)
             }
             clock.observe(&change.at);
-            if newest.as_ref().is_none_or(|n| change.at > *n) {
-                newest = Some(change.at.clone());
+            if newest.get(author).is_none_or(|n| change.at > *n) {
+                newest.insert(author.clone(), change.at.clone());
             }
             let local_value = doc.get(&change.path).cloned().unwrap_or(Value::Null);
             let (value, at) = match self.fields.get(&change.path) {
@@ -144,9 +153,15 @@ impl SyncState {
                 doc.insert(change.path.clone(), value);
             }
         }
-        if let Some(n) = newest {
-            self.seen.insert(batch.device.clone(), n);
+        if batch.snapshot {
+            // A snapshot stands for everything its author had merged, not only the values in it.
+            for (device, at) in &batch.seen {
+                if *device != me && newest.get(device).is_none_or(|n| at > n) {
+                    newest.insert(device.clone(), at.clone());
+                }
+            }
         }
+        self.seen = newest;
         self.clock = clock.last().clone();
         changed
     }

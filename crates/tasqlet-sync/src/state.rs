@@ -44,6 +44,15 @@ pub struct SyncState {
     /// Highest stamp merged from each other device (see [`crate::merge`]).
     #[serde(default)]
     pub seen: BTreeMap<String, Hlc>,
+    /// Last packet this device wrote (see [`crate::vault`]).
+    #[serde(default)]
+    pub sent: u64,
+    /// Own packet after which the last snapshot was written.
+    #[serde(default)]
+    pub snapshot: u64,
+    /// Last packet read from each other device.
+    #[serde(default)]
+    pub read: BTreeMap<String, u64>,
 }
 
 impl SyncState {
@@ -56,6 +65,9 @@ impl SyncState {
             since,
             fields: BTreeMap::new(),
             seen: BTreeMap::new(),
+            sent: 0,
+            snapshot: 0,
+            read: BTreeMap::new(),
         }
     }
 
