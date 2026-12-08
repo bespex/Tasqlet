@@ -2,7 +2,7 @@
 
 Ziel: Dieselben Aufgaben und Ideen wie am Desktop auf dem Handy sehen und ändern (außer Delegieren), abgeglichen über selbst gewählten Speicher, Ende-zu-Ende verschlüsselt (Vorgabe `docs/KONZEPT.md`, Zielbild `docs/click-dummy/`).
 
-Stand: 2026-12-07
+Stand: 2026-12-08
 
 Details der Aufgaben in `TODO.md`, Entscheidungen (A…) in `docs/ENTSCHEIDUNGEN.md`. Die Anbieterliste liegt in `../Data`. Die Etappen E3 bis E5 entstehen zum Teil in `../Tasqlet` (Crate `tasqlet-sync`, Einstellungen am Desktop).
 
@@ -35,7 +35,7 @@ Voraussetzung: E3, `Data` ist öffentlich (A15)
 - [x] T15 S3-Anbieter im Core (Signatur, Auflisten, Lesen, Schreiben, Löschen), parametriert durch die Anbieterliste
 - [ ] T16 Anbieterliste aus `Data` laden: Zwischenspeicher, mitgelieferte Kopie, Schema-Prüfung, bestätigter Endpunkt
 - [~] T17 Anbieterliste mit echten Zugängen prüfen, zuerst Backblaze B2
-- [ ] T18 Verbindungstest (Probeobjekt schreiben, lesen, auflisten, löschen)
+- [x] T18 Verbindungstest (Probeobjekt schreiben, lesen, auflisten, löschen)
 
 Prüfung: Verbindungstest und Abgleich bestehen gegen einen lokalen S3-Server (CI) und gegen Backblaze B2 (A16); der B2-Eintrag steht auf `tested: true`.
 

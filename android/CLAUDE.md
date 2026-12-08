@@ -4,9 +4,9 @@ Android-App zu Tasqlet (Fokus- und Notiz-Werkzeug): dieselben Daten wie am Deskt
 Handy. Kotlin mit Jetpack Compose, gemeinsame Logik in Rust (`tasqlet-core`, `tasqlet-sync` aus
 `../Tasqlet`, über UniFFI). Die Anbieterliste für den Speicher-Abgleich liegt im Repository `../Data` (A15).
 
-Stand (2026-12-07): E1 bis E3 erledigt, E4 (S3 und Anbieterliste) in Arbeit: T15 fertig, T17 teilweise, als Nächstes
-T18 (Verbindungstest), dann T16 (Anbieterliste laden, `Data` ist öffentlich). Der Abgleich liegt in `../Tasqlet`
-(`crates/tasqlet-sync`, `crates/tasqlet-core/src/sync.rs`), Entscheidungen A18 bis A23. Es gibt noch keinen App-Code;
+Stand (2026-12-08): E1 bis E3 erledigt, E4 (S3 und Anbieterliste) in Arbeit: T15 und T18 fertig, T17 teilweise, als
+Nächstes T16 (Anbieterliste laden, `Data` ist öffentlich). Der Abgleich liegt in `../Tasqlet`
+(`crates/tasqlet-sync`, `crates/tasqlet-core/src/sync.rs`), Entscheidungen A18 bis A24. Es gibt noch keinen App-Code;
 der Machbarkeitstest liegt als Wegwerf-Code in `.scratch/e2/`. Zugangsdaten für Tests mit Backblaze B2 liegen lokal in
 `~/.config/tasqlet-dev/b2.env` (nie ins Repository, nie ausgeben).
 

@@ -16,11 +16,10 @@
 - [~] T17 Anbieterliste mit echten Zugängen prüfen, zuerst Backblaze B2
   - Warum: Alle Einträge stehen auf `tested: false`; Endpunkt und Signaturregion von Hetzner sind eine Annahme, die Regionen von Backblaze unvollständig.
   - Fertig, wenn: Backblaze B2 ist vom Nutzer getestet (A16) und steht auf `tested: true`, `checked` aktuell, Regionen vollständig; die übrigen Einträge bleiben `tested: false`, bis jemand sie prüft (Hetzner: Endpunkt und Signaturregion sind eine Annahme).
-  - Stand (2026-12-07): Der S3-Client besteht gegen Backblaze B2 in `eu-central-003` Prüfreihe und verschlüsselten Abgleich (A23); die Region steht schon in der Liste, ob sie vollständig ist, ist offen. `tested: true` erst nach dem Verbindungstest der App (A7, T18).
-- [ ] T18 Verbindungstest (Probeobjekt schreiben, lesen, auflisten, löschen)
-  - Fertig, wenn: Fehler (falscher Schlüssel, Bucket fehlt, kein Netz) zeigen eine verständliche Meldung statt eines Rohfehlers.
+  - Stand (2026-12-08): Der S3-Client besteht gegen Backblaze B2 in `eu-central-003` Prüfreihe, verschlüsselten Abgleich (A23) und Verbindungstest (A24); die Region steht schon in der Liste, ob sie vollständig ist, ist offen. `tested: true` erst nach dem Verbindungstest der App (A7), also mit T19 oder T27.
+  - Befund (2026-12-08): B2 hebt gelöschte Objekte als versteckte Versionen auf (Grundeinstellung „alle Versionen behalten“), verdichtete Pakete kosten also weiter Speicher. Die Schritte des Eintrags sollten die Lebenszyklus-Regel „nur die letzte Version behalten“ nennen.
 - [ ] T19 Einrichtungsassistent am Desktop (Einstellungen)
-  - Fertig, wenn: Anbieter wählen, Schritte mit Link, Zugangsdaten eintragen, Verbindung testen, speichern; Schlüssel liegt im Schlüsselbund.
+  - Fertig, wenn: Anbieter wählen, Schritte mit Link, Zugangsdaten eintragen, Verbindung testen, speichern; Schlüssel liegt im Schlüsselbund; jede Fehlerart des Verbindungstests hat eine eigene Meldung (A24).
 - [ ] T20 Kopplung eines zweiten Geräts per QR-Code
   - Fertig, wenn: der Desktop zeigt einen QR-Code mit Ablage und Schlüsselmaterial; das Handy übernimmt ihn ohne Tippen.
 - [ ] T21 Statusanzeige des Abgleichs am Desktop
@@ -37,7 +36,7 @@
 - [ ] T26 Ansichten „Ideen“ und „Suche“ (nur offene Einträge, A12)
   - Fertig, wenn: Erledigtes und Delegiertes erscheinen nirgends; delegierte Einträge bleiben beim Abgleich unverändert.
 - [ ] T27 Einrichtung und Kopplung in der App, Schlüssel im Android-Keystore
-  - Fertig, wenn: Anbieterliste, Verbindungstest und QR-Kopplung laufen auf dem Handy; kein Geheimnis liegt in einer Datei.
+  - Fertig, wenn: Anbieterliste, Verbindungstest (Meldungen je Fehlerart, A24) und QR-Kopplung laufen auf dem Handy; kein Geheimnis liegt in einer Datei.
 - [ ] T28 Auslöser des Abgleichs auf dem Handy (beim Öffnen, nach Änderung, Wischen zum Aktualisieren)
   - Fertig, wenn: kein dauerhaftes Abfragen im Hintergrund (A10); Akkuverbrauch unauffällig.
 - [ ] T29 WebDAV-Anbieter
