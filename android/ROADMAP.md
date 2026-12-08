@@ -26,18 +26,9 @@ Ergebnis: Abgleich in `tasqlet-sync` und `tasqlet_core::sync` (A19 bis A22): Än
 
 ## E4: S3 und Anbieterliste
 
-Status: in Arbeit
+Status: erledigt
 
-Ziel: Der Abgleich läuft über einen echten S3-Anbieter, die Anbieterliste ist geprüft und wird von der App geladen.
-
-Voraussetzung: E3, `Data` ist öffentlich (A15)
-
-- [x] T15 S3-Anbieter im Core (Signatur, Auflisten, Lesen, Schreiben, Löschen), parametriert durch die Anbieterliste
-- [x] T16 Anbieterliste aus `Data` laden: Zwischenspeicher, mitgelieferte Kopie, Schema-Prüfung, bestätigter Endpunkt
-- [~] T17 Anbieterliste mit echten Zugängen prüfen, zuerst Backblaze B2
-- [x] T18 Verbindungstest (Probeobjekt schreiben, lesen, auflisten, löschen)
-
-Prüfung: Verbindungstest und Abgleich bestehen gegen einen lokalen S3-Server (CI) und gegen Backblaze B2 (A16); der B2-Eintrag steht auf `tested: true`.
+Ergebnis: S3-Anbieter, Verbindungstest und Anbieterliste in `tasqlet-sync` (A23 bis A25), geprüft gegen SeaweedFS in der CI und gegen Backblaze B2; B2 steht in der Liste auf `tested: true` (A26).
 
 ## E5: Desktop einrichten
 
