@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-07",
+  "updated": "2026-12-08",
   "providers": [
     {
       "id": "cloudflare-r2",
@@ -43,7 +43,8 @@
         "regions": [
           { "id": "us-west-004", "label": "us-west-004" },
           { "id": "us-west-002", "label": "us-west-002" },
-          { "id": "eu-central-003", "label": "eu-central-003" }
+          { "id": "eu-central-003", "label": "eu-central-003" },
+          { "id": "us-east-005", "label": "us-east-005" }
         ]
       },
       "addressing": "path",
@@ -71,7 +72,7 @@
       },
       "pricing": { "de": "Die ersten 10 GB gratis, danach ab etwa 6,95 $ pro TB und Monat (Stand Dezember 2026, bitte beim Anbieter prüfen).", "en": "First 10 GB free, then from about $6.95 per TB per month (as of December 2026, please check with the provider)." },
       "notes": { "de": "Die Liste der Regionen ist nicht vollständig; im Zweifel den Endpunkt aus den Bucket-Details übernehmen.", "en": "The list of regions is not complete; if in doubt take the endpoint from the bucket details." },
-      "tested": false,
+      "tested": true,
       "checked": "2026-12-07"
     },
     {
