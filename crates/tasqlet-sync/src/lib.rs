@@ -7,7 +7,8 @@
 //! So far: the [`Transport`] interface, the desktop [`folder::FolderTransport`] and the
 //! [`conformance`] checks every transport must pass; the [`hlc`] clock, the flat [`doc`] model and
 //! the [`state`] that turns two versions of the data into [`Change`]s, [`merge`] for the
-//! changes of other devices, and the encrypted [`vault`] of packets, snapshots and acknowledgements.
+//! changes of other devices, the encrypted [`vault`] of packets, snapshots and acknowledgements, and
+//! the connection test [`probe`] of the setup.
 
 pub mod conformance;
 pub mod crypto;
@@ -15,6 +16,7 @@ pub mod doc;
 pub mod folder;
 pub mod hlc;
 pub mod merge;
+pub mod probe;
 #[cfg(feature = "s3")]
 pub mod s3;
 pub mod state;
@@ -25,6 +27,7 @@ pub use crypto::{KdfParams, VaultKey};
 pub use doc::Doc;
 pub use hlc::{Clock, Hlc};
 pub use merge::{Batch, LastWriterWins, Policy, Resolution, Sibling};
+pub use probe::{ProbeCause, ProbeError, ProbeStep, probe};
 pub use state::{Change, SyncState};
 pub use transport::{Key, Transport, TransportError};
 pub use vault::{SyncError, Vault};

@@ -1,12 +1,26 @@
 use std::fmt;
 
-/// Error of a storage transport. Kept as text so that foreign transports (Kotlin over UniFFI, HTTP
-/// providers) can report what went wrong without sharing error types.
+/// Error of a storage transport, sorted by what the user can do about it, so that setup and status
+/// can show an understandable message (the apps own the texts). The text is the detail for logs and
+/// a "details" line; foreign transports (Kotlin over UniFFI, HTTP providers) pick the closest kind.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TransportError {
-    /// The key is not a valid object name (see [`Key`]).
+    /// The key is not a valid object name (see [`Key`]); a bug, not a user error.
     InvalidKey(String),
-    /// The storage could not be reached or refused the request (network, permission, quota).
+    /// The storage could not be reached: no network, name not resolved, connection refused, timeout,
+    /// TLS failure.
+    Unreachable(String),
+    /// The storage rejected the credentials: unknown key ID or wrong secret. At providers whose keys
+    /// belong to one region (Backblaze B2) also the wrong region.
+    Unauthorized(String),
+    /// The credentials are valid, but not for this action or place: a key limited to another bucket
+    /// or without the right to delete, a folder without write permission.
+    Forbidden(String),
+    /// The bucket or folder does not exist.
+    NotFound(String),
+    /// The storage refused the request because the clock of this device is off.
+    ClockSkew(String),
+    /// The storage is there but cannot serve now: server error, throttling, quota, disk full.
     Unavailable(String),
     /// Anything else the transport reports.
     Other(String),
@@ -16,6 +30,11 @@ impl fmt::Display for TransportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::InvalidKey(key) => write!(f, "invalid key: {key:?}"),
+            Self::Unreachable(msg) => write!(f, "storage unreachable: {msg}"),
+            Self::Unauthorized(msg) => write!(f, "credentials rejected: {msg}"),
+            Self::Forbidden(msg) => write!(f, "access denied: {msg}"),
+            Self::NotFound(msg) => write!(f, "bucket or folder not found: {msg}"),
+            Self::ClockSkew(msg) => write!(f, "device clock is off: {msg}"),
             Self::Unavailable(msg) => write!(f, "storage unavailable: {msg}"),
             Self::Other(msg) => f.write_str(msg),
         }

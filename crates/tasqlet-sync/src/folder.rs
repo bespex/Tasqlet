@@ -129,9 +129,13 @@ fn temp_name() -> String {
 fn io_error(path: &Path, e: io::Error) -> TransportError {
     let msg = format!("{}: {e}", path.display());
     match e.kind() {
-        io::ErrorKind::PermissionDenied | io::ErrorKind::StorageFull => {
+        io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => {
+            TransportError::Forbidden(msg)
+        }
+        io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded => {
             TransportError::Unavailable(msg)
         }
+        io::ErrorKind::TimedOut => TransportError::Unreachable(msg),
         _ => TransportError::Other(msg),
     }
 }

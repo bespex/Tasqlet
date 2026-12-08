@@ -159,7 +159,7 @@ impl S3Transport {
             .header("authorization", authorization)
             .body(body.to_vec())
             .send()
-            .map_err(|e| TransportError::Unavailable(describe(&e)))
+            .map_err(|e| network_error(&e))
     }
 }
 
@@ -225,17 +225,14 @@ impl Transport for S3Transport {
     fn get(&self, key: &str) -> Result<Option<Vec<u8>>, TransportError> {
         Key::check(key)?;
         let response = self.send(Method::GET, &self.path(key), &[], b"")?;
-        if response.status() == StatusCode::NOT_FOUND {
-            return Ok(None);
-        }
         let status = response.status();
-        let bytes = response
-            .bytes()
-            .map_err(|e| TransportError::Unavailable(describe(&e)))?;
+        let bytes = response.bytes().map_err(|e| network_error(&e))?;
         if status.is_success() {
-            Ok(Some(bytes.to_vec()))
-        } else {
-            Err(status_error(status, &String::from_utf8_lossy(&bytes)))
+            return Ok(Some(bytes.to_vec()));
+        }
+        match status_error(status, &String::from_utf8_lossy(&bytes)) {
+            Missing::Object => Ok(None),
+            Missing::Error(e) => Err(e),
         }
     }
 
@@ -247,45 +244,75 @@ impl Transport for S3Transport {
     fn delete(&self, key: &str) -> Result<(), TransportError> {
         Key::check(key)?;
         let response = self.send(Method::DELETE, &self.path(key), &[], b"")?;
-        if response.status() == StatusCode::NOT_FOUND {
+        let status = response.status();
+        let body = response.text().map_err(|e| network_error(&e))?;
+        if status.is_success() {
             return Ok(());
         }
-        expect_ok(response).map(drop)
+        match status_error(status, &body) {
+            Missing::Object => Ok(()),
+            Missing::Error(e) => Err(e),
+        }
     }
 }
 
 fn expect_ok(response: Response) -> Result<String, TransportError> {
     let status = response.status();
-    let body = response
-        .text()
-        .map_err(|e| TransportError::Unavailable(describe(&e)))?;
+    let body = response.text().map_err(|e| network_error(&e))?;
     if status.is_success() {
-        Ok(body)
-    } else {
-        Err(status_error(status, &body))
+        return Ok(body);
     }
+    Err(match status_error(status, &body) {
+        // A 404 without a code on listing or writing: the bucket is missing.
+        Missing::Object => TransportError::NotFound(status.to_string()),
+        Missing::Error(e) => e,
+    })
 }
 
-/// An understandable message from an S3 error response (status plus `<Code>` and `<Message>`).
-fn status_error(status: StatusCode, body: &str) -> TransportError {
-    let code = xml_values(body, "Code")
-        .into_iter()
-        .next()
-        .unwrap_or_default();
-    let message = xml_values(body, "Message")
-        .into_iter()
-        .next()
-        .unwrap_or_default();
+/// What a failed answer means: a missing object (normal for `get` and `delete`) or an error.
+enum Missing {
+    Object,
+    Error(TransportError),
+}
+
+/// Sort an S3 error answer by its `<Code>` (the status where the code is missing, as in answers
+/// to `HEAD` or from some servers), keeping status, code and `<Message>` as the detail.
+fn status_error(status: StatusCode, body: &str) -> Missing {
+    let first = |tag| xml_values(body, tag).into_iter().next().unwrap_or_default();
+    let (code, message) = (first("Code"), first("Message"));
     let text = format!("{status} {code} {message}").trim().to_owned();
-    match status {
-        StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => {
-            TransportError::Unavailable(format!("access denied: {text}"))
+    Missing::Error(match code.as_str() {
+        "NoSuchKey" => return Missing::Object,
+        "" if status == StatusCode::NOT_FOUND => return Missing::Object,
+        "NoSuchBucket" => TransportError::NotFound(text),
+        "InvalidAccessKeyId"
+        | "SignatureDoesNotMatch"
+        | "InvalidToken"
+        | "ExpiredToken"
+        | "InvalidSecurity" => TransportError::Unauthorized(text),
+        "RequestTimeTooSkewed" => TransportError::ClockSkew(text),
+        // Backblaze B2 answers a wrong secret with "AccessDenied: Signature validation failed".
+        "AccessDenied" if message.to_ascii_lowercase().contains("signature") => {
+            TransportError::Unauthorized(text)
         }
-        s if s.is_server_error() || s == StatusCode::TOO_MANY_REQUESTS => {
+        "AccessDenied" | "AllAccessDisabled" | "AccountProblem" => TransportError::Forbidden(text),
+        "SlowDown" | "ServiceUnavailable" | "InternalError" | "QuotaExceeded" => {
             TransportError::Unavailable(text)
         }
-        _ => TransportError::Other(text),
-    }
+        _ => match status {
+            StatusCode::UNAUTHORIZED => TransportError::Unauthorized(text),
+            StatusCode::FORBIDDEN => TransportError::Forbidden(text),
+            s if s.is_server_error() || s == StatusCode::TOO_MANY_REQUESTS => {
+                TransportError::Unavailable(text)
+            }
+            _ => TransportError::Other(text),
+        },
+    })
+}
+
+/// A request that got no answer: DNS, TLS, connection refused, timeout, broken connection.
+fn network_error(e: &reqwest::Error) -> TransportError {
+    TransportError::Unreachable(describe(e))
 }
 
 /// The error and its causes in one line (DNS, TLS, connection refused, …).
@@ -484,7 +511,129 @@ mod tests {
         assert!(!format!("{c:?}").contains("very-secret"));
     }
 
-    /// Against a real S3 service, if `S3_TEST_ENDPOINT` and friends are set (MinIO in the CI,
+    #[test]
+    fn sorts_error_answers_by_what_the_user_can_do() {
+        let answer = |status: u16, code: &str| {
+            let body = format!("<Error><Code>{code}</Code><Message>m</Message></Error>");
+            match status_error(StatusCode::from_u16(status).unwrap(), &body) {
+                Missing::Object => None,
+                Missing::Error(e) => Some(e),
+            }
+        };
+        assert_eq!(answer(404, "NoSuchKey"), None);
+        assert_eq!(
+            answer(404, ""),
+            None,
+            "404 without a body, a missing object"
+        );
+        assert!(matches!(
+            answer(404, "NoSuchBucket"),
+            Some(TransportError::NotFound(_))
+        ));
+        for code in ["InvalidAccessKeyId", "SignatureDoesNotMatch"] {
+            assert!(
+                matches!(answer(403, code), Some(TransportError::Unauthorized(_))),
+                "{code}"
+            );
+        }
+        assert!(matches!(
+            answer(401, "Whatever"),
+            Some(TransportError::Unauthorized(_))
+        ));
+        assert!(matches!(
+            answer(403, "AccessDenied"),
+            Some(TransportError::Forbidden(_))
+        ));
+        let b2_wrong_secret = "<Error><Code>AccessDenied</Code><Message>Signature validation failed</Message></Error>";
+        assert!(matches!(
+            status_error(StatusCode::FORBIDDEN, b2_wrong_secret),
+            Missing::Error(TransportError::Unauthorized(_))
+        ));
+        assert!(matches!(
+            answer(403, "RequestTimeTooSkewed"),
+            Some(TransportError::ClockSkew(_))
+        ));
+        assert!(matches!(
+            answer(503, "SlowDown"),
+            Some(TransportError::Unavailable(_))
+        ));
+        assert!(matches!(
+            answer(500, ""),
+            Some(TransportError::Unavailable(_))
+        ));
+        assert!(matches!(
+            answer(400, "InvalidArgument"),
+            Some(TransportError::Other(_))
+        ));
+        assert_eq!(
+            answer(403, "AccessDenied").unwrap().to_string(),
+            "access denied: 403 Forbidden AccessDenied m"
+        );
+    }
+
+    #[test]
+    fn a_closed_port_is_unreachable() {
+        let t = S3Transport::new(S3Config {
+            endpoint: "http://127.0.0.1:9".into(),
+            region: "r".into(),
+            bucket: "b".into(),
+            prefix: String::new(),
+            addressing: Addressing::Path,
+            access_key_id: "id".into(),
+            secret_access_key: "secret".into(),
+        })
+        .unwrap();
+        let e = crate::probe(&t).unwrap_err();
+        assert_eq!(e.step, crate::ProbeStep::Write);
+        assert!(
+            matches!(
+                e.cause,
+                crate::ProbeCause::Transport(TransportError::Unreachable(_))
+            ),
+            "{e}"
+        );
+    }
+
+    /// The connection test against a real service, and its errors for the usual mistakes.
+    #[test]
+    fn the_connection_test_against_a_real_service() {
+        use crate::{ProbeCause, ProbeStep, probe};
+        let Some(t) = from_env() else { return };
+        assert_eq!(probe(&t), Ok(()));
+        assert!(t.list("").unwrap().is_empty(), "probe object left behind");
+
+        let with = |change: fn(&mut S3Config)| {
+            let mut config = t.config.clone();
+            change(&mut config);
+            let e = probe(&S3Transport::new(config.clone()).unwrap())
+                .expect_err(&format!("probe must fail with {config:?}"));
+            assert_eq!(e.step, ProbeStep::Write, "{e}");
+            match e.cause {
+                ProbeCause::Transport(e) => e,
+                ProbeCause::Inconsistent(msg) => panic!("{msg}"),
+            }
+        };
+        let wrong_secret = with(|c| c.secret_access_key.push('x'));
+        assert!(
+            matches!(wrong_secret, TransportError::Unauthorized(_)),
+            "{wrong_secret}"
+        );
+        let unknown_key = with(|c| c.access_key_id = "0000000000000000000000000".into());
+        assert!(
+            matches!(unknown_key, TransportError::Unauthorized(_)),
+            "{unknown_key}"
+        );
+        // Local servers in the CI create a missing bucket on the first write.
+        if std::env::var_os("S3_TEST_CREATE_BUCKET").is_none() {
+            let no_bucket = with(|c| c.bucket.push_str("-missing-7f3a"));
+            assert!(
+                matches!(no_bucket, TransportError::NotFound(_)),
+                "{no_bucket}"
+            );
+        }
+    }
+
+    /// Against a real S3 service, if `S3_TEST_ENDPOINT` and friends are set (SeaweedFS in the CI,
     /// Backblaze B2 by hand); otherwise skipped. Works in a fresh folder of the bucket and leaves
     /// it empty.
     #[test]
