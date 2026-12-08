@@ -40,8 +40,9 @@ jobs:
           echo '{"identities":[{"name":"ci","credentials":[{"accessKey":"tasqlet-ci","secretKey":"tasqlet-ci-secret"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' > "$RUNNER_TEMP/s3.json"
           docker run -d --name s3 -p 8333:8333 -v "$RUNNER_TEMP/s3.json:/etc/s3.json:ro" chrislusf/seaweedfs server -s3 -s3.config=/etc/s3.json
           for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:8333/ && break; sleep 1; done
-      - name: Rust tests (S3 transport)
-        run: "cargo test -p tasqlet-sync --features s3 --locked s3::"
+      # All of tasqlet-sync with the S3 and HTTP parts: transport, connection test, provider list fetch.
+      - name: Rust tests (sync with S3)
+        run: cargo test -p tasqlet-sync --features s3 --locked
         env:
           S3_TEST_ENDPOINT: http://127.0.0.1:8333
           S3_TEST_REGION: us-east-1

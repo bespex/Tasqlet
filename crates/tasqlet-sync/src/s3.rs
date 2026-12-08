@@ -12,13 +12,7 @@ use sha2::{Digest, Sha256};
 
 use crate::{Key, Transport, TransportError};
 
-/// Where the bucket name goes: into the path (`https://host/bucket/key`) or the host name
-/// (`https://bucket.host/key`). From the provider list.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Addressing {
-    Path,
-    Virtual,
-}
+pub use crate::providers::Addressing;
 
 /// Everything needed to reach one bucket. `secret_access_key` is a secret: keep it in the keyring
 /// or the Android Keystore, never in a file or log (A5); `Debug` leaves it out.
@@ -71,14 +65,7 @@ impl S3Transport {
             Addressing::Path => host.to_owned(),
             Addressing::Virtual => format!("{}.{host}", config.bucket),
         };
-        let roots = webpki_root_certs::TLS_SERVER_ROOT_CERTS
-            .iter()
-            .filter_map(|c| reqwest::Certificate::from_der(c.as_ref()).ok());
-        let client = Client::builder()
-            .tls_certs_only(roots)
-            .connect_timeout(Duration::from_secs(15))
-            .timeout(Duration::from_secs(60))
-            .build()
+        let client = crate::http::client(Duration::from_secs(60))
             .map_err(|e| TransportError::Other(format!("HTTP client: {e}")))?;
         Ok(Self {
             base: format!("{scheme}://{host}"),

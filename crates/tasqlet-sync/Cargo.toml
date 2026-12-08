@@ -20,8 +20,10 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 
 [features]
-# S3 transport (needs an HTTP client).
-s3 = ["dep:hmac", "dep:reqwest", "dep:sha2", "dep:webpki-root-certs"]
+# HTTPS client with bundled root certificates (A18): fetching the provider list.
+http = ["dep:reqwest", "dep:webpki-root-certs"]
+# S3 transport.
+s3 = ["http", "dep:hmac", "dep:sha2"]
 
 [lints]
 workspace = true

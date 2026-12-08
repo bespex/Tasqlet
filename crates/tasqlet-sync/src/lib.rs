@@ -8,15 +8,18 @@
 //! [`conformance`] checks every transport must pass; the [`hlc`] clock, the flat [`doc`] model and
 //! the [`state`] that turns two versions of the data into [`Change`]s, [`merge`] for the
 //! changes of other devices, the encrypted [`vault`] of packets, snapshots and acknowledgements, and
-//! the connection test [`probe`] of the setup.
+//! the connection test [`probe`] and the list of storage [`providers`] of the setup.
 
 pub mod conformance;
 pub mod crypto;
 pub mod doc;
 pub mod folder;
 pub mod hlc;
+#[cfg(feature = "http")]
+mod http;
 pub mod merge;
 pub mod probe;
+pub mod providers;
 #[cfg(feature = "s3")]
 pub mod s3;
 pub mod state;
