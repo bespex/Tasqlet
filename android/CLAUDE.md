@@ -4,9 +4,9 @@ Android-App zu Tasqlet (Fokus- und Notiz-Werkzeug): dieselben Daten wie am Deskt
 Handy. Kotlin mit Jetpack Compose, gemeinsame Logik in Rust (`tasqlet-core`, `tasqlet-sync` aus
 `../Tasqlet`, über UniFFI). Die Anbieterliste für den Speicher-Abgleich liegt im Repository `../Data` (A15).
 
-Stand (2026-12-08): E1 bis E3 erledigt, E4 (S3 und Anbieterliste) in Arbeit: T15 und T18 fertig, T17 teilweise, als
-Nächstes T16 (Anbieterliste laden, `Data` ist öffentlich). Der Abgleich liegt in `../Tasqlet`
-(`crates/tasqlet-sync`, `crates/tasqlet-core/src/sync.rs`), Entscheidungen A18 bis A24. Es gibt noch keinen App-Code;
+Stand (2026-12-08): E1 bis E3 erledigt, E4 (S3 und Anbieterliste) in Arbeit: T15, T16 und T18 fertig, offen nur T17
+(B2 auf `tested: true`, Regionen vollständig). Der Abgleich und die Anbieterliste liegen in `../Tasqlet`
+(`crates/tasqlet-sync`, `crates/tasqlet-core/src/sync.rs`), Entscheidungen A18 bis A25. Es gibt noch keinen App-Code;
 der Machbarkeitstest liegt als Wegwerf-Code in `.scratch/e2/`. Zugangsdaten für Tests mit Backblaze B2 liegen lokal in
 `~/.config/tasqlet-dev/b2.env` (nie ins Repository, nie ausgeben).
 
@@ -62,7 +62,8 @@ cargo test -p tasqlet-core --test sync_two_devices          # proptest, zwei Ger
   S3_TEST_BUCKET="$B2_BUCKET" S3_TEST_KEY_ID="$B2_KEY_ID" S3_TEST_SECRET="$B2_APP_KEY" cargo test -p tasqlet-sync --features s3 s3::)
 ```
 
-Ohne `S3_TEST_*` überspringen sich die S3-Tests still; die CI von Tasqlet setzt sie für einen lokalen SeaweedFS.
+`PROVIDERS_FETCH_TEST=1 cargo test -p tasqlet-sync --features http published` prüft die veröffentlichte Anbieterliste
+gegen die Regeln der App. Ohne `S3_TEST_*` überspringen sich die S3-Tests still; die CI von Tasqlet setzt sie für einen lokalen SeaweedFS.
 Die Anbieterliste wird in `../Data` geprüft (`python3 scripts/validate.py`).
 
 ## Karte

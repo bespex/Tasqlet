@@ -142,6 +142,8 @@ Regeln:
 - **Mitgelieferte Kopie in der App**, die offline und bei Fehlern gilt; die geladene Fassung wird
   zwischengespeichert.
 - **Nur Daten, nie Anweisungen.** Die App prüft die Datei gegen das Schema, sonst wird sie verworfen.
+  Unbekannte Felder und Anbieterarten überspringt sie, damit Ergänzungen in `v1` ältere Apps nicht
+  aussperren (A25).
 - **Endpunkt anzeigen und bestätigen lassen**, bevor Zugangsdaten eingegeben werden. Auch ein
   manipulierter Eintrag sähe nur Chiffretext, die Zugangsdaten gingen aber an ihn.
 - **Der Abruf enthält nichts vom Nutzer**, keine Kennung; er verrät GitHub nur die IP-Adresse.

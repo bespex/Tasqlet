@@ -33,7 +33,7 @@ Ziel: Der Abgleich läuft über einen echten S3-Anbieter, die Anbieterliste ist 
 Voraussetzung: E3, `Data` ist öffentlich (A15)
 
 - [x] T15 S3-Anbieter im Core (Signatur, Auflisten, Lesen, Schreiben, Löschen), parametriert durch die Anbieterliste
-- [ ] T16 Anbieterliste aus `Data` laden: Zwischenspeicher, mitgelieferte Kopie, Schema-Prüfung, bestätigter Endpunkt
+- [x] T16 Anbieterliste aus `Data` laden: Zwischenspeicher, mitgelieferte Kopie, Schema-Prüfung, bestätigter Endpunkt
 - [~] T17 Anbieterliste mit echten Zugängen prüfen, zuerst Backblaze B2
 - [x] T18 Verbindungstest (Probeobjekt schreiben, lesen, auflisten, löschen)
 
