@@ -11,9 +11,6 @@
   - Fertig, wenn: die Test-App aus E2 (Parser, `items.json`, HTTPS, Verschlüsseln, Ordner über `content://`) läuft auf dem Handy des Nutzers; sonst neue Entscheidung.
 - [ ] T20 Kopplung eines zweiten Geräts per QR-Code
   - Fertig, wenn: der Desktop zeigt einen QR-Code mit Ablage und Schlüsselmaterial; das Handy übernimmt ihn ohne Tippen.
-- [ ] T37 Hinweis auf einen fehlgeschlagenen Abgleich im Tray und im Popover
-  - Warum: Ein Fehler steht sonst nur in den Einstellungen; wer dort nicht hinschaut, merkt nicht, dass nichts mehr abgeglichen wird.
-  - Fertig, wenn: solange die letzte Runde fehlschlug, zeigen Tray-Menü und Popover einen dezenten Hinweis, der zu den Einstellungen führt; nach einer erfolgreichen Runde verschwindet er.
 - [ ] T22 Android-Projekt (Gradle, Compose) mit eingebundenem Core
   - Fertig, wenn: App startet, lädt Daten über `tasqlet-ffi` und zeigt sie; CI baut sie.
 - [ ] T23 Ansicht „Aufgaben“ (Fokus-Karte, Danach mit Wischen, Zwischendurch)
