@@ -11,6 +11,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import run.bespex.tasqlet.core.CaptureTarget
 import run.bespex.tasqlet.core.FfiException
 import run.bespex.tasqlet.core.ListKind
 import run.bespex.tasqlet.core.Overview
@@ -53,6 +54,19 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
     fun toggleStep(id: String, step: String) = run(null) { it.toggleStep(id, step) }
     fun addStep(id: String, text: String) = run(null) { it.addStep(id, text) }
     fun undo() = run(Notice(R.string.notice_undone)) { it.undo() }
+
+    /** Capture a new entry; the notice says where it went and offers undo. */
+    fun capture(text: String, target: CaptureTarget) = run(
+        Notice(
+            when (target) {
+                CaptureTarget.NOW -> R.string.notice_started
+                CaptureTarget.FOCUS -> R.string.notice_to_focus
+                CaptureTarget.INTERMEZZO -> R.string.notice_captured_between
+                CaptureTarget.IDEA -> R.string.notice_captured_idea
+            },
+            undo = true,
+        ),
+    ) { it.capture(text, target).overview }
 
     // Typing: saved, but no step of its own for undo.
     fun rename(id: String, title: String) = run(null) { it.rename(id, title) }

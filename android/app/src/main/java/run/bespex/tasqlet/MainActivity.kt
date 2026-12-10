@@ -26,6 +26,15 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -43,6 +52,9 @@ import kotlin.math.roundToInt
 
 /** Height of the detail view's bottom bar, which a notice must not cover. */
 private val DETAIL_BAR = 84.dp
+
+/** Room for the "+" below a notice in the task view. */
+private val PLUS_ROOM = 84.dp
 
 class MainActivity : ComponentActivity() {
     private val model: TasksModel by viewModels()
@@ -71,6 +83,7 @@ fun App(model: TasksModel) {
     }
     val cannotOpen = { model.say(R.string.notice_desktop_only) }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
+    var capturing by rememberSaveable { mutableStateOf(false) }
     val actions = remember(model) {
         TaskActions(model::start, model::finish, model::toggleStep, model::addStep, cannotOpen) { open = it }
     }
@@ -79,7 +92,7 @@ fun App(model: TasksModel) {
         containerColor = tq.page,
         snackbarHost = {
             // In the detail view the notice sits above the bar with "Jetzt" and "Erledigt".
-            val lift by animateDpAsState(if (open != null) DETAIL_BAR else 0.dp, label = "lift")
+            val lift by animateDpAsState(if (open != null) DETAIL_BAR else PLUS_ROOM, label = "lift")
             SnackbarHost(snackbar, Modifier.padding(bottom = lift)) { data ->
                 // Swiped aside, the notice goes away at once.
                 var dx by remember(data) { mutableFloatStateOf(0f) }
@@ -104,6 +117,14 @@ fun App(model: TasksModel) {
             error != null -> Text(stringResource(R.string.load_failed, error), modifier = Modifier.padding(padding).padding(24.dp))
             overview != null -> {
                 TasksScreen(overview, actions, padding)
+                // The list fades out below the "+", as in the click dummy.
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    Box(
+                        Modifier.fillMaxWidth().height(padding.calculateBottomPadding() + 96.dp)
+                            .background(Brush.verticalGradient(0f to tq.page.copy(alpha = 0f), 0.45f to tq.page)),
+                    )
+                    PlusButton(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) { capturing = true }
+                }
                 val entry = open?.let { id -> overview.entries.find { it.id == id } }
                 AnimatedVisibility(
                     visible = entry != null,
@@ -114,6 +135,13 @@ fun App(model: TasksModel) {
                     var shown by remember { mutableStateOf(entry) }
                     if (entry != null) shown = entry
                     shown?.let { DetailScreen(it, model, padding, cannotOpen) { open = null } }
+                }
+                AnimatedVisibility(
+                    visible = capturing,
+                    enter = slideInVertically { it / 10 } + fadeIn(),
+                    exit = slideOutVertically { it / 10 } + fadeOut(),
+                ) {
+                    CaptureScreen(padding, model::capture) { capturing = false }
                 }
             }
         }

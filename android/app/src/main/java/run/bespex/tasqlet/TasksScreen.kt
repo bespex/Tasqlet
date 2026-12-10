@@ -452,7 +452,8 @@ private fun BetweenRow(e: Entry, actions: TaskActions) {
 
 /** Open a web or mail link in its app; anything else (a file on the desktop) cannot be opened here. */
 internal fun openLink(context: android.content.Context, target: String, cannotOpen: () -> Unit) {
-    val uri = Uri.parse(target)
+    // Keyboards capitalise the start of a line ("Https://…"); schemes are case-insensitive.
+    val uri = Uri.parse(target).normalizeScheme()
     try {
         if (uri.scheme in setOf("http", "https", "mailto")) context.startActivity(Intent(Intent.ACTION_VIEW, uri)) else cannotOpen()
     } catch (_: ActivityNotFoundException) {

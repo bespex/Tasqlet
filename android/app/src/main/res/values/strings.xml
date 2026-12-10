@@ -10,7 +10,7 @@
         <item quantity="other">%d in between</item>
     </plurals>
     <string name="sub_free">Nothing pressing today.</string>
-    <string name="empty_focus">Nothing in focus.</string>
+    <string name="empty_focus">Nothing in focus.\nTap + to get going.</string>
     <string name="in_focus">In focus</string>
     <string name="ready">Ready</string>
     <string name="steps_done">%1$d of %2$d done</string>
@@ -53,4 +53,14 @@
     <string name="notice_deleted">Deleted</string>
     <string name="q_now">What is on now?</string>
     <string name="q_ready">Ready for the next one</string>
+    <string name="close">Close</string>
+    <string name="new_entry">New</string>
+    <string name="capture_hint">First line is the title. Lines starting with “- ” become steps, links become links. Dictate with the keyboard\'s microphone key.</string>
+    <string name="target_now">take it on right away</string>
+    <string name="target_focus_title">Focus</string>
+    <string name="target_focus">to the end of the list</string>
+    <string name="target_between">a small thing</string>
+    <string name="target_idea">no hurry</string>
+    <string name="notice_captured_between">Saved for in between</string>
+    <string name="notice_captured_idea">Saved as an idea</string>
 </resources>

@@ -8,13 +8,27 @@ uniffi::setup_scaffolding!();
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use chrono::Utc;
+use chrono::{Local, Utc};
+use tasqlet_core::quick;
 use tasqlet_core::storage::Storage;
-use tasqlet_core::{Action, Error as CoreError, Id, Item, List, Session, State, title_icon};
+use tasqlet_core::{
+    Action, Error as CoreError, Id, Item, List, Session, State, Target, title_icon,
+};
 
 /// The lists the phone shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum ListKind {
+    Focus,
+    Intermezzo,
+    Idea,
+}
+
+/// Where a new entry goes (the four targets of "Neu", A9).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum CaptureTarget {
+    /// The task now: active on #1.
+    Now,
+    /// End of the focus list.
     Focus,
     Intermezzo,
     Idea,
@@ -62,6 +76,13 @@ pub struct Overview {
     pub entries: Vec<Entry>,
     pub on_break: bool,
     pub can_undo: bool,
+}
+
+/// A captured entry: its id and the lists with it.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct Captured {
+    pub id: String,
+    pub overview: Overview,
 }
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]
@@ -144,6 +165,29 @@ impl Tasks {
             id: id(&id_)?,
             text: text.to_owned(),
         })
+    }
+
+    /// Capture a new entry from the text of "Neu", read by the desktop's quick-entry parser:
+    /// the first line is the title, lines with `- ` become steps (bullets of the note for an
+    /// idea), links become links, `!morgen` notes a date. `@Name` stays in the title, since the
+    /// phone does not delegate (A12). Returns the new entry's id with the lists.
+    pub fn capture(&self, text: String, target: CaptureTarget) -> Result<Captured, FfiError> {
+        let entry = quick::parse_undelegated(&text, Local::now().date_naive());
+        if entry.is_empty() {
+            return Err(FfiError::Refused {
+                detail: "nothing to capture".into(),
+            });
+        }
+        let target = match target {
+            CaptureTarget::Now => Target::Now,
+            CaptureTarget::Focus => Target::Focus,
+            CaptureTarget::Intermezzo => Target::Intermezzo,
+            CaptureTarget::Idea => Target::Idea,
+        };
+        let item = entry.into_new_item(&target);
+        let id = item.id.to_string();
+        let overview = self.act(Action::Add { item, target })?;
+        Ok(Captured { id, overview })
     }
 
     /// Change the title while typing; not a step of its own for undo. A blank title (refused
@@ -548,6 +592,47 @@ mod tests {
         assert!(reread(&dir).entries.iter().all(|e| e.id != call));
         let o = tasks.undo().unwrap();
         assert_eq!(by_title(&o, "Call Anna").list, ListKind::Idea);
+    }
+
+    #[test]
+    fn a_capture_is_parsed_like_on_the_desktop_and_lands_in_its_list() {
+        let (dir, tasks) = folder();
+        let c = tasks
+            .capture(
+                "Angebot @Ben prüfen https://example.org/offer\n- Preise\n- Rabatt\nbis Freitag"
+                    .into(),
+                CaptureTarget::Now,
+            )
+            .unwrap();
+        let e = &c.overview.entries[0];
+        assert_eq!(e.id, c.id);
+        assert_eq!((e.title.as_str(), e.active), ("Angebot @Ben prüfen", true));
+        let steps: Vec<_> = e.steps.iter().map(|s| s.text.as_str()).collect();
+        assert_eq!(steps, ["Preise", "Rabatt"]);
+        assert_eq!(e.note, "bis Freitag");
+        assert_eq!(e.links[0].target, "https://example.org/offer");
+
+        let idea = tasks
+            .capture("Gartenhaus\n- Paletten".into(), CaptureTarget::Idea)
+            .unwrap();
+        let e = by_title(&idea.overview, "Gartenhaus");
+        assert_eq!((e.list, e.note.as_str()), (ListKind::Idea, "- Paletten"));
+        let o = tasks
+            .capture("Fahrrad".into(), CaptureTarget::Intermezzo)
+            .unwrap()
+            .overview;
+        assert_eq!(by_title(&o, "Fahrrad").list, ListKind::Intermezzo);
+        assert_eq!(
+            by_title(&reread(&dir), "Angebot @Ben prüfen").list,
+            ListKind::Focus
+        );
+
+        assert!(matches!(
+            tasks.capture("  \n ".into(), CaptureTarget::Focus),
+            Err(FfiError::Refused { .. })
+        ));
+        let o = tasks.undo().unwrap();
+        assert!(o.entries.iter().all(|e| e.title != "Fahrrad"));
     }
 
     #[test]

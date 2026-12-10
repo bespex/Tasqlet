@@ -9,7 +9,7 @@
         <item quantity="other">%d zwischendurch</item>
     </plurals>
     <string name="sub_free">Heute ist Luft.</string>
-    <string name="empty_focus">Nichts im Fokus.</string>
+    <string name="empty_focus">Nichts im Fokus.\nTippe auf + und lege los.</string>
     <string name="in_focus">Im Fokus</string>
     <string name="ready">Bereit</string>
     <string name="steps_done">%1$d von %2$d erledigt</string>
@@ -52,4 +52,14 @@
     <string name="notice_deleted">Gelöscht</string>
     <string name="q_now">Was ist dran?</string>
     <string name="q_ready">Bereit für das Nächste</string>
+    <string name="close">Schließen</string>
+    <string name="new_entry">Neu</string>
+    <string name="capture_hint">Erste Zeile = Titel. Zeilen mit „- “ werden Schritte, Links werden Arbeitsmittel. Diktieren geht mit der Mikrofontaste der Tastatur.</string>
+    <string name="target_now">sofort übernehmen</string>
+    <string name="target_focus_title">Fokus</string>
+    <string name="target_focus">ans Ende der Liste</string>
+    <string name="target_between">kleine Sache</string>
+    <string name="target_idea">ohne Eile</string>
+    <string name="notice_captured_between">Für zwischendurch gespeichert</string>
+    <string name="notice_captured_idea">Als Idee gespeichert</string>
 </resources>

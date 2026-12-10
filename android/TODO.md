@@ -9,8 +9,6 @@
   - Zu klären: Play Store, F-Droid oder eigene Downloads; Release-Schlüssel und wo er liegt (nie im Repository).
 
 ## Aufgaben
-- [ ] T25 Eingabe „Neu“ als Vollbild mit vier Zielen
-  - Fertig, wenn: erste Zeile ist Titel, `- ` wird Schritt, Links werden Arbeitsmittel, Diktieren über die Tastatur funktioniert.
 - [ ] T26 Ansichten „Ideen“ und „Suche“ (nur offene Einträge, A12)
   - Fertig, wenn: Erledigtes und Delegiertes erscheinen nirgends; delegierte Einträge bleiben beim Abgleich unverändert.
 - [ ] T27 Einrichtung und Kopplung in der App, Schlüssel im Android-Keystore
