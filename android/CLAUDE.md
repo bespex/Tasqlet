@@ -6,8 +6,8 @@ Handy. Kotlin mit Jetpack Compose, gemeinsame Logik in Rust (`tasqlet-core`, `ta
 
 Stand (2026-12-10): E1 bis E5 erledigt: Der Desktop richtet den Abgleich ein, gleicht ab, zeigt den Stand und
 koppelt per QR-Code (A27 bis A29). E6, die Android-App, läuft: T33 bestätigt die Grundlage auf einem Pixel 6 (A30), das Projekt steht (T22, A31), die Ansicht
-„Aufgaben“, Bearbeiten und „Neu“ laufen (T23 bis T25, A32 bis A35); als Nächstes T26. Abgleich, Verbindungstest und Anbieterliste liegen in `../Tasqlet`
-(`crates/tasqlet-sync`, `crates/tasqlet-core/src/sync.rs`), Entscheidungen A18 bis A35. Zugangsdaten für Tests mit Backblaze B2 liegen lokal in
+„Aufgaben“, Bearbeiten, „Neu“, „Ideen“ und „Suche“ laufen (T23 bis T26, A32 bis A38); als Nächstes T27. Abgleich, Verbindungstest und Anbieterliste liegen in `../Tasqlet`
+(`crates/tasqlet-sync`, `crates/tasqlet-core/src/sync.rs`), Entscheidungen A18 bis A38. Zugangsdaten für Tests mit Backblaze B2 liegen lokal in
 `~/.config/tasqlet-dev/b2.env` (nie ins Repository, nie ausgeben).
 
 ## Lesen, bevor gearbeitet wird

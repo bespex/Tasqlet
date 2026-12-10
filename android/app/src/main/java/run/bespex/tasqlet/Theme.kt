@@ -1,5 +1,14 @@
 package run.bespex.tasqlet
 
+import android.view.HapticFeedbackConstants
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -16,6 +25,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
@@ -110,4 +120,42 @@ fun Modifier.card(
         .clip(shape)
         .background(color)
         .border(1.dp, Brush.verticalGradient(listOf(rimTop ?: p.edgeTop, p.edgeBottom)), shape)
+}
+
+/**
+ * A raised drop of [color], lit from above, with a fine light rim and a soft [glow] below: the
+ * look of the "+" and of the targets of "Neu" (A35).
+ */
+@Composable
+fun Modifier.drop(shape: Shape, color: Color, glow: Color, shade: Float = 0.18f): Modifier {
+    val rim = if (tq.dark) 0.28f else 0.6f
+    return this
+        .dropShadow(shape, Shadow(radius = 18.dp, color = glow, offset = DpOffset(0.dp, 6.dp)))
+        .clip(shape)
+        .background(Brush.verticalGradient(listOf(lerp(color, Color.White, if (tq.dark) 0.12f else 0.22f), lerp(color, Color.Black, shade))))
+        .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = rim), Color.Transparent)), shape)
+}
+
+/** The short impulse of an action that settles something: done, now, saved (A37). */
+@Composable
+fun rememberImpulse(): () -> Unit {
+    val view = LocalView.current
+    return remember(view) { { view.performHapticFeedback(HapticFeedbackConstants.CONFIRM) } }
+}
+
+/** A lighter tick for choosing: a tab, a step. */
+@Composable
+fun rememberTick(): () -> Unit {
+    val view = LocalView.current
+    return remember(view) { { view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) } }
+}
+
+/** Gives a little under the finger and springs back when let go (A37). */
+@Composable
+fun Modifier.springy(source: InteractionSource): Modifier {
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        if (pressed) 0.93f else 1f, spring(dampingRatio = 0.38f, stiffness = 520f), label = "press",
+    )
+    return graphicsLayer { scaleX = scale; scaleY = scale }
 }

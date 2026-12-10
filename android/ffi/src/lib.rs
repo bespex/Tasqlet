@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use chrono::{Local, Utc};
 use tasqlet_core::quick;
+use tasqlet_core::search::{self, Scope};
 use tasqlet_core::storage::Storage;
 use tasqlet_core::{
     Action, Error as CoreError, Id, Item, List, Session, State, Target, title_icon,
@@ -68,6 +69,8 @@ pub struct Entry {
     pub note: String,
     pub steps: Vec<Step>,
     pub links: Vec<Link>,
+    /// When the entry was captured (milliseconds since 1970), shown on ideas.
+    pub created_ms: i64,
 }
 
 /// What the lists show: focus in its order, intermezzo in its order, ideas newest first.
@@ -135,6 +138,17 @@ impl Tasks {
     /// What the lists show now.
     pub fn overview(&self) -> Overview {
         overview(&self.lock())
+    }
+
+    /// The ids of the entries that match `query`, best first, found by the desktop's search
+    /// (every word has to occur). Only open entries, never delegated ones (A12); a blank query
+    /// matches nothing.
+    pub fn search(&self, query: String) -> Vec<String> {
+        search::search(self.lock().store(), &query, Scope::Open, usize::MAX)
+            .into_iter()
+            .filter(|it| it.state != State::Delegated)
+            .map(|it| it.id.to_string())
+            .collect()
     }
 
     /// "Übernehmen": make the entry the active task on #1.
@@ -337,6 +351,7 @@ fn entry(it: &Item, list: ListKind) -> Entry {
         active: it.active,
         last_active: it.last_active,
         note: it.note.clone(),
+        created_ms: it.created_at.timestamp_millis(),
         steps: it
             .checklist
             .iter()
@@ -437,6 +452,20 @@ mod tests {
         assert!(report.active);
         assert_eq!(report.steps.len(), 2);
         assert!(!o.can_undo);
+    }
+
+    #[test]
+    fn the_search_finds_open_entries_only() {
+        let (_dir, tasks) = folder();
+        let o = tasks.overview();
+        let report = by_title(&o, "Write report").id.clone();
+        let garden = by_title(&o, "Garden idea").id.clone();
+        assert_eq!(tasks.search("DRAFT".into()), [report]);
+        assert_eq!(tasks.search("garden".into()), [garden]);
+        // Delegated ("Ask Ben") and done ("Book train") stay out of sight, but in the data.
+        assert!(tasks.search("ben".into()).is_empty());
+        assert!(tasks.search("train".into()).is_empty());
+        assert!(tasks.search("  ".into()).is_empty());
     }
 
     #[test]

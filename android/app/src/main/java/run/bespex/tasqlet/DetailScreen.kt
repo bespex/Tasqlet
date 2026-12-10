@@ -132,7 +132,7 @@ fun DetailScreen(e: Entry, model: TasksModel, padding: PaddingValues, cannotOpen
             val (note, setNote) = rememberTyped("note:" + e.id, e.note) { model.setNote(e.id, it) }
             BasicTextField(
                 value = note, onValueChange = setNote,
-                textStyle = TextStyle(fontSize = 17.sp, lineHeight = 25.sp, color = tq.ink),
+                textStyle = TextStyle(fontSize = 17.sp, lineHeight = 25.sp, color = tq.ink, fontFamily = TitleFont),
                 cursorBrush = SolidColor(tq.accent),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth().card(RoundedCornerShape(22.dp), lift = 4.dp).heightIn(min = 170.dp).padding(horizontal = 18.dp, vertical = 16.dp),
@@ -207,17 +207,18 @@ private fun SheetAction(icon: String, text: String, first: Boolean, color: Color
 @Composable
 private fun EditStep(id: String, s: Step, first: Boolean, model: TasksModel) {
     val (text, setText) = rememberTyped("step:" + s.id, s.text) { model.renameStep(id, s.id, it) }
+    val tick = rememberTick()
     Column {
         if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(tq.line))
         Row(
             Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 4.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Tick(s.done, Modifier.clickable { model.toggleStep(id, s.id) })
+            Tick(s.done, Modifier.clickable { tick(); model.toggleStep(id, s.id) })
             BasicTextField(
                 value = text, onValueChange = { setText(it.replace("\n", "")) },
                 textStyle = TextStyle(
-                    fontSize = 17.sp, lineHeight = 22.sp, color = if (s.done) tq.muted else tq.ink,
+                    fontSize = 17.sp, lineHeight = 22.sp, fontFamily = TitleFont, color = if (s.done) tq.muted else tq.ink,
                     textDecoration = if (s.done) TextDecoration.LineThrough else null,
                 ),
                 cursorBrush = SolidColor(tq.accent),

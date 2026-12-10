@@ -1,5 +1,6 @@
 package run.bespex.tasqlet
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -118,11 +119,11 @@ fun TasksScreen(overview: Overview, actions: TaskActions, padding: PaddingValues
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = 16.dp, end = 16.dp,
-            top = padding.calculateTopPadding() + 24.dp,
+            top = padding.calculateTopPadding() + 16.dp,
             bottom = padding.calculateBottomPadding() + 120.dp,
         ),
     ) {
-        item(key = "title") { Header(focus.size, between.size, ready = focus.firstOrNull()?.active == false) }
+        item(key = "title") { TasksHeader(focus.size, between.size, ready = focus.firstOrNull()?.active == false) }
         if (focus.isEmpty()) {
             item(key = "empty") { Empty() }
         } else {
@@ -199,7 +200,7 @@ private fun Hero(e: Entry, actions: TaskActions) {
             e.steps.forEachIndexed { i, s -> StepRow(s, first = i == 0) { actions.toggleStep(e.id, s.id) } }
             AddStep(first = total == 0) { actions.addStep(e.id, it) }
             if (e.note.isNotBlank()) {
-                Text(e.note, color = tq.muted, fontSize = 16.sp, lineHeight = 24.sp, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 12.dp, bottom = 4.dp))
+                Text(e.note, color = tq.muted, fontSize = 16.sp, lineHeight = 24.sp, fontFamily = TitleFont, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 12.dp, bottom = 4.dp))
             }
             if (e.links.isNotEmpty()) Links(e.links, actions.cannotOpen)
             Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -232,15 +233,16 @@ internal fun Tick(done: Boolean, modifier: Modifier = Modifier) {
 
 @Composable
 private fun StepRow(s: Step, first: Boolean, onToggle: () -> Unit) {
+    val tick = rememberTick()
     Column {
         if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(tq.line))
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(onClick = onToggle).padding(horizontal = 4.dp, vertical = 6.dp),
+            Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable { tick(); onToggle() }.padding(horizontal = 4.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Tick(s.done)
             Text(
-                s.text, fontSize = 17.sp, lineHeight = 22.sp, modifier = Modifier.weight(1f),
+                s.text, fontSize = 17.sp, lineHeight = 22.sp, fontFamily = TitleFont, modifier = Modifier.weight(1f),
                 color = if (s.done) tq.muted else tq.ink,
                 textDecoration = if (s.done) TextDecoration.LineThrough else null,
             )
@@ -260,7 +262,7 @@ internal fun AddStep(first: Boolean, onAdd: (String) -> Unit) {
             }
             BasicTextField(
                 value = text, onValueChange = { text = it.replace("\n", "") }, singleLine = true,
-                textStyle = TextStyle(fontSize = 17.sp, color = tq.ink), cursorBrush = SolidColor(tq.accent),
+                textStyle = TextStyle(fontSize = 17.sp, color = tq.ink, fontFamily = TitleFont), cursorBrush = SolidColor(tq.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
                 modifier = Modifier.weight(1f).heightIn(min = 56.dp),
@@ -292,9 +294,11 @@ internal fun Links(links: List<Link>, cannotOpen: () -> Unit) {
 
 @Composable
 internal fun BigButton(text: String, bg: Color, fg: Color, modifier: Modifier, description: String? = null, onClick: () -> Unit) {
+    val impulse = rememberImpulse()
+    val press = remember { MutableInteractionSource() }
     Button(
-        onClick = onClick, shape = RoundedCornerShape(18.dp),
-        modifier = modifier.heightIn(min = 56.dp).semantics { if (description != null) contentDescription = description },
+        onClick = { impulse(); onClick() }, shape = RoundedCornerShape(18.dp), interactionSource = press,
+        modifier = modifier.springy(press).heightIn(min = 56.dp).semantics { if (description != null) contentDescription = description },
         colors = ButtonDefaults.buttonColors(containerColor = bg, contentColor = fg),
     ) { Text(text, fontWeight = FontWeight.Bold, fontSize = if (text.length <= 2) 22.sp else 16.sp) }
 }
@@ -310,9 +314,11 @@ internal fun FinishButton(pulse: Boolean, modifier: Modifier, iconOnly: Boolean 
     } else 0f
     val ring = tq.ok
     val spread = with(LocalDensity.current) { 8.dp.toPx() }
+    val impulse = rememberImpulse()
+    val press = remember { MutableInteractionSource() }
     Button(
-        onClick = onClick, shape = RoundedCornerShape(18.dp),
-        modifier = modifier.heightIn(min = 56.dp).drawBehind {
+        onClick = { impulse(); onClick() }, shape = RoundedCornerShape(18.dp), interactionSource = press,
+        modifier = modifier.springy(press).heightIn(min = 56.dp).drawBehind {
             if (glow > 0f) {
                 val s = spread * glow
                 drawRoundRect(
@@ -353,7 +359,7 @@ private fun QueueRow(e: Entry, number: Int, actions: TaskActions) {
  * number, or ⚡ for intermezzo). A ring around it fills with the ticked steps.
  */
 @Composable
-private fun Badge(e: Entry, mark: String, fill: Color, ink: Color) {
+internal fun Badge(e: Entry, mark: String, fill: Color, ink: Color) {
     val total = e.steps.size
     val share by animateFloatAsState(
         if (total == 0) 0f else e.steps.count { it.done }.toFloat() / total, tween(300), label = "ring",
@@ -399,6 +405,7 @@ private fun SwipeRow(onRight: () -> Unit, onLeft: () -> Unit, content: @Composab
     var width by remember { mutableStateOf(0) }
     val right by rememberUpdatedState(onRight)
     val left by rememberUpdatedState(onLeft)
+    val impulse = rememberImpulse()
     val shape = RoundedCornerShape(22.dp)
     Box(Modifier.padding(bottom = 10.dp).fillMaxWidth().onSizeChanged { width = it.width }) {
         if (x != 0f) {
@@ -424,6 +431,7 @@ private fun SwipeRow(onRight: () -> Unit, onLeft: () -> Unit, content: @Composab
                         else -> null
                     }
                     if (action != null) {
+                        impulse()
                         animate(v, if (v > 0) width.toFloat() else -width.toFloat(), animationSpec = tween(160)) { now, _ -> x = now }
                         action()
                         x = 0f

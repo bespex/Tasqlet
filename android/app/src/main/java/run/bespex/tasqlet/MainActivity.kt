@@ -1,6 +1,8 @@
 package run.bespex.tasqlet
 
 import android.os.Bundle
+import androidx.activity.compose.BackHandler
+import run.bespex.tasqlet.core.CaptureTarget
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -33,7 +35,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -83,6 +84,7 @@ fun App(model: TasksModel) {
     }
     val cannotOpen = { model.say(R.string.notice_desktop_only) }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
+    var tab by rememberSaveable { mutableStateOf(Tab.TASKS) }
     var capturing by rememberSaveable { mutableStateOf(false) }
     val actions = remember(model) {
         TaskActions(model::start, model::finish, model::toggleStep, model::addStep, cannotOpen) { open = it }
@@ -116,14 +118,15 @@ fun App(model: TasksModel) {
         when {
             error != null -> Text(stringResource(R.string.load_failed, error), modifier = Modifier.padding(padding).padding(24.dp))
             overview != null -> {
-                TasksScreen(overview, actions, padding)
-                // The list fades out below the "+", as in the click dummy.
+                when (tab) {
+                    Tab.TASKS -> TasksScreen(overview, actions, padding)
+                    Tab.IDEAS -> IdeasScreen(overview, padding) { open = it }
+                    Tab.SEARCH -> SearchScreen(overview, model::search, padding) { open = it }
+                    Tab.SETTINGS -> SettingsScreen(padding)
+                }
+                BackHandler(enabled = tab != Tab.TASKS) { tab = Tab.TASKS }
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                    Box(
-                        Modifier.fillMaxWidth().height(padding.calculateBottomPadding() + 96.dp)
-                            .background(Brush.verticalGradient(0f to tq.page.copy(alpha = 0f), 0.45f to tq.page)),
-                    )
-                    PlusButton(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) { capturing = true }
+                    BottomBar(tab, { tab = it }) { capturing = true }
                 }
                 val entry = open?.let { id -> overview.entries.find { it.id == id } }
                 AnimatedVisibility(
@@ -141,7 +144,12 @@ fun App(model: TasksModel) {
                     enter = slideInVertically { it / 10 } + fadeIn(),
                     exit = slideOutVertically { it / 10 } + fadeOut(),
                 ) {
-                    CaptureScreen(padding, model::capture) { capturing = false }
+                    // Show where the new entry went.
+                    val capture = { text: String, target: CaptureTarget ->
+                        model.capture(text, target)
+                        tab = if (target == CaptureTarget.IDEA) Tab.IDEAS else Tab.TASKS
+                    }
+                    CaptureScreen(padding, capture) { capturing = false }
                 }
             }
         }

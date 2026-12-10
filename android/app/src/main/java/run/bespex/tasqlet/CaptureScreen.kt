@@ -1,5 +1,6 @@
 package run.bespex.tasqlet
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,22 +33,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.shadow.Shadow
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -68,6 +64,7 @@ fun CaptureScreen(padding: PaddingValues, capture: (String, CaptureTarget) -> Un
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     val empty = text.isBlank()
+    val impulse = rememberImpulse()
     Column(Modifier.fillMaxSize().background(tq.page).padding(top = padding.calculateTopPadding()).imePadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -108,12 +105,27 @@ fun CaptureScreen(padding: PaddingValues, capture: (String, CaptureTarget) -> Un
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { (target, title, sub) ->
                         val main = target == CaptureTarget.NOW
-                        val shape = RoundedCornerShape(20.dp)
+                        val press = remember { MutableInteractionSource() }
+                        val hue = when (target) {
+                            CaptureTarget.NOW -> tq.accent
+                            CaptureTarget.FOCUS -> tq.accentSoft
+                            CaptureTarget.INTERMEZZO -> tq.amberSoft
+                            CaptureTarget.IDEA -> tq.okSoft
+                        }
+                        val glow = when (target) {
+                            CaptureTarget.NOW, CaptureTarget.FOCUS -> tq.accent
+                            CaptureTarget.INTERMEZZO -> tq.amber
+                            CaptureTarget.IDEA -> tq.ok
+                        }.copy(alpha = if (main) 0.45f else 0.22f)
                         Column(
-                            Modifier.weight(1f).heightIn(min = 72.dp)
-                                .alpha(if (empty) 0.4f else 1f)
-                                .then(if (main) Modifier.clip(shape).background(tq.accent) else Modifier.card(shape, lift = 3.dp))
-                                .clickable(enabled = !empty) { capture(text, target); close() }
+                            Modifier.weight(1f).springy(press).heightIn(min = 72.dp)
+                                // Faded without a layer of its own, which would cut off the glow.
+                                .graphicsLayer {
+                                    alpha = if (empty) 0.4f else 1f
+                                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                                }
+                                .drop(RoundedCornerShape(22.dp), hue, glow, shade = if (main) 0.18f else 0.04f)
+                                .clickable(interactionSource = press, indication = null, enabled = !empty) { impulse(); capture(text, target); close() }
                                 .padding(horizontal = 12.dp, vertical = 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                         ) {
@@ -140,15 +152,14 @@ fun CaptureScreen(padding: PaddingValues, capture: (String, CaptureTarget) -> Un
 @Composable
 fun PlusButton(modifier: Modifier, onClick: () -> Unit) {
     val accent = tq.accent
-    val gradient = Brush.verticalGradient(listOf(lerp(accent, Color.White, 0.22f), lerp(accent, Color.Black, 0.18f)))
-    val rim = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.5f), Color.Transparent))
+    val press = remember { MutableInteractionSource() }
+    val tick = rememberTick()
     Box(
-        modifier.size(66.dp)
-            .dropShadow(CircleShape, Shadow(radius = 22.dp, color = accent.copy(alpha = 0.45f), offset = DpOffset(0.dp, 8.dp)))
-            .clip(CircleShape).background(gradient).border(1.dp, rim, CircleShape)
-            .clickable(onClickLabel = stringResource(R.string.new_entry), onClick = onClick),
+        modifier.springy(press).size(60.dp)
+            .drop(CircleShape, accent, accent.copy(alpha = 0.45f))
+            .clickable(interactionSource = press, indication = null, onClickLabel = stringResource(R.string.new_entry)) { tick(); onClick() },
         contentAlignment = Alignment.Center,
-    ) { DrawnPlus(tq.onAccent, 26.dp, 3.dp) }
+    ) { DrawnPlus(tq.onAccent, 24.dp, 3.dp) }
 }
 
 /** A plus of two strokes with round ends: softer than the "+" of a font. */

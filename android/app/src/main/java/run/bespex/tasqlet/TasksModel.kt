@@ -88,6 +88,9 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
     ) { it.sendTo(id, list) }
     fun delete(id: String) = run(Notice(R.string.notice_deleted, undo = true)) { it.delete(id) }
 
+    /** Ids of the open entries that match [query], best first. */
+    fun search(query: String): List<String> = tasks?.search(query).orEmpty()
+
     /** A plain notice without a change. */
     fun say(text: Int) {
         notices.trySend(Notice(text))

@@ -56,10 +56,35 @@
     <string name="new_entry">Neu</string>
     <string name="capture_hint">Erste Zeile = Titel. Zeilen mit „- “ werden Schritte, Links werden Arbeitsmittel. Diktieren geht mit der Mikrofontaste der Tastatur.</string>
     <string name="target_now">sofort übernehmen</string>
-    <string name="target_focus_title">Fokus</string>
+    <string name="target_focus_title">Aufgabe</string>
     <string name="target_focus">ans Ende der Liste</string>
     <string name="target_between">kleine Sache</string>
     <string name="target_idea">ohne Eile</string>
     <string name="notice_captured_between">Für zwischendurch gespeichert</string>
     <string name="notice_captured_idea">Als Idee gespeichert</string>
+    <string name="just_now">Gerade eben</string>
+    <string name="tab_tasks">Aufgaben</string>
+    <string name="tab_ideas">Ideen</string>
+    <string name="search">Suche</string>
+    <string name="search_sub">Alles Offene</string>
+    <string name="search_hint">Suchen …</string>
+    <string name="search_start">Tippe, um in Aufgaben und Ideen zu suchen.</string>
+    <string name="search_none">Nichts gefunden.</string>
+    <string name="empty_ideas">Noch keine Ideen.</string>
+    <plurals name="ideas_count">
+        <item quantity="one">%d gesammelt</item>
+        <item quantity="other">%d gesammelt</item>
+    </plurals>
+    <plurals name="hits">
+        <item quantity="one">%d Treffer</item>
+        <item quantity="other">%d Treffer</item>
+    </plurals>
+    <plurals name="steps">
+        <item quantity="one">%d Schritt</item>
+        <item quantity="other">%d Schritte</item>
+    </plurals>
+    <string name="tab_settings">Einstellungen</string>
+    <string name="settings_sync">Synchronisieren</string>
+    <string name="sync_none">Mit anderen Geräten synchronisieren: noch nicht eingerichtet.</string>
+    <string name="search_clear">Suche leeren</string>
 </resources>

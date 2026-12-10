@@ -57,10 +57,35 @@
     <string name="new_entry">New</string>
     <string name="capture_hint">First line is the title. Lines starting with “- ” become steps, links become links. Dictate with the keyboard\'s microphone key.</string>
     <string name="target_now">take it on right away</string>
-    <string name="target_focus_title">Focus</string>
+    <string name="target_focus_title">Task</string>
     <string name="target_focus">to the end of the list</string>
     <string name="target_between">a small thing</string>
     <string name="target_idea">no hurry</string>
     <string name="notice_captured_between">Saved for in between</string>
     <string name="notice_captured_idea">Saved as an idea</string>
+    <string name="just_now">Just now</string>
+    <string name="tab_tasks">Tasks</string>
+    <string name="tab_ideas">Ideas</string>
+    <string name="search">Search</string>
+    <string name="search_sub">Everything open</string>
+    <string name="search_hint">Search …</string>
+    <string name="search_start">Type to search tasks and ideas.</string>
+    <string name="search_none">Nothing found.</string>
+    <string name="empty_ideas">No ideas yet.</string>
+    <plurals name="ideas_count">
+        <item quantity="one">%d collected</item>
+        <item quantity="other">%d collected</item>
+    </plurals>
+    <plurals name="hits">
+        <item quantity="one">%d hit</item>
+        <item quantity="other">%d hits</item>
+    </plurals>
+    <plurals name="steps">
+        <item quantity="one">%d step</item>
+        <item quantity="other">%d steps</item>
+    </plurals>
+    <string name="tab_settings">Settings</string>
+    <string name="settings_sync">Sync</string>
+    <string name="sync_none">Syncing with other devices: not set up yet.</string>
+    <string name="search_clear">Clear search</string>
 </resources>

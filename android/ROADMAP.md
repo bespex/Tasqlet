@@ -49,7 +49,7 @@ Voraussetzung: E5
 - [x] T23 Ansicht „Aufgaben“ (Fokus-Karte, Danach mit Wischen, Zwischendurch)
 - [x] T24 Bearbeiten einer Aufgabe (Titel, Checkliste, Notiz, Arbeitsmittel, Verschieben, Löschen)
 - [x] T25 Eingabe „Neu“ als Vollbild mit vier Zielen
-- [ ] T26 Ansichten „Ideen“ und „Suche“ (nur offene Einträge, A12)
+- [x] T26 Ansichten „Ideen“ und „Suche“ (nur offene Einträge, A12)
 - [ ] T27 Einrichtung und Kopplung in der App, Schlüssel im Android-Keystore
 - [ ] T28 Auslöser des Abgleichs auf dem Handy (beim Öffnen, nach Änderung, Wischen zum Aktualisieren)
 
