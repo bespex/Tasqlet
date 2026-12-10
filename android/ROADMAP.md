@@ -43,7 +43,8 @@ Voraussetzung: E4
 - [x] T35 Wartezeit, bis eine Änderung am anderen Desktop erscheint
 - [x] T36 „Eigener Ordner“ im Einrichtungsassistenten auffindbar machen
 - [ ] T20 Kopplung eines zweiten Geräts per QR-Code
-- [ ] T21 Statusanzeige des Abgleichs am Desktop
+- [x] T21 Statusanzeige des Abgleichs am Desktop
+- [ ] T37 Hinweis auf einen fehlgeschlagenen Abgleich im Tray und im Popover
 
 Prüfung: Zwei Desktop-Instanzen mit getrennten Datenordnern gleichen über den Speicher ab, ohne dass Aufgaben verloren gehen oder doppelt erscheinen.
 
