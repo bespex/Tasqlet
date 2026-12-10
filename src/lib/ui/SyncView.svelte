@@ -7,6 +7,7 @@
   import {
     syncActivity,
     syncNow,
+    syncPair,
     watchChanged,
     watchSyncActivity,
     syncOpenLink,
@@ -52,6 +53,41 @@
   let saving = $state(false);
   let removing = $state(false);
   let activity = $state<SyncActivity | null>(null);
+
+  // Pairing another device (T20, A29): a warning first, then the code for two minutes at most; it
+  // also goes when the window loses the focus or the section closes.
+  const PAIR_SECONDS = 120;
+  let pairing = $state<"warn" | "showing" | null>(null);
+  let pairSvg = $state("");
+  let pairLeft = $state(0);
+  let pairTimer: ReturnType<typeof setInterval> | undefined;
+
+  function endPairing() {
+    clearInterval(pairTimer);
+    pairTimer = undefined;
+    pairing = null;
+    pairSvg = "";
+  }
+
+  async function showPairing() {
+    problem = "";
+    try {
+      pairSvg = await syncPair();
+    } catch (e) {
+      problem = String(e);
+      endPairing();
+      return;
+    }
+    pairing = "showing";
+    pairLeft = PAIR_SECONDS;
+    clearInterval(pairTimer);
+    pairTimer = setInterval(() => {
+      pairLeft -= 1;
+      if (pairLeft <= 0) endPairing();
+    }, 1000);
+  }
+
+  const pairClock = $derived(`${Math.floor(pairLeft / 60)}:${String(pairLeft % 60).padStart(2, "0")}`);
   /** Advances every half minute, so "3 min ago" keeps up. */
   let clock = $state(Date.now());
   const stops: (() => void)[] = [];
@@ -77,11 +113,23 @@
   const lang = $derived(currentLang());
   const provider = $derived(choice && choice !== "folder" ? choice : null);
 
-  onDestroy(() => stops.forEach((stop) => stop()));
+  onDestroy(() => {
+    endPairing();
+    stops.forEach((stop) => stop());
+  });
 
   onMount(async () => {
     const timer = setInterval(() => (clock = Date.now()), 30_000);
     stops.push(() => clearInterval(timer));
+    const hide = () => {
+      if (pairing === "showing") endPairing();
+    };
+    window.addEventListener("blur", hide);
+    document.addEventListener("visibilitychange", hide);
+    stops.push(() => {
+      window.removeEventListener("blur", hide);
+      document.removeEventListener("visibilitychange", hide);
+    });
     stops.push(await watchSyncActivity(refreshActivity));
     stops.push(await watchChanged(refreshActivity));
     void refreshActivity();
@@ -255,6 +303,38 @@
       <ul class="conflicts">
         {#each activity.conflicts as c (c.id)}<li>{c.title}</li>{/each}
       </ul>
+    {/if}
+  </section>
+  <section class="card">
+    <div class="head">
+      <h3>{t("Add a device")}</h3>
+      {#if !pairing}
+        <button onclick={() => (pairing = "warn")}>{t("Show pairing code")}</button>
+      {/if}
+    </div>
+    {#if !pairing}
+      <p class="hint">{t("Your phone reads a code from this screen and is set up without typing.")}</p>
+    {:else if pairing === "warn"}
+      <p class="warn">
+        {t(
+          "The code holds the access to your storage and the key of your data: whoever photographs it can read everything. Show it only to your own device, where nobody watches.",
+        )}
+      </p>
+      <div class="actions">
+        <button onclick={endPairing}>{t("Cancel")}</button>
+        <button class="primary" onclick={showPairing}>{t("Show the code")}</button>
+      </div>
+    {:else}
+      <div class="qr">{@html pairSvg}</div>
+      <p class="hint">
+        {setup.storage.kind === "folder"
+          ? t("Scan it in Tasqlet on your phone, then pick the folder your sync program keeps there.")
+          : t("Scan it in Tasqlet on your phone.")}
+        {t("The code disappears in {time}.", { time: pairClock })}
+      </p>
+      <div class="actions">
+        <button class="primary" onclick={endPairing}>{t("Hide the code")}</button>
+      </div>
     {/if}
   </section>
   <section class="card">
@@ -520,6 +600,16 @@
   }
   .head h3 {
     margin: 0;
+  }
+  .qr {
+    display: flex;
+    justify-content: center;
+    margin-top: 6px;
+  }
+  .qr :global(svg) {
+    width: 240px;
+    height: 240px;
+    border-radius: var(--sx-radius-m);
   }
   .conflicts {
     margin: 6px 0 0;

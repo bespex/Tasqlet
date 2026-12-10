@@ -256,6 +256,19 @@ export const de: Record<string, string> = {
   Tested: "Geprüft",
   "Own folder": "Eigener Ordner",
   "Sync now": "Jetzt abgleichen",
+  "Add a device": "Gerät hinzufügen",
+  "Show pairing code": "Kopplungscode zeigen",
+  "Your phone reads a code from this screen and is set up without typing.":
+    "Dein Handy liest einen Code von diesem Bildschirm und ist ohne Tippen eingerichtet.",
+  "The code holds the access to your storage and the key of your data: whoever photographs it can read everything. Show it only to your own device, where nobody watches.":
+    "Der Code enthält den Zugang zu deinem Speicher und den Schlüssel deiner Daten: Wer ihn abfotografiert, kann alles lesen. Zeig ihn nur deinem eigenen Gerät und nur, wo niemand zusieht.",
+  "Show the code": "Code zeigen",
+  "Hide the code": "Code ausblenden",
+  Cancel: "Abbrechen",
+  "Scan it in Tasqlet on your phone, then pick the folder your sync program keeps there.":
+    "Scanne ihn in Tasqlet auf dem Handy und wähle dort danach den Ordner, den dein Abgleichprogramm anlegt.",
+  "Scan it in Tasqlet on your phone.": "Scanne ihn in Tasqlet auf dem Handy.",
+  "The code disappears in {time}.": "Der Code verschwindet in {time}.",
   "Sync failed": "Abgleich fehlgeschlagen",
   "Syncing …": "Gleicht ab …",
   "Last sync": "Letzter Abgleich",

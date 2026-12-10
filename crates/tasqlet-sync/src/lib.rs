@@ -18,6 +18,7 @@ pub mod hlc;
 #[cfg(feature = "http")]
 mod http;
 pub mod merge;
+pub mod pairing;
 pub mod probe;
 pub mod providers;
 #[cfg(feature = "s3")]

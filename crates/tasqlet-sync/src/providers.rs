@@ -300,7 +300,7 @@ fn matches_key(s: &str) -> bool {
 }
 
 /// A DNS label in lower case: what may go into a host name.
-fn is_label(s: &str) -> bool {
+pub(crate) fn is_label(s: &str) -> bool {
     let b = s.as_bytes();
     (1..=63).contains(&b.len())
         && b[0] != b'-'

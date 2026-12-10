@@ -167,6 +167,7 @@ pub fn run() {
             sync_setup::sync_save,
             sync_setup::sync_status,
             sync_setup::sync_remove,
+            sync_setup::sync_pair,
             sync_run::sync_activity,
             sync_run::sync_now
         ])

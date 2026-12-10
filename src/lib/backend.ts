@@ -680,6 +680,12 @@ export async function syncRemove(): Promise<void> {
   keepSync(null);
 }
 
+/** The pairing QR code for another device as SVG (T20); the preview draws a stand-in. */
+export async function syncPair(): Promise<string> {
+  if (inTauri()) return invoke<string>("sync_pair");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" width="320" height="320"><rect width="29" height="29" fill="#fff"/><path d="M2 2h7v7H2zM20 2h7v7h-7zM2 20h7v7H2z" fill="none" stroke="#000"/><path d="M4 4h3v3H4zM22 4h3v3h-3zM4 22h3v3H4zM12 3h2v2h-2zM15 6h2v2h-2zM11 11h3v2h-3zM16 12h2v4h-2zM12 16h2v3h-2zM20 14h2v2h-2zM23 18h3v2h-3zM18 21h2v3h-2zM14 23h3v2h-3z" fill="#000"/></svg>`;
+}
+
 /** The preview pretends a round three minutes ago and one entry with a conflict copy. */
 const previewActivity: SyncActivity = {
   running: false,

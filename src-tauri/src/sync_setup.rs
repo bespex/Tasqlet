@@ -248,6 +248,44 @@ pub fn sync_status() -> Result<Value, String> {
     Ok(status_of(setup.as_ref()))
 }
 
+/// The pairing QR code for another device (T20, A29) as SVG: storage access and vault key from the
+/// keyring. Made only when asked for and never kept or logged; the interface shows it for a short
+/// while.
+#[tauri::command]
+pub async fn sync_pair() -> Result<String, String> {
+    blocking(|| {
+        let setup = Setup::load(&setup_path()?)
+            .map_err(|e| format!("sync.json: {e}"))?
+            .ok_or("no sync set up")?;
+        let read = |name: &str| {
+            entry(name, &setup.device)?
+                .get_password()
+                .map_err(|e| format!("keyring: {e}"))
+        };
+        let key = setup::decode_key(&read(VAULT_KEY)?).ok_or("keyring: vault key damaged")?;
+        let secret = match setup.storage {
+            Storage::S3 { .. } => Some(read(S3_SECRET)?),
+            Storage::Folder { .. } => None,
+        };
+        let text = tasqlet_sync::pairing::Pairing::of(&setup.storage, secret.as_deref(), &key)
+            .map_err(|e| e.to_string())?
+            .encode();
+        Ok(pairing_qr(&text)?
+            .render::<qrcode::render::svg::Color<'_>>()
+            .min_dimensions(320, 320)
+            .quiet_zone(true)
+            .dark_color(qrcode::render::svg::Color("#000000"))
+            .light_color(qrcode::render::svg::Color("#ffffff"))
+            .build())
+    })
+    .await
+}
+
+/// The QR code of a pairing text; medium error correction copes with a photo of a screen.
+fn pairing_qr(text: &str) -> Result<qrcode::QrCode, String> {
+    qrcode::QrCode::with_error_correction_level(text, qrcode::EcLevel::M).map_err(|e| e.to_string())
+}
+
 /// End the sync on this device: setup, secrets and the sync state go; the data stay, and so does
 /// the vault in the storage for the other devices.
 #[tauri::command]
@@ -275,4 +313,54 @@ pub async fn sync_remove(app: tauri::AppHandle) -> Result<(), String> {
     .await;
     crate::sync_run::reset(&app);
     removed
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tasqlet_sync::VaultKey;
+    use tasqlet_sync::pairing::Pairing;
+    use tasqlet_sync::providers::Addressing;
+
+    /// T20: the QR code carries the whole pairing text; read back with a QR decoder, it gives the
+    /// same storage, secret and key.
+    #[test]
+    fn the_pairing_qr_code_reads_back_whole() {
+        let storage = Storage::S3 {
+            provider: "backblaze-b2".into(),
+            endpoint: "https://s3.eu-central-003.backblazeb2.com".into(),
+            region: "eu-central-003".into(),
+            addressing: Addressing::Path,
+            bucket: "Tasqlet".into(),
+            prefix: String::new(),
+            access_key_id: "003abcdef0123456789000001".into(),
+        };
+        let pairing = Pairing::of(
+            &storage,
+            Some("K003aBcDeFgHiJkLmNoPqRsTuVwXyZ0123"),
+            &VaultKey::from_bytes([42; 32]),
+        )
+        .unwrap();
+        let code = pairing_qr(&pairing.encode()).unwrap();
+
+        let width = code.width();
+        let colors = code.to_colors();
+        let (scale, margin) = (4, 4);
+        let side = (width + 2 * margin) * scale;
+        let mut image = rqrr::PreparedImage::prepare_from_greyscale(side, side, |x, y| {
+            let (mx, my) = (
+                (x / scale).wrapping_sub(margin),
+                (y / scale).wrapping_sub(margin),
+            );
+            if mx < width && my < width && colors[my * width + mx] == qrcode::Color::Dark {
+                0
+            } else {
+                255
+            }
+        });
+        let grids = image.detect_grids();
+        assert_eq!(grids.len(), 1);
+        let (_, text) = grids[0].decode().unwrap();
+        assert_eq!(Pairing::decode(&text).unwrap(), pairing);
+    }
 }
