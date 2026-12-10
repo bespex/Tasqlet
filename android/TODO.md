@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T39, I1. -->
+<!-- Nächste Kennungen: T39, I2. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen und notwendige Abklärungen -->
@@ -29,3 +29,6 @@
 
 ## Ideen
 <!-- Entwürfe. Nicht ohne ausdrückliche Freigabe umsetzen. -->
+- I1 Eigenes Icon je Aufgabe
+  - Ein Feld im Datenmodell statt des Emojis am Titelanfang (A33): wählbar am Desktop und am Handy,
+    angezeigt in der Plakette der Zeile, beim Abgleich wie die übrigen Felder zusammengeführt.

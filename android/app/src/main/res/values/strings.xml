@@ -15,7 +15,6 @@
     <string name="in_focus">In focus</string>
     <string name="ready">Ready</string>
     <string name="steps_done">%1$d of %2$d done</string>
-    <string name="steps">%1$d of %2$d steps</string>
     <string name="add_step">Add a step</string>
     <string name="finish">Done</string>
     <string name="take_over">Now</string>

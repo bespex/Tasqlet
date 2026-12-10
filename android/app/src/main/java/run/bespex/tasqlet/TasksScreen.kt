@@ -44,7 +44,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -62,6 +66,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
@@ -104,6 +109,7 @@ fun TasksScreen(overview: Overview, actions: TaskActions, padding: PaddingValues
             list.animateScrollToItem(0)
         }
     }
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(
         state = list,
         modifier = Modifier.fillMaxSize(),
@@ -148,6 +154,12 @@ fun TasksScreen(overview: Overview, actions: TaskActions, padding: PaddingValues
             items(between, key = { it.id }) { BetweenRow(it, actions) }
         }
     }
+    // The status bar stays readable over scrolled content.
+    Box(
+        Modifier.fillMaxWidth().height(padding.calculateTopPadding() + 12.dp)
+            .background(Brush.verticalGradient(0.6f to tq.page, 1f to tq.page.copy(alpha = 0f))),
+    )
+    }
 }
 
 @Composable
@@ -180,7 +192,11 @@ private fun Hero(e: Entry, actions: TaskActions) {
     val done = e.steps.count { it.done }
     val total = e.steps.size
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(tq.surface),
+        Modifier.fillMaxWidth().card(
+            RoundedCornerShape(28.dp), lift = 18.dp,
+            glow = tq.accent.copy(alpha = if (tq.dark) 0.30f else 0.22f),
+            rimTop = tq.accent.copy(alpha = 0.55f),
+        ),
     ) {
         Box(Modifier.fillMaxWidth().height(6.dp).background(tq.accent))
         Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 18.dp)) {
@@ -230,7 +246,7 @@ private fun StepRow(s: Step, first: Boolean, onToggle: () -> Unit) {
                     .background(if (s.done) tq.ok else Color.Transparent)
                     .border(2.5.dp, if (s.done) tq.ok else tq.muted, RoundedCornerShape(11.dp)),
                 contentAlignment = Alignment.Center,
-            ) { if (s.done) Text("✓", color = Color.White, fontSize = 20.sp) }
+            ) { if (s.done) Text("✓", color = tq.onOk, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
             Text(
                 s.text, fontSize = 17.sp, lineHeight = 22.sp, modifier = Modifier.weight(1f),
                 color = if (s.done) tq.muted else tq.ink,
@@ -247,7 +263,7 @@ private fun AddStep(first: Boolean, onAdd: (String) -> Unit) {
     Column {
         if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(tq.line))
         Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.size(34.dp).border(2.5.dp, tq.line, RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(34.dp).border(2.dp, tq.muted.copy(alpha = 0.45f), RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
                 Text("+", color = tq.muted, fontSize = 22.sp)
             }
             BasicTextField(
@@ -273,7 +289,7 @@ private fun Links(links: List<Link>, cannotOpen: () -> Unit) {
     FlowRow(Modifier.padding(top = 14.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         links.forEach { l ->
             Box(
-                Modifier.heightIn(min = 50.dp).clip(RoundedCornerShape(16.dp)).background(tq.surface2)
+                Modifier.heightIn(min = 50.dp).clip(RoundedCornerShape(16.dp)).background(tq.surface2).border(1.dp, tq.line, RoundedCornerShape(16.dp))
                     .clickable {
                         val uri = Uri.parse(l.target)
                         val openable = uri.scheme in setOf("http", "https", "mailto")
@@ -320,7 +336,7 @@ private fun FinishButton(pulse: Boolean, modifier: Modifier, onClick: () -> Unit
                 )
             }
         },
-        colors = ButtonDefaults.buttonColors(containerColor = tq.ok, contentColor = Color.White),
+        colors = ButtonDefaults.buttonColors(containerColor = tq.ok, contentColor = tq.onOk),
     ) { Text("✓ " + stringResource(R.string.finish), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
 }
 
@@ -331,19 +347,52 @@ private fun FinishButton(pulse: Boolean, modifier: Modifier, onClick: () -> Unit
 private fun QueueRow(e: Entry, number: Int, actions: TaskActions) {
     SwipeRow(onRight = { actions.start(e.id) }, onLeft = { actions.finish(e.id) }) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 76.dp).background(tq.surface).padding(horizontal = 18.dp, vertical = 16.dp),
+            Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(horizontal = 18.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Box(Modifier.size(34.dp).clip(RoundedCornerShape(12.dp)).background(tq.surface2), contentAlignment = Alignment.Center) {
-                Text(number.toString(), color = tq.muted, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
-            }
+            Badge(e, number.toString(), tq.surface2, tq.muted)
             Column(Modifier.weight(1f)) {
-                Text(e.title, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium)
+                Text(e.label, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium)
                 if (e.lastActive) Text("↩ " + stringResource(R.string.last_active), color = tq.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 3.dp))
-                if (e.steps.isNotEmpty()) {
-                    Text(stringResource(R.string.steps, e.steps.count { it.done }, e.steps.size), color = tq.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 3.dp))
-                }
             }
+        }
+    }
+}
+
+/**
+ * The round mark at the start of a row: the title's emoji if it has one, else [mark] (the
+ * number, or ⚡ for intermezzo). A ring around it fills with the ticked steps.
+ */
+@Composable
+private fun Badge(e: Entry, mark: String, fill: Color, ink: Color) {
+    val total = e.steps.size
+    val share by animateFloatAsState(
+        if (total == 0) 0f else e.steps.count { it.done }.toFloat() / total, tween(300), label = "ring",
+    )
+    val track = tq.surface3
+    val ok = tq.ok
+    Box(
+        Modifier.size(42.dp).drawBehind {
+            if (total > 0) {
+                val w = 3.dp.toPx()
+                val inset = w / 2
+                val arcSize = Size(size.width - w, size.height - w)
+                drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(w))
+                drawArc(ok, -90f, 360f * share, false, Offset(inset, inset), arcSize, style = Stroke(w, cap = StrokeCap.Round))
+            }
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        val icon = e.icon
+        // Emoji come in every colour, white ones too: give them a darker ground in light mode.
+        val ground = if (icon != null && !tq.dark) tq.muted.copy(alpha = 0.32f).compositeOver(tq.surface) else fill
+        Box(
+            Modifier.size(32.dp).clip(CircleShape).background(ground)
+                .border(1.dp, if (icon != null) tq.edgeBottom else Color.Transparent, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (icon != null) Text(icon, fontSize = 17.sp)
+            else Text(mark, color = ink, fontSize = if (mark == "⚡") 15.sp else 14.sp, fontWeight = FontWeight.ExtraBold)
         }
     }
 }
@@ -361,23 +410,21 @@ private fun SwipeRow(onRight: () -> Unit, onLeft: () -> Unit, content: @Composab
     var width by remember { mutableStateOf(0) }
     val right by rememberUpdatedState(onRight)
     val left by rememberUpdatedState(onLeft)
-    Box(
-        Modifier.padding(bottom = 10.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp))
-            .onSizeChanged { width = it.width },
-    ) {
+    val shape = RoundedCornerShape(22.dp)
+    Box(Modifier.padding(bottom = 10.dp).fillMaxWidth().onSizeChanged { width = it.width }) {
         if (x != 0f) {
             Box(
-                Modifier.matchParentSize().background(if (x > 0) tq.accent else tq.ok).padding(horizontal = 24.dp),
+                Modifier.matchParentSize().clip(shape).background(if (x > 0) tq.accent else tq.ok).padding(horizontal = 24.dp),
                 contentAlignment = if (x > 0) Alignment.CenterStart else Alignment.CenterEnd,
             ) {
                 Text(
                     if (x > 0) "▶ " + stringResource(R.string.take_over) else stringResource(R.string.finish) + " ✓",
-                    color = Color.White, fontWeight = FontWeight.Bold,
+                    color = if (x > 0) tq.onAccent else tq.onOk, fontWeight = FontWeight.Bold,
                 )
             }
         }
         Box(
-            Modifier.offset { IntOffset(x.roundToInt(), 0) }.draggable(
+            Modifier.offset { IntOffset(x.roundToInt(), 0) }.card(shape).draggable(
                 orientation = Orientation.Horizontal,
                 state = rememberDraggableState { delta -> x += delta },
                 onDragStopped = {
@@ -405,18 +452,11 @@ private fun SwipeRow(onRight: () -> Unit, onLeft: () -> Unit, content: @Composab
 private fun BetweenRow(e: Entry, actions: TaskActions) {
     SwipeRow(onRight = { actions.start(e.id) }, onLeft = { actions.finish(e.id) }) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 64.dp).background(tq.surface).padding(horizontal = 18.dp, vertical = 14.dp),
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 18.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Box(Modifier.size(34.dp).clip(RoundedCornerShape(12.dp)).background(tq.amberSoft), contentAlignment = Alignment.Center) {
-                Text("⚡", fontSize = 16.sp)
-            }
-            Column(Modifier.weight(1f)) {
-                Text(e.title, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium)
-                if (e.steps.isNotEmpty()) {
-                    Text(stringResource(R.string.steps, e.steps.count { it.done }, e.steps.size), color = tq.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 3.dp))
-                }
-            }
+            Badge(e, "⚡", tq.amberSoft, tq.amber)
+            Text(e.label, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
         }
     }
 }

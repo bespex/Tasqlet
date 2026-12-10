@@ -8,11 +8,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 
 /** The colour roles of the click dummy, which follow the desktop's kit (A9). */
 @Immutable
 data class Palette(
+    val dark: Boolean,
     val page: Color,
     val surface: Color,
     val surface2: Color,
@@ -27,22 +39,37 @@ data class Palette(
     val amberSoft: Color,
     val ok: Color,
     val okSoft: Color,
+    val onOk: Color,
+    /** Upper and lower edge of a card: light from above, a darker rim below. */
+    val edgeTop: Color,
+    val edgeBottom: Color,
+    val shadow: Color,
+    /** The notice at the bottom, dark in both modes as in the click dummy. */
+    val toast: Color,
+    val onToast: Color,
+    val toastAction: Color,
 )
 
 private val Light = Palette(
-    page = Color(0xFFF4F3EF), surface = Color(0xFFFFFFFF), surface2 = Color(0xFFF3F2EE),
-    surface3 = Color(0xFFE9E8E3), line = Color(0xFFE6E4DE), ink = Color(0xFF1D1F23),
-    muted = Color(0xFF6B6F76), accent = Color(0xFFD4432A), accentSoft = Color(0xFFFDEEE9),
-    onAccent = Color(0xFFFFFFFF), amber = Color(0xFF9C600C), amberSoft = Color(0xFFFBEFD9),
-    ok = Color(0xFF2F7D4F), okSoft = Color(0xFFE3F3E9),
+    dark = false,
+    page = Color(0xFFECEAE3), surface = Color(0xFFFFFFFF), surface2 = Color(0xFFF1EFEA),
+    surface3 = Color(0xFFE4E2DB), line = Color(0xFFE3E0D8), ink = Color(0xFF16181C),
+    muted = Color(0xFF5D6168), accent = Color(0xFFCF3D24), accentSoft = Color(0xFFFDEDE8),
+    onAccent = Color(0xFFFFFFFF), amber = Color(0xFF8A5409), amberSoft = Color(0xFFFAEBD0),
+    ok = Color(0xFF2A7748), okSoft = Color(0xFFE1F2E7), onOk = Color(0xFFFFFFFF),
+    edgeTop = Color(0xFFFFFFFF), edgeBottom = Color(0xFFD6D2C8), shadow = Color(0xFF3A3020),
+    toast = Color(0xFF25272C), onToast = Color(0xFFFFFFFF), toastAction = Color(0xFFFFB09F),
 )
 
 private val Dark = Palette(
-    page = Color(0xFF111215), surface = Color(0xFF1C1E23), surface2 = Color(0xFF262930),
-    surface3 = Color(0xFF31343B), line = Color(0xFF2F3239), ink = Color(0xFFF0EFEC),
-    muted = Color(0xFF9FA4AC), accent = Color(0xFFFF7D60), accentSoft = Color(0xFF3A231E),
-    onAccent = Color(0xFF1A0D09), amber = Color(0xFFEAB762), amberSoft = Color(0xFF3A2F1B),
-    ok = Color(0xFF6CC58F), okSoft = Color(0xFF1D3326),
+    dark = true,
+    page = Color(0xFF0B0C0F), surface = Color(0xFF1B1D22), surface2 = Color(0xFF272A31),
+    surface3 = Color(0xFF33363E), line = Color(0xFF2C2F36), ink = Color(0xFFF3F2EF),
+    muted = Color(0xFFA6ABB3), accent = Color(0xFFFF7D60), accentSoft = Color(0xFF3A231E),
+    onAccent = Color(0xFF1A0D09), amber = Color(0xFFEDBD6B), amberSoft = Color(0xFF3A2F1B),
+    ok = Color(0xFF6CC58F), okSoft = Color(0xFF1D3326), onOk = Color(0xFF0B2115),
+    edgeTop = Color(0x1FFFFFFF), edgeBottom = Color(0x05FFFFFF), shadow = Color(0xFF000000),
+    toast = Color(0xFF2A2D33), onToast = Color(0xFFFFFFFF), toastAction = Color(0xFFFFB09F),
 )
 
 val LocalPalette = staticCompositionLocalOf { Light }
@@ -61,4 +88,26 @@ fun TasqletTheme(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalPalette provides p) {
         MaterialTheme(colorScheme = scheme, content = content)
     }
+}
+
+/**
+ * A card that stands out from the page: a soft shadow below it (a coloured glow if [glow] is
+ * given), the surface, and a rim that is lighter at the top than at the bottom ([rimTop]
+ * replaces the light top, e.g. with the accent).
+ */
+@Composable
+fun Modifier.card(
+    shape: Shape,
+    lift: Dp = 10.dp,
+    glow: Color? = null,
+    rimTop: Color? = null,
+    color: Color = tq.surface,
+): Modifier {
+    val p = tq
+    val shade = glow ?: p.shadow.copy(alpha = if (p.dark) 0.7f else 0.13f)
+    return this
+        .dropShadow(shape, Shadow(radius = lift * 1.6f, color = shade, offset = DpOffset(0.dp, lift / 2)))
+        .clip(shape)
+        .background(color)
+        .border(1.dp, Brush.verticalGradient(listOf(rimTop ?: p.edgeTop, p.edgeBottom)), shape)
 }

@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use chrono::Utc;
 use tasqlet_core::storage::Storage;
-use tasqlet_core::{Action, Id, Item, Session, State};
+use tasqlet_core::{Action, Id, Item, Session, State, title_icon};
 
 /// The lists the phone shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -40,7 +40,12 @@ pub struct Link {
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct Entry {
     pub id: String,
+    /// The title as typed.
     pub title: String,
+    /// The emoji the title starts with, shown in place of the number (A33).
+    pub icon: Option<String>,
+    /// The title without that emoji; the title itself if there is none.
+    pub label: String,
     pub list: ListKind,
     /// The task being worked on.
     pub active: bool,
@@ -190,9 +195,15 @@ fn overview(session: &Session) -> Overview {
 }
 
 fn entry(it: &Item, list: ListKind) -> Entry {
+    let (icon, label) = match title_icon(&it.title) {
+        Some((icon, rest)) => (Some(icon.to_owned()), rest.to_owned()),
+        None => (None, it.title.clone()),
+    };
     Entry {
         id: it.id.to_string(),
         title: it.title.clone(),
+        icon,
+        label,
         list,
         active: it.active,
         last_active: it.last_active,
@@ -297,6 +308,31 @@ mod tests {
         assert!(report.active);
         assert_eq!(report.steps.len(), 2);
         assert!(!o.can_undo);
+    }
+
+    #[test]
+    fn an_emoji_at_the_start_of_the_title_becomes_the_icon() {
+        let (_dir, tasks) = folder();
+        let call = by_title(&tasks.overview(), "Call Anna").id.clone();
+        let (icon, label) = {
+            let mut session = tasks.lock();
+            let id = id(&call).unwrap();
+            session
+                .apply(
+                    Action::Rename {
+                        id,
+                        title: "📞 Call Anna".into(),
+                    },
+                    Utc::now(),
+                )
+                .unwrap();
+            let o = overview(&session);
+            let e = o.entries.iter().find(|e| e.id == call).unwrap().clone();
+            (e.icon, e.label)
+        };
+        assert_eq!((icon.as_deref(), label.as_str()), (Some("📞"), "Call Anna"));
+        let plants = by_title(&tasks.overview(), "Water plants").clone();
+        assert_eq!((plants.icon, plants.label.as_str()), (None, "Water plants"));
     }
 
     #[test]

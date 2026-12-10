@@ -7,7 +7,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -52,7 +54,15 @@ fun App(model: TasksModel) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = tq.page,
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = {
+            SnackbarHost(snackbar) { data ->
+                Snackbar(
+                    data, shape = RoundedCornerShape(18.dp), containerColor = tq.toast,
+                    contentColor = tq.onToast, actionColor = tq.toastAction,
+                    modifier = Modifier.padding(horizontal = 6.dp),
+                )
+            }
+        },
     ) { padding ->
         val overview = model.overview
         val error = model.loadError
