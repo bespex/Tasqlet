@@ -1,0 +1,45 @@
+[package]
+name = "tasqlet-ffi"
+description = "Bridge from the Tasqlet core to the Android app (UniFFI); no logic of its own"
+version = "0.1.0"
+authors = ["Bert Speckels <skrrytch@speckels.net>"]
+license = "MIT"
+edition = "2024"
+rust-version = "1.90"
+repository = "https://github.com/bespex/Tasqlet-Android"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "tasqlet_ffi"
+
+[[bin]]
+# Generates the Kotlin bindings from the built library (`uniffi-bindgen generate --library`).
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+
+[dependencies]
+# The core at the commit in `../tasqlet.rev` (A31): a sibling checkout of the Tasqlet repository,
+# in CI checked out at exactly that commit.
+tasqlet-core = { path = "../../Tasqlet/crates/tasqlet-core" }
+thiserror = "2"
+uniffi = { version = "0.33", features = ["cli"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true
+
+[workspace]
+
+[dev-dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+tempfile = "3"

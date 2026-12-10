@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="list_focus">Fokus</string>
+    <string name="list_intermezzo">Zwischendurch</string>
+    <string name="list_ideas">Ideen</string>
+    <string name="steps">%1$d von %2$d Schritten</string>
+    <string name="empty">Noch keine Einträge. Sobald der Abgleich eingerichtet ist, erscheinen hier deine Einträge vom Desktop.</string>
+    <string name="load_failed">Die Daten ließen sich nicht lesen: %1$s</string>
+</resources>

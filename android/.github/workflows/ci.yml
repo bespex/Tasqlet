@@ -1,0 +1,59 @@
+# Builds the Android app with its native core. The core comes from the Tasqlet repository at the
+# commit in tasqlet.rev (A31), checked out beside this repository as locally.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: Tasqlet-Android
+      - name: Core commit
+        id: core
+        run: echo "rev=$(tr -d '[:space:]' < Tasqlet-Android/tasqlet.rev)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: bespex/Tasqlet
+          ref: ${{ steps.core.outputs.rev }}
+          path: Tasqlet
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - name: Android NDK and platform
+        run: sdkmanager "ndk;28.2.13676358" "platforms;android-36" "build-tools;36.0.0"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
+          components: rustfmt, clippy
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: Tasqlet-Android/ffi -> target
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+
+      - name: Native core (fmt, clippy, test)
+        working-directory: Tasqlet-Android/ffi
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+          cargo test
+
+      - uses: gradle/actions/setup-gradle@v4
+      - name: App
+        working-directory: Tasqlet-Android
+        run: ./gradlew assembleDebug --console=plain
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tasqlet-debug-apk
+          path: Tasqlet-Android/app/build/outputs/apk/debug/app-debug.apk

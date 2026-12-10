@@ -2,3 +2,15 @@
 __pycache__/
 *.pyc
 .scratch/
+
+# Android, Gradle
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+
+# Rust (CI builds into ffi/target)
+ffi/target/

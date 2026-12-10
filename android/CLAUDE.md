@@ -5,9 +5,9 @@ Handy. Kotlin mit Jetpack Compose, gemeinsame Logik in Rust (`tasqlet-core`, `ta
 `../Tasqlet`, über UniFFI). Die Anbieterliste für den Speicher-Abgleich liegt im Repository `../Data` (A15).
 
 Stand (2026-12-10): E1 bis E5 erledigt: Der Desktop richtet den Abgleich ein, gleicht ab, zeigt den Stand und
-koppelt per QR-Code (A27 bis A29). E6, die Android-App, läuft: T33 bestätigt die Grundlage auf einem Pixel 6 (A30), als Nächstes T22. Abgleich, Verbindungstest und Anbieterliste liegen in `../Tasqlet` (`crates/tasqlet-sync`,
-`crates/tasqlet-core/src/sync.rs`), Entscheidungen A18 bis A30. Es gibt noch keinen App-Code;
-der Machbarkeitstest liegt als Wegwerf-Code in `.scratch/e2/`. Zugangsdaten für Tests mit Backblaze B2 liegen lokal in
+koppelt per QR-Code (A27 bis A29). E6, die Android-App, läuft: T33 bestätigt die Grundlage auf einem Pixel 6 (A30), das Projekt steht (T22, A31) und
+zeigt die offenen Einträge; als Nächstes T23. Abgleich, Verbindungstest und Anbieterliste liegen in `../Tasqlet`
+(`crates/tasqlet-sync`, `crates/tasqlet-core/src/sync.rs`), Entscheidungen A18 bis A31. Zugangsdaten für Tests mit Backblaze B2 liegen lokal in
 `~/.config/tasqlet-dev/b2.env` (nie ins Repository, nie ausgeben).
 
 ## Lesen, bevor gearbeitet wird
@@ -52,7 +52,18 @@ der Machbarkeitstest liegt als Wegwerf-Code in `.scratch/e2/`. Zugangsdaten für
 
 ## Prüfen
 
-Noch kein App-Code. Der Abgleich wird in `../Tasqlet` geprüft (dort `CLAUDE.md`, „Bauen und prüfen“), zusätzlich:
+Die App braucht das Android SDK mit NDK 28 (`local.properties` mit `sdk.dir`, nicht im Repository), Java 21,
+`cargo-ndk` und die Rust-Ziele `aarch64-linux-android`, `x86_64-linux-android`, dazu `../Tasqlet` auf dem Commit in
+`tasqlet.rev` (A31). Gradle baut den Core mit und erzeugt die Kotlin-Anbindung; dieselben Schritte laufen in der CI.
+
+```sh
+(cd ffi && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test)
+./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk          # auf Handy oder Emulator
+```
+
+Neuer Stand des Cores: in `../Tasqlet` committen und pushen, dann den Commit in `tasqlet.rev` eintragen. Der Abgleich
+selbst wird in `../Tasqlet` geprüft (dort `CLAUDE.md`, „Bauen und prüfen“), zusätzlich:
 
 ```sh
 cargo clippy -p tasqlet-sync --all-targets --features s3 -- -D warnings
@@ -72,6 +83,9 @@ Die Anbieterliste wird in `../Data` geprüft (`python3 scripts/validate.py`).
 |---|---|
 | `docs/KONZEPT.md`, `docs/ENTSCHEIDUNGEN.md`, `docs/click-dummy/` | Konzept, Entscheidungen `A1 …`, Click-Dummy (Zielbild der Oberfläche) |
 | `ROADMAP.md`, `TODO.md` | Etappen E1 …, Aufgaben und offene Punkte T1 … |
+| `app/` | Android-App (`run.bespex.tasqlet`, Kotlin, Compose, ab Android 13); `app/build.gradle.kts` baut den Core mit `cargo-ndk` und erzeugt die Anbindung |
+| `ffi/` | Crate `tasqlet-ffi`: Brücke zum Core über UniFFI, ohne eigene Fachlogik; zeigt nur Offenes, nichts Delegiertes |
+| `tasqlet.rev`, `.github/workflows/ci.yml` | Commit von `../Tasqlet`, gegen den App und CI bauen; CI baut Core und APK |
 | `../Data/storage-providers/` | Anbieterliste (Repository `Data`, öffentlich), von der App über die Raw-Adresse von `main` geladen, mit mitgelieferter Kopie |
 | `../Tasqlet/crates/tasqlet-sync/`, `../Tasqlet/crates/tasqlet-core/src/sync.rs` | Abgleich: Transport, Ordner und S3, Uhr, Änderungen, Zusammenführen, Tresor; Tasqlet-Regeln und `sync_round` |
 

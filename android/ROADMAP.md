@@ -44,7 +44,7 @@ Ziel: Auf dem Handy alles sehen (außer Delegiertem), die aktuelle Aufgabe bearb
 
 Voraussetzung: E5
 
-- [ ] T22 Android-Projekt (Gradle, Compose) mit eingebundenem Core
+- [x] T22 Android-Projekt (Gradle, Compose) mit eingebundenem Core
 - [x] T33 Machbarkeitstest auf einem echten arm64-Handy wiederholen
 - [ ] T23 Ansicht „Aufgaben“ (Fokus-Karte, Danach mit Wischen, Zwischendurch)
 - [ ] T24 Bearbeiten einer Aufgabe (Titel, Checkliste, Notiz, Arbeitsmittel, Verschieben, Löschen)

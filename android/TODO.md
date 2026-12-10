@@ -9,8 +9,6 @@
   - Zu klären: Play Store, F-Droid oder eigene Downloads; Release-Schlüssel und wo er liegt (nie im Repository).
 
 ## Aufgaben
-- [ ] T22 Android-Projekt (Gradle, Compose) mit eingebundenem Core
-  - Fertig, wenn: App startet, lädt Daten über `tasqlet-ffi` und zeigt sie; CI baut sie.
 - [ ] T23 Ansicht „Aufgaben“ (Fokus-Karte, Danach mit Wischen, Zwischendurch)
   - Siehe: docs/click-dummy/index.html
   - Fertig, wenn: entspricht dem Click-Dummy und der Leitlinie A9 (große Ziele, Titel scrollen mit).

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tasqlet</string>
+    <string name="list_focus">Focus</string>
+    <string name="list_intermezzo">In between</string>
+    <string name="list_ideas">Ideas</string>
+    <string name="steps">%1$d of %2$d steps</string>
+    <string name="empty">No entries yet. Once the sync is set up, your entries from the desktop appear here.</string>
+    <string name="load_failed">The data could not be read: %1$s</string>
+</resources>
