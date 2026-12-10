@@ -1,5 +1,5 @@
-//! Running the sync (Tasqlet-Android T34, A10, A17): a round shortly after every change, every few
-//! minutes, at start and right after the setup. Nothing happens without a setup (`sync.json`) or
+//! Running the sync (Tasqlet-Android T34, A10, A17): a round shortly after every change, when the
+//! popover opens, every few minutes, at start and right after the setup. Nothing happens without a setup (`sync.json`) or
 //! while the data are read-only.
 //!
 //! The rounds run one after another on a thread of their own. The storage is only talked to
@@ -30,9 +30,12 @@ pub const ACTIVITY: &str = "sync-activity";
 const AFTER_CHANGE: Duration = Duration::from_secs(5);
 /// Rounds without local changes, to fetch those of the other devices (A10: every few minutes).
 const EVERY: Duration = Duration::from_secs(5 * 60);
+/// Opening the popover starts a round unless the last one began less than this ago.
+const LOOK_GAP: Duration = Duration::from_secs(30);
 
 enum Nudge {
     Changed,
+    Looked,
     Now,
 }
 
@@ -93,6 +96,13 @@ pub fn changed() {
     }
 }
 
+/// The popover opened: fetch the other devices' changes, unless that just happened.
+pub fn looked() {
+    if let Some(tx) = NUDGE.get() {
+        let _ = tx.send(Nudge::Looked);
+    }
+}
+
 /// Sync right away, e.g. after the setup.
 pub fn now() {
     if let Some(tx) = NUDGE.get() {
@@ -130,11 +140,18 @@ pub fn start(app: &AppHandle) {
         .name("tasqlet-sync".into())
         .spawn(move || {
             let mut due = Instant::now();
+            let mut last: Option<Instant> = None;
             loop {
                 match rx.recv_timeout(due.saturating_duration_since(Instant::now())) {
                     Ok(Nudge::Changed) => due = due.min(Instant::now() + AFTER_CHANGE),
+                    Ok(Nudge::Looked) => {
+                        if last.is_none_or(|t| t.elapsed() >= LOOK_GAP) {
+                            due = Instant::now();
+                        }
+                    }
                     Ok(Nudge::Now) => due = Instant::now(),
                     Err(RecvTimeoutError::Timeout) => {
+                        last = Some(Instant::now());
                         run(&app);
                         due = Instant::now() + EVERY;
                     }

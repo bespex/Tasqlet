@@ -255,6 +255,8 @@ export const de: Record<string, string> = {
     "Die aktuelle Anbieterliste ließ sich nicht laden; das ist die Fassung vom {date}.",
   Tested: "Geprüft",
   "Own folder": "Eigener Ordner",
+  "Storage at a provider": "Speicher bei einem Anbieter",
+  "Or a folder you already keep in step": "Oder ein Ordner, den du schon abgleichst",
   "A folder that another program keeps in step: Syncthing, a Nextcloud client, a network share.":
     "Ein Ordner, den ein anderes Programm abgleicht: Syncthing, ein Nextcloud-Client, ein Netzlaufwerk.",
   "Sign up": "Anmelden",

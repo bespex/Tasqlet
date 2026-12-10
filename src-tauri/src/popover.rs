@@ -175,6 +175,8 @@ pub fn show(app: &AppHandle, at: Option<(i32, i32)>) {
     let _ = w.set_focus();
     activate_x11(&w);
     let _ = app.emit_to(LABEL, "popover-shown", ());
+    // Whoever looks gets the other devices' changes (T35).
+    crate::sync_run::looked();
 }
 
 /// The window manager applies a new size a moment later and keeps windows on screen, so a move

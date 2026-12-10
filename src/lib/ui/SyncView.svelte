@@ -239,6 +239,7 @@
           {t("The current provider list could not be fetched; this is the copy of {date}.", { date: list.updated })}
         </p>
       {/if}
+      <h3 class="group">{t("Storage at a provider")}</h3>
       <div class="choices">
         {#each list.providers as p (p.id)}
           <button class="choice" onclick={() => start(p)}>
@@ -248,6 +249,9 @@
             <span class="hint">{pick(p.pricing, lang)}</span>
           </button>
         {/each}
+      </div>
+      <h3 class="group">{t("Or a folder you already keep in step")}</h3>
+      <div class="choices">
         <button class="choice" onclick={() => start("folder")}>
           <span class="name">{t("Own folder")}</span>
           <span class="hint">
@@ -442,6 +446,11 @@
   }
   .head h3 {
     margin: 0;
+  }
+  h3.group {
+    margin: 16px 0 8px;
+    font-size: 13px;
+    color: var(--sx-ink-2);
   }
   .hint {
     margin: 4px 0 0;
