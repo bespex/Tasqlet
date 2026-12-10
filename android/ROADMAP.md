@@ -39,7 +39,8 @@ Ziel: Am Desktop lässt sich der Abgleich einrichten und ein zweites Gerät kopp
 Voraussetzung: E4
 
 - [x] T19 Einrichtungsassistent am Desktop (Einstellungen)
-- [ ] T34 Abgleich am Desktop ausführen (bei Änderung, alle paar Minuten, Beitritt)
+- [x] T34 Abgleich am Desktop ausführen (bei Änderung, alle paar Minuten, Beitritt)
+- [ ] T36 „Eigener Ordner“ im Einrichtungsassistenten auffindbar machen
 - [ ] T20 Kopplung eines zweiten Geräts per QR-Code
 - [ ] T21 Statusanzeige des Abgleichs am Desktop
 
