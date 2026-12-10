@@ -23,6 +23,7 @@ mod popover;
 mod prefs;
 mod search;
 mod settings_window;
+mod sync_run;
 mod sync_setup;
 mod tray;
 
@@ -165,7 +166,8 @@ pub fn run() {
             sync_setup::sync_suggest_passphrase,
             sync_setup::sync_save,
             sync_setup::sync_status,
-            sync_setup::sync_remove
+            sync_setup::sync_remove,
+            sync_run::sync_activity
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
@@ -178,6 +180,7 @@ pub fn run() {
             tray::start(&handle);
             hotkey::start(&handle, &toggle_key);
             data::watch(&handle);
+            sync_run::start(&handle);
             if let Some(instance) = &instance {
                 let handle = handle.clone();
                 instance.listen(move |request| {

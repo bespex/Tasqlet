@@ -185,21 +185,98 @@ pub const SNAPSHOT_EVERY: u64 = 200;
 /// One sync round: send local changes, merge those of the other devices, send what the merge
 /// recomputed, acknowledge, compact. Returns the merged store. Save the store first, then the
 /// state ([`SyncState::save`] to [`STATE_FILE`]); if the round fails, keep both as they were.
+///
+/// The same round in steps is [`Round`]: an app that keeps working while the storage answers
+/// merges into its current store in between.
 pub fn sync_round(
     store: &Store,
     state: &mut SyncState,
     vault: &Vault<'_>,
 ) -> Result<Store, SyncError> {
-    let local = state.observe_batch(&doc_of(store, state.since));
-    vault.push(state, &local)?;
-    let pulled = vault.pull(state)?;
-    let merged = merge_into(store, state, &pulled.batches);
-    let doc = doc_of(&merged, state.since);
-    let recomputed = state.observe_batch(&doc);
-    vault.push(state, &recomputed)?;
-    vault.ack(state)?;
-    vault.compact(state, &doc, SNAPSHOT_EVERY)?;
+    let mut round = Round::begin(store, state, vault)?;
+    let merged = round.merge(store, state);
+    round.finish(&merged, state, vault)?;
     Ok(merged)
+}
+
+/// A sync round in three steps, so that only the middle one, which needs no storage, has to hold
+/// the app's data: [`Round::begin`] sends and fetches, [`Round::merge`] merges into the store as
+/// it is by then, [`Round::finish`] sends the rest. Save as with [`sync_round`].
+///
+/// A device whose state has never seen anything joins (A17): it sends nothing first and takes
+/// what the storage holds, so that its old copy does not overwrite newer changes of the other
+/// devices. What only it has (items the others never saw) goes out after the merge.
+pub struct Round {
+    batches: Vec<Batch>,
+    joining: bool,
+    /// Local changes made between [`Round::begin`] and [`Round::merge`], sent in [`Round::finish`].
+    meanwhile: Option<Batch>,
+}
+
+impl Round {
+    /// Send the local changes (unless joining) and fetch those of the other devices.
+    pub fn begin(
+        store: &Store,
+        state: &mut SyncState,
+        vault: &Vault<'_>,
+    ) -> Result<Self, SyncError> {
+        let joining = joins(state);
+        if !joining {
+            let local = state.observe_batch(&doc_of(store, state.since));
+            vault.push(state, &local)?;
+        }
+        let batches = vault.pull(state)?.batches;
+        Ok(Self {
+            batches,
+            joining,
+            meanwhile: None,
+        })
+    }
+
+    /// Whether this round is the device's first, taking the storage's data as they are.
+    pub fn joining(&self) -> bool {
+        self.joining
+    }
+
+    /// Whether the other devices sent anything.
+    pub fn fetched(&self) -> bool {
+        !self.batches.is_empty()
+    }
+
+    /// Merge the fetched changes into `current`, the store as it is now; it may have changed since
+    /// [`Round::begin`]. No storage access.
+    pub fn merge(&mut self, current: &Store, state: &mut SyncState) -> Store {
+        if !self.joining {
+            let meanwhile = state.observe_batch(&doc_of(current, state.since));
+            if !meanwhile.changes.is_empty() {
+                self.meanwhile = Some(meanwhile);
+            }
+        }
+        merge_into(current, state, &self.batches)
+    }
+
+    /// Send what changed meanwhile and what the merge recomputed, acknowledge, compact.
+    pub fn finish(
+        self,
+        merged: &Store,
+        state: &mut SyncState,
+        vault: &Vault<'_>,
+    ) -> Result<(), SyncError> {
+        if let Some(meanwhile) = &self.meanwhile {
+            vault.push(state, meanwhile)?;
+        }
+        let doc = doc_of(merged, state.since);
+        let recomputed = state.observe_batch(&doc);
+        vault.push(state, &recomputed)?;
+        vault.ack(state)?;
+        vault.compact(state, &doc, SNAPSHOT_EVERY)?;
+        Ok(())
+    }
+}
+
+/// A state that has observed, sent and read nothing yet belongs to a device that joins.
+fn joins(state: &SyncState) -> bool {
+    state.fields.is_empty() && state.seen.is_empty() && state.read.is_empty() && state.sent == 0
 }
 
 #[cfg(test)]
@@ -631,5 +708,91 @@ mod tests {
         assert_eq!(desk.item(id).unwrap().state, State::Done);
         assert_eq!(desk.item(id).unwrap().note, "while the phone finished it");
         desk.store.check_invariants().unwrap();
+    }
+
+    fn folder_vaults(dir: &std::path::Path) -> tasqlet_sync::folder::FolderTransport {
+        tasqlet_sync::folder::FolderTransport::open(dir).unwrap()
+    }
+
+    fn fast() -> KdfParams {
+        KdfParams {
+            memory_kib: 64,
+            passes: 1,
+        }
+    }
+
+    /// T34, A17: a device with an old copy of the data joins; it takes the newer state of the
+    /// storage instead of sending its old values, and what only it has goes out after the merge.
+    #[test]
+    fn a_device_with_an_old_copy_joins_without_overwriting() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = folder_vaults(dir.path());
+        let vault = Vault::create(&folder, "passphrase", fast()).unwrap();
+
+        let mut desk = Device::new("desk", store_with_tasks());
+        desk.store = sync_round(&desk.store, &mut desk.state, &vault).unwrap();
+        let old_copy = desk.store.clone();
+        let id = desk.store.items()[0].id;
+        desk.act(Action::Rename {
+            id,
+            title: "Write the final report".into(),
+        });
+        desk.store = sync_round(&desk.store, &mut desk.state, &vault).unwrap();
+
+        let mut second = Device::new("second", old_copy);
+        let only_here = NewItem::new("Only on the second desktop");
+        let only_id = only_here.id;
+        second
+            .store
+            .add(only_here, Target::Idea, Utc::now())
+            .unwrap();
+        let mut round = Round::begin(&second.store, &mut second.state, &vault).unwrap();
+        assert!(round.joining());
+        second.store = round.merge(&second.store, &mut second.state);
+        round
+            .finish(&second.store, &mut second.state, &vault)
+            .unwrap();
+        assert_eq!(second.item(id).unwrap().title, "Write the final report");
+
+        desk.store = sync_round(&desk.store, &mut desk.state, &vault).unwrap();
+        assert!(desk.item(only_id).is_some());
+        second.store = sync_round(&second.store, &mut second.state, &vault).unwrap();
+        assert_same(&desk, &second);
+        second.store.check_invariants().unwrap();
+    }
+
+    /// T34: a change made while the round waits for the storage is merged in and sent, not lost.
+    #[test]
+    fn a_change_during_the_round_is_kept_and_sent() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = folder_vaults(dir.path());
+        let vault = Vault::create(&folder, "passphrase", fast()).unwrap();
+        let mut desk = Device::new("desk", store_with_tasks());
+        let mut phone = Device::new("phone", Store::new());
+        desk.store = sync_round(&desk.store, &mut desk.state, &vault).unwrap();
+        phone.store = sync_round(&phone.store, &mut phone.state, &vault).unwrap();
+
+        let id = desk.store.items()[1].id;
+        phone.act(Action::SetNote {
+            id,
+            note: "from the phone".into(),
+        });
+        phone.store = sync_round(&phone.store, &mut phone.state, &vault).unwrap();
+
+        let mut round = Round::begin(&desk.store, &mut desk.state, &vault).unwrap();
+        assert!(!round.joining());
+        assert!(round.fetched());
+        desk.act(Action::Rename {
+            id,
+            title: "Renamed meanwhile".into(),
+        });
+        desk.store = round.merge(&desk.store, &mut desk.state);
+        round.finish(&desk.store, &mut desk.state, &vault).unwrap();
+        assert_eq!(desk.item(id).unwrap().title, "Renamed meanwhile");
+        assert_eq!(desk.item(id).unwrap().note, "from the phone");
+
+        phone.store = sync_round(&phone.store, &mut phone.state, &vault).unwrap();
+        assert_eq!(phone.item(id).unwrap().title, "Renamed meanwhile");
+        assert_same(&desk, &phone);
     }
 }

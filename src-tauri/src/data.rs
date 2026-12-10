@@ -203,11 +203,38 @@ impl Data {
         })
     }
 
-    /// Hand the current store to the saver, unless read-only.
+    /// Hand the current store to the saver, unless read-only, and tell the sync.
     fn save(&self, store: &Store) {
         if let Some(saver) = lock(&self.saver).as_ref() {
             saver.save(store.clone());
+            crate::sync_run::changed();
         }
+    }
+
+    /// Whether the data are loaded and saved (not read-only after a load problem).
+    pub fn writable(&self) -> bool {
+        lock(&self.saver).is_some()
+    }
+
+    /// For the sync: turn the current store into `merge`'s result and write it at once, so that
+    /// the sync state saved afterwards never runs ahead of the file. The undo history goes when
+    /// the items changed, as after a change from outside. Returns the result and whether it
+    /// differs; `None` while read-only.
+    pub fn merge_and_save(
+        &self,
+        merge: impl FnOnce(&Store) -> Store,
+    ) -> Option<std::io::Result<(Store, bool)>> {
+        let mut session = self.session();
+        let saver = lock(&self.saver);
+        let saver = saver.as_ref()?;
+        let current = session.store().clone();
+        let merged = merge(&current);
+        let differs = merged != current;
+        if differs {
+            session.replace(merged.clone());
+        }
+        saver.save(merged.clone());
+        Some(saver.flush().map(|()| (merged, differs)))
     }
 
     /// Write what is pending, e.g. before quitting.
@@ -294,6 +321,7 @@ pub fn watch(app: &AppHandle) {
                 }
                 data.session().replace(loaded.store);
                 changed(&handle);
+                crate::sync_run::changed();
             }
             Err(e) => eprintln!(
                 "tasqlet: {} changed but cannot be read: {e}",

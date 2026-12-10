@@ -17,8 +17,8 @@ use tasqlet_sync::setup::{self, PassphraseProblem, Setup, Storage};
 use tasqlet_sync::{ProbeCause, ProbeStep, SyncError, TransportError};
 
 const KEYRING_SERVICE: &str = "tasqlet";
-const S3_SECRET: &str = "sync-s3-secret";
-const VAULT_KEY: &str = "sync-vault-key";
+pub(crate) const S3_SECRET: &str = "sync-s3-secret";
+pub(crate) const VAULT_KEY: &str = "sync-vault-key";
 
 /// The provider list last loaded, for resolving the endpoint the user picks from it.
 static LIST: Mutex<Option<ProviderList>> = Mutex::new(None);
@@ -27,7 +27,7 @@ fn config_dir() -> Result<PathBuf, String> {
     tasqlet_core::jira::config_dir().ok_or_else(|| "no config folder".to_owned())
 }
 
-fn setup_path() -> Result<PathBuf, String> {
+pub(crate) fn setup_path() -> Result<PathBuf, String> {
     Ok(config_dir()?.join(setup::SETUP_FILE))
 }
 
@@ -114,7 +114,7 @@ pub fn sync_open_link(url: String) -> Result<(), String> {
 }
 
 /// What the interface needs to tell a transport error apart (A24); the text is the detail.
-fn kind(e: &TransportError) -> &'static str {
+pub(crate) fn kind(e: &TransportError) -> &'static str {
     match e {
         TransportError::InvalidKey(_) => "other",
         TransportError::Unreachable(_) => "unreachable",
@@ -169,7 +169,7 @@ pub fn sync_suggest_passphrase() -> Result<String, String> {
 
 /// The keyring entry `name` of one setup. The device ID is part of the name, so that instances with
 /// their own config folder (tests, two desktops on one machine) keep their secrets apart.
-fn entry(name: &str, device: &str) -> Result<Entry, String> {
+pub(crate) fn entry(name: &str, device: &str) -> Result<Entry, String> {
     Entry::new(KEYRING_SERVICE, &format!("{name}:{device}")).map_err(|e| format!("keyring: {e}"))
 }
 
@@ -190,7 +190,7 @@ pub async fn sync_save(
     passphrase: String,
     create: bool,
 ) -> Result<Value, String> {
-    blocking(move || {
+    let saved = blocking(move || {
         if create && setup::check_passphrase(&passphrase) == Err(PassphraseProblem::TooShort) {
             return Err("too_short".into());
         }
@@ -205,6 +205,7 @@ pub async fn sync_save(
             }
             other => other.to_string(),
         })?;
+        let _rounds = crate::sync_run::exclusive();
         let path = setup_path()?;
         let previous = Setup::load(&path).map_err(|e| format!("sync.json: {e}"))?;
         let device = setup::new_device_id().map_err(|e| e.to_string())?;
@@ -226,7 +227,11 @@ pub async fn sync_save(
         }
         Ok(status_of(Some(&setup)))
     })
-    .await
+    .await;
+    if saved.is_ok() {
+        crate::sync_run::now();
+    }
+    saved
 }
 
 fn status_of(setup: Option<&Setup>) -> Value {
@@ -246,8 +251,9 @@ pub fn sync_status() -> Result<Value, String> {
 /// End the sync on this device: setup, secrets and the sync state go; the data stay, and so does
 /// the vault in the storage for the other devices.
 #[tauri::command]
-pub async fn sync_remove() -> Result<(), String> {
-    blocking(|| {
+pub async fn sync_remove(app: tauri::AppHandle) -> Result<(), String> {
+    let removed = blocking(|| {
+        let _rounds = crate::sync_run::exclusive();
         let path = setup_path()?;
         let setup = Setup::load(&path).map_err(|e| format!("sync.json: {e}"))?;
         Setup::remove(&path).map_err(|e| format!("sync.json: {e}"))?;
@@ -266,5 +272,7 @@ pub async fn sync_remove() -> Result<(), String> {
             None => Ok(()),
         }
     })
-    .await
+    .await;
+    crate::sync_run::reset(&app);
+    removed
 }
