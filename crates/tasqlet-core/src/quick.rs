@@ -80,6 +80,16 @@ pub fn parse(input: &str, today: NaiveDate) -> QuickEntry {
 /// Parse with the learned Jira projects: a bare key of a known project becomes a resource and
 /// stays in the title. Jira links in the same input count as learned already.
 pub fn parse_with(input: &str, today: NaiveDate, jira: &JiraProjects) -> QuickEntry {
+    parse_inner(input, today, jira, true)
+}
+
+/// Parse on a device that does not delegate (the phone, Tasqlet-Android A12): `@Name` is no
+/// shortcut there and stays in the title, so nothing captured vanishes into "Delegiert".
+pub fn parse_undelegated(input: &str, today: NaiveDate) -> QuickEntry {
+    parse_inner(input, today, &JiraProjects::default(), false)
+}
+
+fn parse_inner(input: &str, today: NaiveDate, jira: &JiraProjects, delegate: bool) -> QuickEntry {
     let (input, rest) = input.split_once('\n').unwrap_or((input, ""));
     let all_words = || input.split_whitespace().chain(rest.split_whitespace());
     let mut jira = jira.clone();
@@ -92,7 +102,9 @@ pub fn parse_with(input: &str, today: NaiveDate, jira: &JiraProjects) -> QuickEn
     // from a bare Jira key.
     let mut found: Vec<(NewResource, bool)> = Vec::new();
     for word in input.split_whitespace() {
-        if let Some(rest) = word.strip_prefix('@') {
+        if let Some(rest) = word.strip_prefix('@')
+            && delegate
+        {
             let name = person(rest);
             if entry.delegate_to.is_none() && !name.is_empty() {
                 entry.delegate_to = Some(name.to_string());
@@ -280,6 +292,17 @@ fn numeric_date(w: &str, today: NaiveDate) -> Option<NaiveDate> {
 mod tests {
     use super::*;
     use crate::model::ResourceType;
+
+    #[test]
+    fn without_delegation_a_name_stays_in_the_title() {
+        let today = NaiveDate::from_ymd_opt(2026, 12, 10).unwrap();
+        let e = parse_undelegated("Vertrag @Ben schicken !morgen https://example.org", today);
+        assert_eq!(e.title, "Vertrag @Ben schicken");
+        assert_eq!(e.delegate_to, None);
+        assert_eq!(e.target(Target::Focus), Target::Focus);
+        assert_eq!(e.date, NaiveDate::from_ymd_opt(2026, 12, 11));
+        assert_eq!(e.resources.len(), 1);
+    }
 
     /// Tuesday, 24 November 2026.
     fn today() -> NaiveDate {
