@@ -21,6 +21,8 @@
     watchSettings,
     getSettings,
     openSettings,
+    syncActivity,
+    watchSyncActivity,
     setPinned,
     setWide,
     type DropEvent,
@@ -31,7 +33,8 @@
   import { MANY_IN_FOCUS } from "./lib/queue";
   import { showToast } from "./lib/toast.svelte";
   import { aiText } from "./lib/ai";
-  import type { Act, Item, Snapshot } from "./lib/types";
+  import type { Act, Item, Snapshot, SyncRunProblem } from "./lib/types";
+  import { runText } from "./lib/sync";
   import Notice from "./lib/ui/Notice.svelte";
   import ElaborateView from "./lib/ui/ElaborateView.svelte";
   import DelegatedView from "./lib/ui/DelegatedView.svelte";
@@ -139,7 +142,9 @@
       settings = false;
       pinned = false;
     };
+    void refreshSync();
     const stops = [
+      watchSyncActivity(() => void refreshSync()),
       watchShown(shown),
       watchHidden(hidden),
       watchChanged(reload),
@@ -157,6 +162,20 @@
     ];
     return () => stops.forEach((stop) => void stop.then((f) => f()));
   });
+
+  /** Why the last sync round failed, for the hint in the status bar (T37); null while it works. */
+  let syncError = $state<SyncRunProblem | null>(null);
+  async function refreshSync() {
+    try {
+      syncError = (await syncActivity()).error?.kind ?? null;
+    } catch {
+      syncError = null;
+    }
+  }
+  function openSyncSettings() {
+    if (inTauri()) void openSettings("sync");
+    else settings = true;
+  }
 
   /** Whether a text field has the focus: then keys and pasting belong to it. */
   const typing = (target: EventTarget | null) =>
@@ -459,6 +478,11 @@
           <Coffee size={13} />{t("On a break")}
         {/if}
       </span>
+      {#if syncError}
+        <button class="sync-failed" title={runText(syncError)} onclick={openSyncSettings}>
+          <TriangleAlert size={13} />{t("Sync failed")}
+        </button>
+      {/if}
       <span class="hint">{t("Esc hides the popover")}</span>
     </footer>
     <Toast />
@@ -554,6 +578,21 @@
   }
   footer .state.warn {
     color: var(--sx-warn);
+  }
+  footer .sync-failed {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 6px;
+    font: inherit;
+    color: var(--sx-warn);
+    background: none;
+    border: none;
+    border-radius: var(--sx-radius-s, 4px);
+    cursor: pointer;
+  }
+  footer .sync-failed:hover {
+    background: var(--sx-hover, rgba(127, 127, 127, 0.12));
   }
   .head {
     display: flex;

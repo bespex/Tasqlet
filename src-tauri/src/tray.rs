@@ -2,7 +2,8 @@
 //! it reports the left click, so a click opens the popover and the menu sits on the right click.
 //!
 //! The icon shows the number of focus items, a dot while a task is active and a cup during a break
-//! (docs/KONZEPT.md 4), drawn into the app icon so it works on every desktop. The tooltip and the
+//! (docs/KONZEPT.md 4), and an exclamation mark in the bottom left while the sync fails (T37), drawn
+//! into the app icon so it works on every desktop. The tooltip and the
 //! first menu line show the state: `▶ CORE-418: Webhook-Auth (1/3) · Danach: Release-Notes`.
 
 use std::sync::Mutex;
@@ -27,6 +28,8 @@ struct Shown {
     /// The current task and its resources for the menu: most important first, with the digit.
     current: Option<Id>,
     resources: Vec<(Id, String, Option<u8>)>,
+    /// The last sync round failed (T37).
+    sync_failed: bool,
 }
 
 struct TasqletTray {
@@ -116,6 +119,7 @@ pub fn refresh(app: &AppHandle) {
                     .collect()
             })
             .unwrap_or_default(),
+        sync_failed: crate::sync_run::failed(),
     };
     {
         let mut last = lock(&state.shown);
@@ -182,6 +186,9 @@ impl ksni::Tray for TasqletTray {
                     Some(Mode::Break) => draw_cup(&mut data, *size),
                     _ => {}
                 }
+                if self.shown.sync_failed {
+                    draw_warning(&mut data, *size);
+                }
                 Icon {
                     width: *size,
                     height: *size,
@@ -194,7 +201,11 @@ impl ksni::Tray for TasqletTray {
     fn tool_tip(&self) -> ToolTip {
         ToolTip {
             title: self.shown.status.clone(),
-            description: t(Key::ClickHint).into(),
+            description: if self.shown.sync_failed {
+                format!("{} · {}", t(Key::SyncFailed), t(Key::ClickHint))
+            } else {
+                t(Key::ClickHint).into()
+            },
             ..Default::default()
         }
     }
@@ -226,6 +237,19 @@ impl ksni::Tray for TasqletTray {
             .into(),
             MenuItem::Separator,
         ];
+        if self.shown.sync_failed {
+            items.push(
+                StandardItem {
+                    label: format!("⚠ {} …", t(Key::SyncFailed)),
+                    activate: Box::new(|t: &mut Self| {
+                        let _ = crate::settings_window::open_at(&t.app, Some("sync"));
+                    }),
+                    ..Default::default()
+                }
+                .into(),
+            );
+            items.push(MenuItem::Separator);
+        }
         // The resources of the current task, straight from the menu without the popover (5).
         if let Some(task) = self
             .shown
@@ -334,6 +358,8 @@ const WHITE: [u8; 4] = [255, 255, 255, 255];
 const INK: [u8; 4] = [255, 29, 27, 24];
 /// Blue dot for "in Arbeit", a clear contrast to the orange icon.
 const BLUE: [u8; 4] = [255, 47, 129, 247];
+/// Yellow of the warning for a failed sync; the white ring sets it off the orange icon.
+const AMBER: [u8; 4] = [255, 250, 190, 30];
 
 fn setter(data: &mut [u8], size: i32) -> impl FnMut(i32, i32, [u8; 4]) + '_ {
     move |x, y, px| {
@@ -397,11 +423,17 @@ fn draw_badge(data: &mut [u8], size: i32, count: usize) {
     }
 }
 
-/// Filled circle with a white ring in the bottom right corner; returns its centre and radius.
+/// Filled circle with a white ring in the bottom right corner; returns its centre.
 fn draw_disc(data: &mut [u8], size: i32, outer: i32, fill: [u8; 4]) -> (i32, i32) {
+    draw_disc_at(data, size, outer, fill, false)
+}
+
+/// Like [`draw_disc`], in the bottom left corner if `left`.
+fn draw_disc_at(data: &mut [u8], size: i32, outer: i32, fill: [u8; 4], left: bool) -> (i32, i32) {
     let s = (size / 32).max(1);
     let (outer, inner) = (outer * s, outer * s - (3 * s) / 2);
-    let (cx, cy) = (size - outer - 1, size - outer - 1);
+    let cx = if left { outer } else { size - outer - 1 };
+    let cy = size - outer - 1;
     let mut set = setter(data, size);
     for y in cy - outer..=cy + outer {
         for x in cx - outer..=cx + outer {
@@ -417,6 +449,20 @@ fn draw_disc(data: &mut [u8], size: i32, outer: i32, fill: [u8; 4]) -> (i32, i32
 /// Dot for "in Arbeit".
 fn draw_dot(data: &mut [u8], size: i32) {
     draw_disc(data, size, 6, BLUE);
+}
+
+/// An exclamation mark on a yellow disc in the bottom left corner: the sync failed (T37).
+fn draw_warning(data: &mut [u8], size: i32) {
+    let s = (size / 32).max(1);
+    let (cx, cy) = draw_disc_at(data, size, 8, AMBER, true);
+    let mut set = setter(data, size);
+    // Centred on the disc, which is an odd number of pixels wide: a stroke of odd width (3 px at
+    // 32 px), rows -4..=1, a gap, the point at 3..=4.
+    for dy in (-4 * s..2 * s).chain(3 * s..5 * s) {
+        for dx in -s..=s {
+            set(cx + dx, cy + dy, INK);
+        }
+    }
 }
 
 /// A cup on a white disc for "Pause": body, handle and a line of steam, 8×7 pixels at 32 px.
@@ -467,6 +513,36 @@ mod tests {
             assert!(count(&data, WHITE) > 0 && count(&data, INK) > count(&data, WHITE));
             let bottom_left = (((size - 1) * size) * 4) as usize;
             assert_eq!(&data[bottom_left..bottom_left + 4], &[0, 0, 0, 0]);
+        }
+    }
+
+    #[test]
+    fn warning_stays_in_the_bottom_left() {
+        for size in [32, 64] {
+            let mut data = blank(size);
+            draw_warning(&mut data, size);
+            assert!(count(&data, AMBER) > 10 && count(&data, INK) > 5);
+            let top_right = ((size - 1) * 4) as usize;
+            assert_eq!(&data[top_right..top_right + 4], &[0, 0, 0, 0]);
+            let bottom_right = ((size * size - 1) * 4) as usize;
+            assert_eq!(&data[bottom_right..bottom_right + 4], &[0, 0, 0, 0]);
+            // The mark sits in the middle of the disc, both ways.
+            let bbox = |px: [u8; 4]| {
+                let at: Vec<(i32, i32)> = (0..size * size)
+                    .filter(|i| data[(*i * 4) as usize..(*i * 4 + 4) as usize] == px)
+                    .map(|i| (i % size, i / size))
+                    .collect();
+                let xs = at.iter().map(|p| p.0);
+                let ys = at.iter().map(|p| p.1);
+                (
+                    xs.clone().min().unwrap() + xs.max().unwrap(),
+                    ys.clone().min().unwrap() + ys.max().unwrap(),
+                )
+            };
+            let (disc_x, disc_y) = bbox(WHITE);
+            let (mark_x, mark_y) = bbox(INK);
+            assert_eq!(mark_x, disc_x, "horizontally at {size} px");
+            assert!((mark_y - disc_y).abs() <= 1, "vertically at {size} px");
         }
     }
 

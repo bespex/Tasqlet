@@ -15,6 +15,7 @@
     setToggleKey,
     suspendToggleKey,
     setWindowForm,
+    watchSettingsSection,
   } from "../backend";
   import { currentLang, setLang, systemLang, t } from "../i18n";
   import { comboFromEvent, keyLabel } from "../keys";
@@ -30,7 +31,10 @@
   let s = $state<Settings | null>(initial ?? null);
 
   type Section = "general" | "theme" | "sync" | "jira";
-  let section = $state<Section>("general");
+  const isSection = (v: string | null): v is Section => ["general", "theme", "sync", "jira"].includes(v ?? "");
+  // The window can be opened at a section (`?section=sync`, from the hint on a failed sync, T37).
+  const asked = typeof location !== "undefined" ? new URLSearchParams(location.search).get("section") : null;
+  let section = $state<Section>(isSection(asked) ? asked : "general");
   const sections: { id: Section; label: string }[] = $derived([
     { id: "general", label: t("General") },
     { id: "theme", label: t("Theme") },
@@ -42,6 +46,10 @@
   const load = () => getSettings().then((v) => (s = v));
   onMount(() => {
     if (!initial) void load();
+    const stop = watchSettingsSection((v) => {
+      if (isSection(v)) section = v;
+    });
+    return () => void stop.then((f) => f());
   });
 
   async function guard(job: () => Promise<void>) {

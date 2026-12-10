@@ -127,7 +127,7 @@ Browser-Vorschau prüfen.
 | `src-tauri/src/search.rs` | Befehl `search` (Treffer im Snapshot-Format) |
 | `src-tauri/src/capture.rs` | Befehle `parse_quick`, `capture`, `undo` für die Schnelleingabe |
 | `src-tauri/src/data.rs` | `Session` der App, Speichern im Hintergrund, Neuladen bei Änderung von außen, Ereignis `store-changed` |
-| `src-tauri/src/tray.rs` | Tray (`ksni`): Symbol mit Zahl, Punkt, Tasse; Tooltip; Menü |
+| `src-tauri/src/tray.rs` | Tray (`ksni`): Symbol mit Zahl, Punkt, Tasse und Warnmarke bei fehlgeschlagenem Abgleich; Tooltip; Menü |
 | `src-tauri/src/sync_setup.rs`, `src/lib/ui/SyncView.svelte`, `src/lib/sync.ts` | Bereich „Abgleich“ der Einstellungen (Tasqlet-Android T19): Anbieterliste, bestätigter Endpunkt, Verbindungstest, Passphrase; Geheimnisse im Schlüsselbund (`keyring`, Secret Service), Meldungen je Fehlerart |
 | `src-tauri/src/sync_run.rs` | Abgleich im Hintergrund (Tasqlet-Android T34): eigener Thread, Runde kurz nach jeder Änderung, beim Öffnen des Popovers (höchstens alle 30 s), alle 5 Minuten, beim Start und nach der Einrichtung; Neubeitritt bei fehlenden Paketen; Stand für die Statusanzeige im Bereich „Abgleich“ (`sync_activity` mit Einträgen mit Konfliktkopie, `sync_now`, Ereignis `sync-activity`) |
 | `src-tauri/src/settings_window.rs` | Einstellungen als eigenes Fenster (`?view=settings`, D40): öffnen (`open_settings`, Tray-Menü), `is_open` hält das Popover offen, beim Schließen `popover::refocus` |

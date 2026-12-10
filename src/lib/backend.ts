@@ -198,8 +198,14 @@ export async function restoreBackup(): Promise<void> {
 }
 
 /** Opens the settings in a window of their own (D40); the preview shows them in the popover. */
-export async function openSettings(): Promise<void> {
-  if (inTauri()) await invoke("open_settings");
+export async function openSettings(section: string | null = null): Promise<void> {
+  if (inTauri()) await invoke("open_settings", { section });
+}
+
+/** Calls back when the open settings window is asked to show a section. */
+export async function watchSettingsSection(onSection: (section: string) => void): Promise<() => void> {
+  if (!inTauri()) return () => {};
+  return listen<string>("settings-section", (e) => onSection(e.payload));
 }
 
 /** Tells a window built hidden that its page is drawn with its data, so it shows now. */

@@ -117,10 +117,18 @@ pub fn exclusive() -> MutexGuard<'static, ()> {
 
 /// Forget the outcome of earlier rounds, after the sync was ended.
 pub fn reset(app: &AppHandle) {
-    let mut a = lock(&ACTIVITY_NOW);
-    a.last_ok = None;
-    a.error = None;
-    let _ = app.emit(ACTIVITY, a.clone());
+    {
+        let mut a = lock(&ACTIVITY_NOW);
+        a.last_ok = None;
+        a.error = None;
+    }
+    let _ = app.emit(ACTIVITY, activity());
+    crate::tray::refresh(app);
+}
+
+/// Whether the last round failed, for the hint in tray and popover (T37).
+pub fn failed() -> bool {
+    lock(&ACTIVITY_NOW).error.is_some()
 }
 
 fn activity() -> Activity {
@@ -228,19 +236,22 @@ fn run(app: &AppHandle) {
 }
 
 fn finish(app: &AppHandle, outcome: Result<(), Failure>) {
-    let mut a = lock(&ACTIVITY_NOW);
-    a.running = false;
-    match outcome {
-        Ok(()) => {
-            a.last_ok = Some(Utc::now());
-            a.error = None;
-        }
-        Err(f) => {
-            eprintln!("tasqlet: sync failed ({}): {}", f.kind, f.detail);
-            a.error = Some(f);
+    {
+        let mut a = lock(&ACTIVITY_NOW);
+        a.running = false;
+        match outcome {
+            Ok(()) => {
+                a.last_ok = Some(Utc::now());
+                a.error = None;
+            }
+            Err(f) => {
+                eprintln!("tasqlet: sync failed ({}): {}", f.kind, f.detail);
+                a.error = Some(f);
+            }
         }
     }
-    let _ = app.emit(ACTIVITY, a.clone());
+    let _ = app.emit(ACTIVITY, activity());
+    crate::tray::refresh(app);
 }
 
 fn round(app: &AppHandle, setup: &Setup) -> Result<(), Failure> {

@@ -256,6 +256,7 @@ export const de: Record<string, string> = {
   Tested: "Geprüft",
   "Own folder": "Eigener Ordner",
   "Sync now": "Jetzt abgleichen",
+  "Sync failed": "Abgleich fehlgeschlagen",
   "Syncing …": "Gleicht ab …",
   "Last sync": "Letzter Abgleich",
   "not yet": "noch nicht",

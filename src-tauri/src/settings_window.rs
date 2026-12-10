@@ -10,12 +10,16 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::{
+    AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+};
 
 use crate::i18n::{Key, t};
 use crate::popover;
 
 pub const LABEL: &str = "settings";
+/// Event to an open settings window: show this section.
+pub const SECTION: &str = "settings-section";
 
 /// Set before the window is built and cleared when it is gone: the popover loses the focus to the
 /// new window possibly before that window counts as visible.
@@ -27,32 +31,41 @@ const READY_TIMEOUT_MS: u64 = 1500;
 /// Open the settings, or bring them to the front. Async: building a window in a synchronous
 /// command can block the main thread.
 #[tauri::command]
-pub async fn open_settings(app: AppHandle) -> Result<(), String> {
-    open(&app)
+pub async fn open_settings(app: AppHandle, section: Option<String>) -> Result<(), String> {
+    open_at(&app, section.as_deref())
 }
 
 pub fn open(app: &AppHandle) -> Result<(), String> {
+    open_at(app, None)
+}
+
+/// Open the settings at a section (`sync`, …); an open window switches to it.
+pub fn open_at(app: &AppHandle, section: Option<&str>) -> Result<(), String> {
+    let section = section.filter(|s| s.chars().all(|c| c.is_ascii_lowercase()));
     if let Some(w) = app.get_webview_window(LABEL) {
+        if let Some(section) = section {
+            let _ = app.emit_to(LABEL, SECTION, section);
+        }
         let _ = w.unminimize();
         let _ = w.show();
         return w.set_focus().map_err(|e| e.to_string());
     }
     OPEN.store(true, Ordering::Relaxed);
-    let w = WebviewWindowBuilder::new(
-        app,
-        LABEL,
-        WebviewUrl::App("index.html?view=settings".into()),
-    )
-    .title(format!("{} – Tasqlet", t(Key::Settings)))
-    .inner_size(820.0, 720.0)
-    .min_inner_size(560.0, 420.0)
-    .center()
-    .visible(false)
-    .build()
-    .map_err(|e| {
-        OPEN.store(false, Ordering::Relaxed);
-        e.to_string()
-    })?;
+    let url = match section {
+        Some(section) => format!("index.html?view=settings&section={section}"),
+        None => "index.html?view=settings".to_owned(),
+    };
+    let w = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App(url.into()))
+        .title(format!("{} – Tasqlet", t(Key::Settings)))
+        .inner_size(820.0, 720.0)
+        .min_inner_size(560.0, 420.0)
+        .center()
+        .visible(false)
+        .build()
+        .map_err(|e| {
+            OPEN.store(false, Ordering::Relaxed);
+            e.to_string()
+        })?;
     let handle = app.clone();
     w.on_window_event(move |event| {
         if let WindowEvent::Destroyed = event {

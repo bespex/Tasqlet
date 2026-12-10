@@ -58,6 +58,7 @@ pub enum Key {
     ClickHint,
     OpenAll,
     Settings,
+    SyncFailed,
 }
 
 fn text(lang: Lang, key: Key) -> &'static str {
@@ -89,6 +90,8 @@ fn text(lang: Lang, key: Key) -> &'static str {
         (Lang::En, OpenAll) => "Open all resources",
         (Lang::De, ClickHint) => "Klick öffnet Tasqlet",
         (Lang::En, ClickHint) => "Click to open Tasqlet",
+        (Lang::De, SyncFailed) => "Abgleich fehlgeschlagen",
+        (Lang::En, SyncFailed) => "Sync failed",
     }
 }
 
@@ -101,7 +104,7 @@ mod tests {
         use Key::*;
         for key in [
             Open, Capture, Pause, Resume, Finish, Quit, Idle, Ready, After, BreakThen, ClickHint,
-            OpenAll,
+            OpenAll, Settings, SyncFailed,
         ] {
             assert!(!text(Lang::De, key).is_empty());
             assert!(!text(Lang::En, key).is_empty());
