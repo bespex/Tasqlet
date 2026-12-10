@@ -232,5 +232,17 @@ export type SyncStep = "connect" | "write" | "read" | "list" | "delete";
 export type SyncProblem =
   "unreachable" | "unauthorized" | "forbidden" | "not_found" | "clock_skew" | "unavailable" | "inconsistent" | "other";
 
+/** Why the last sync round failed: the kinds of the connection test (A24), and those only a round
+ *  meets: the keyring, a key that does not open the vault, no vault, unexpected data, local files. */
+export type SyncRunProblem = SyncProblem | "keyring" | "wrong_key" | "no_vault" | "unexpected" | "files";
+
+/** The running sync (T21): round running, last success, last error, open entries with a conflict copy. */
+export interface SyncActivity {
+  running: boolean;
+  last_ok: string | null;
+  error: { kind: SyncRunProblem; detail: string } | null;
+  conflicts: { id: string; title: string }[];
+}
+
 /** Result of the connection test; on success whether the storage holds a vault already. */
 export type SyncTest = { ok: true; vault: boolean } | { ok: false; step: SyncStep; kind: SyncProblem; detail: string };

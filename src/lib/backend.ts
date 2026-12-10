@@ -25,6 +25,8 @@ import type {
   Settings,
   SidebarSide,
   Snapshot,
+  SyncActivity,
+  SyncRunProblem,
   SyncSetup,
   SyncStorage,
   SyncTest,
@@ -670,4 +672,33 @@ export async function syncStatus(): Promise<SyncSetup | null> {
 export async function syncRemove(): Promise<void> {
   if (inTauri()) return invoke("sync_remove");
   keepSync(null);
+}
+
+/** The preview pretends a round three minutes ago and one entry with a conflict copy. */
+const previewActivity: SyncActivity = {
+  running: false,
+  last_ok: new Date(Date.now() - 3 * 60_000).toISOString(),
+  error: null,
+  conflicts: [{ id: "preview-conflict", title: "Quartalsbericht abschließen" }],
+};
+
+/** The running sync: last round, its error, entries with a conflict copy (T21). */
+export async function syncActivity(): Promise<SyncActivity> {
+  if (inTauri()) return invoke<SyncActivity>("sync_activity");
+  // `sessionStorage["tq-sync-error"] = "unreachable"` shows a failed round in the preview.
+  const kind = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("tq-sync-error") : null;
+  const error = kind ? { kind: kind as SyncRunProblem, detail: "connection refused (preview)" } : null;
+  return { ...previewActivity, error };
+}
+
+/** Starts a round now. */
+export async function syncNow(): Promise<void> {
+  if (inTauri()) return invoke("sync_now");
+  previewActivity.last_ok = new Date().toISOString();
+}
+
+/** Calls back when a round starts or ends. */
+export async function watchSyncActivity(onChange: () => void): Promise<() => void> {
+  if (!inTauri()) return () => {};
+  return listen("sync-activity", onChange);
 }

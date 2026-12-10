@@ -167,7 +167,8 @@ pub fn run() {
             sync_setup::sync_save,
             sync_setup::sync_status,
             sync_setup::sync_remove,
-            sync_run::sync_activity
+            sync_run::sync_activity,
+            sync_run::sync_now
         ])
         .setup(move |app| {
             let handle = app.handle().clone();

@@ -1,10 +1,14 @@
 <script lang="ts">
   // The section "Sync" of the settings (Tasqlet-Android T19): without a setup an assistant in steps —
   // storage, place and endpoint (confirmed before any credential, A7), access with connection test
-  // (A24), vault with passphrase — and with one the setup and a way to end it. The status of the
-  // running sync follows with T21.
-  import { onMount } from "svelte";
+  // (A24), vault with passphrase — and with one the status of the running sync (T21: last round,
+  // its error, entries with a conflict copy), the setup and a way to end it.
+  import { onDestroy, onMount } from "svelte";
   import {
+    syncActivity,
+    syncNow,
+    watchChanged,
+    watchSyncActivity,
     syncOpenLink,
     syncProviders,
     syncRemove,
@@ -15,8 +19,17 @@
     syncTest,
   } from "../backend";
   import { currentLang, t } from "../i18n";
-  import { accessFields, endpointFields, pick, problemText, saveText, storageText } from "../sync";
-  import type { Provider, ProviderList, ResolvedEndpoint, SyncSetup, SyncStorage, SyncTest } from "../types";
+  import { ageLabel } from "../format";
+  import { accessFields, endpointFields, pick, problemText, runText, saveText, storageText } from "../sync";
+  import type {
+    Provider,
+    ProviderList,
+    ResolvedEndpoint,
+    SyncActivity,
+    SyncSetup,
+    SyncStorage,
+    SyncTest,
+  } from "../types";
 
   let setup = $state<SyncSetup | null | undefined>(undefined);
   let list = $state<ProviderList | null>(null);
@@ -38,11 +51,40 @@
   let showPassphrase = $state(false);
   let saving = $state(false);
   let removing = $state(false);
+  let activity = $state<SyncActivity | null>(null);
+  /** Advances every half minute, so "3 min ago" keeps up. */
+  let clock = $state(Date.now());
+  const stops: (() => void)[] = [];
+
+  async function refreshActivity() {
+    try {
+      activity = await syncActivity();
+    } catch (e) {
+      problem = String(e);
+    }
+  }
+
+  async function syncNowClick() {
+    await syncNow();
+    await refreshActivity();
+  }
+
+  const lastText = $derived.by(() => {
+    if (!activity?.last_ok) return t("not yet");
+    return ageLabel(activity.last_ok, new Date(clock));
+  });
 
   const lang = $derived(currentLang());
   const provider = $derived(choice && choice !== "folder" ? choice : null);
 
+  onDestroy(() => stops.forEach((stop) => stop()));
+
   onMount(async () => {
+    const timer = setInterval(() => (clock = Date.now()), 30_000);
+    stops.push(() => clearInterval(timer));
+    stops.push(await watchSyncActivity(refreshActivity));
+    stops.push(await watchChanged(refreshActivity));
+    void refreshActivity();
     try {
       setup = await syncStatus();
     } catch (e) {
@@ -189,6 +231,32 @@
 {#if setup === undefined}
   <p class="hint">{t("Loading …")}</p>
 {:else if setup}
+  <section class="card">
+    <div class="head">
+      <h3>{t("Status")}</h3>
+      <button onclick={syncNowClick} disabled={activity?.running}>
+        {activity?.running ? t("Syncing …") : t("Sync now")}
+      </button>
+    </div>
+    <dl>
+      <dt>{t("Last sync")}</dt>
+      <dd>{lastText}</dd>
+    </dl>
+    {#if activity?.error}
+      <p class="warn" role="alert">{runText(activity.error.kind)}</p>
+      <p class="detail mono">{activity.error.detail}</p>
+    {/if}
+    {#if activity && activity.conflicts.length > 0}
+      <p class="hint">
+        {t(
+          "Two devices changed these notes at the same time. Both texts are kept, the other one below a line “--- Konflikt vom …”. Merge them and delete that line.",
+        )}
+      </p>
+      <ul class="conflicts">
+        {#each activity.conflicts as c (c.id)}<li>{c.title}</li>{/each}
+      </ul>
+    {/if}
+  </section>
   <section class="card">
     <div class="head">
       <h3>{t("Sync is set up")}</h3>
@@ -444,8 +512,19 @@
     margin: 0 0 8px;
     font-size: 14px;
   }
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
   .head h3 {
     margin: 0;
+  }
+  .conflicts {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    font-size: 13px;
   }
   h3.group {
     margin: 16px 0 8px;

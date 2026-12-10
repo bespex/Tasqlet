@@ -255,6 +255,23 @@ export const de: Record<string, string> = {
     "Die aktuelle Anbieterliste ließ sich nicht laden; das ist die Fassung vom {date}.",
   Tested: "Geprüft",
   "Own folder": "Eigener Ordner",
+  "Sync now": "Jetzt abgleichen",
+  "Syncing …": "Gleicht ab …",
+  "Last sync": "Letzter Abgleich",
+  "not yet": "noch nicht",
+  "Two devices changed these notes at the same time. Both texts are kept, the other one below a line “--- Konflikt vom …”. Merge them and delete that line.":
+    "Zwei Geräte haben diese Notizen gleichzeitig geändert. Beide Texte sind erhalten, der andere unter einer Zeile „--- Konflikt vom …“. Führe sie zusammen und lösche diese Zeile.",
+  "The keys of the sync are missing from the keyring. Set up the sync again.":
+    "Die Schlüssel des Abgleichs fehlen im Schlüsselbund. Richte den Abgleich neu ein.",
+  "The key in the keyring does not open the data in the storage. Set up the sync again.":
+    "Der Schlüssel im Schlüsselbund öffnet die Daten im Speicher nicht. Richte den Abgleich neu ein.",
+  "There are no Tasqlet data in the storage any more. Set up the sync again.":
+    "Im Speicher liegen keine Tasqlet-Daten mehr. Richte den Abgleich neu ein.",
+  "The storage holds data Tasqlet does not understand. Is another version of Tasqlet syncing?":
+    "Im Speicher liegen Daten, die Tasqlet nicht versteht. Gleicht eine andere Version von Tasqlet ab?",
+  "Tasqlet could not write its files on this computer.":
+    "Tasqlet konnte seine Dateien auf diesem Rechner nicht schreiben.",
+  "The sync failed.": "Der Abgleich ist fehlgeschlagen.",
   "Storage at a provider": "Speicher bei einem Anbieter",
   "Or a folder you already keep in step": "Oder ein Ordner, den du schon abgleichst",
   "A folder that another program keeps in step: Syncthing, a Nextcloud client, a network share.":

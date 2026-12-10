@@ -21,6 +21,14 @@ pub const STORE_RECORD: &str = "store";
 pub const COLLECTIONS: [&str; 2] = ["checklist", "resources"];
 /// Name of the sync state file beside `items.json` (A17).
 pub const STATE_FILE: &str = "sync-state.json";
+/// Start of the line before a conflict copy in a note (A20, A22).
+pub const CONFLICT_MARK: &str = "--- Konflikt vom ";
+
+/// Whether a note holds a conflict copy the user has not merged yet (T21).
+pub fn has_conflict_copy(note: &str) -> bool {
+    note.lines()
+        .any(|l| l.starts_with(CONFLICT_MARK) && l.trim_end().ends_with(" ---"))
+}
 
 /// The store as seen by the sync. `since` is [`SyncState::since`].
 pub fn doc_of(store: &Store, since: u64) -> Doc {
@@ -100,7 +108,7 @@ fn conflict_note(note: &str, other: &str, other_at: &Hlc) -> String {
         .and_then(DateTime::<Utc>::from_timestamp_millis)
         .map_or_else(String::new, |t| t.format("%Y-%m-%d %H:%M UTC").to_string());
     let sep = if note.is_empty() { "" } else { "\n\n" };
-    format!("{note}{sep}--- Konflikt vom {when} ---\n{other}")
+    format!("{note}{sep}{CONFLICT_MARK}{when} ---\n{other}")
 }
 
 /// Merge batches of other devices into `store` and return the result with its invariants
@@ -578,6 +586,8 @@ mod tests {
             "{note}"
         );
         assert!(note.contains("--- Konflikt vom "), "{note}");
+        assert!(has_conflict_copy(note), "{note}");
+        assert!(!has_conflict_copy("--- Konflikt vom ohne Ende"));
     }
 
     #[test]

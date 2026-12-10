@@ -123,10 +123,50 @@ pub fn reset(app: &AppHandle) {
     let _ = app.emit(ACTIVITY, a.clone());
 }
 
-/// The current activity, for the status display.
-#[tauri::command]
-pub fn sync_activity() -> Activity {
+fn activity() -> Activity {
     lock(&ACTIVITY_NOW).clone()
+}
+
+/// An open entry whose note holds a conflict copy.
+#[derive(Debug, Clone, Serialize)]
+pub struct Conflict {
+    pub id: String,
+    pub title: String,
+}
+
+/// What the status display shows (T21): the activity, and the open entries with a conflict copy
+/// in the note, while a sync is set up.
+#[derive(Debug, Clone, Serialize)]
+pub struct Status {
+    #[serde(flatten)]
+    pub activity: Activity,
+    pub conflicts: Vec<Conflict>,
+}
+
+#[tauri::command]
+pub fn sync_activity(app: AppHandle) -> Status {
+    let conflicts = app
+        .state::<Data>()
+        .store()
+        .items()
+        .iter()
+        .filter(|it| it.state != tasqlet_core::State::Done)
+        .filter(|it| tasqlet_core::sync::has_conflict_copy(&it.note))
+        .map(|it| Conflict {
+            id: it.id.to_string(),
+            title: it.title.clone(),
+        })
+        .collect();
+    Status {
+        activity: activity(),
+        conflicts,
+    }
+}
+
+/// Sync now, from the status display.
+#[tauri::command]
+pub fn sync_now() {
+    now();
 }
 
 /// Start the thread that runs the rounds; the first one runs at once.
@@ -182,7 +222,7 @@ fn run(app: &AppHandle) {
         return;
     }
     lock(&ACTIVITY_NOW).running = true;
-    let _ = app.emit(ACTIVITY, sync_activity());
+    let _ = app.emit(ACTIVITY, activity());
     let outcome = round(app, &setup);
     finish(app, outcome);
 }

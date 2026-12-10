@@ -1,7 +1,7 @@
 // The setup of the sync (Tasqlet-Android T19): what the assistant derives from the provider list and
 // how it tells the user what went wrong. The rules themselves are in `tasqlet_sync`.
 import { t, type Lang } from "./i18n";
-import type { Provider, ProviderText, SyncProblem, SyncStep, SyncStorage } from "./types";
+import type { Provider, ProviderText, SyncProblem, SyncRunProblem, SyncStep, SyncStorage } from "./types";
 
 /** Fields every S3 setup has; the other fields of a provider go into its endpoint. */
 export const S3_FIELDS = ["bucket", "access_key_id", "secret_access_key"];
@@ -42,6 +42,26 @@ export function problemText(kind: SyncProblem, step: SyncStep): string {
       return t("The storage does not give back what was written. Syncing over it would lose data.");
     default:
       return t("The test failed.");
+  }
+}
+
+/** The message for a failed sync round (T21); the kinds of the connection test read as there. */
+export function runText(kind: SyncRunProblem): string {
+  switch (kind) {
+    case "keyring":
+      return t("The keys of the sync are missing from the keyring. Set up the sync again.");
+    case "wrong_key":
+      return t("The key in the keyring does not open the data in the storage. Set up the sync again.");
+    case "no_vault":
+      return t("There are no Tasqlet data in the storage any more. Set up the sync again.");
+    case "unexpected":
+      return t("The storage holds data Tasqlet does not understand. Is another version of Tasqlet syncing?");
+    case "files":
+      return t("Tasqlet could not write its files on this computer.");
+    case "other":
+      return t("The sync failed.");
+    default:
+      return problemText(kind, "connect");
   }
 }
 
