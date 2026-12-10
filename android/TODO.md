@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T34, I1. -->
+<!-- Nächste Kennungen: T35, I1. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen und notwendige Abklärungen -->
@@ -9,8 +9,9 @@
 - [ ] T33 Machbarkeitstest auf einem echten arm64-Handy wiederholen
   - Warum: Der Test aus E2 lief nur im x86_64-Emulator (A18).
   - Fertig, wenn: die Test-App aus E2 (Parser, `items.json`, HTTPS, Verschlüsseln, Ordner über `content://`) läuft auf dem Handy des Nutzers; sonst neue Entscheidung.
-- [ ] T19 Einrichtungsassistent am Desktop (Einstellungen)
-  - Fertig, wenn: Anbieter wählen, Schritte mit Link, Zugangsdaten eintragen, Verbindung testen, speichern; Schlüssel liegt im Schlüsselbund; jede Fehlerart des Verbindungstests hat eine eigene Meldung (A24).
+- [ ] T34 Abgleich am Desktop ausführen (bei Änderung, alle paar Minuten, Beitritt)
+  - Warum: Ohne laufende Runden bleibt die Einrichtung folgenlos; die Prüfung von E5 braucht zwei abgleichende Desktops.
+  - Fertig, wenn: `sync_round` läuft nach dem Speichern und alle paar Minuten (A10) im Hintergrund, ein neues Gerät tritt mit dem Stand aus der Ablage bei (A17), Fehler und letzter Abgleich sind für T21 abrufbar; ohne Einrichtung ändert sich nichts.
 - [ ] T20 Kopplung eines zweiten Geräts per QR-Code
   - Fertig, wenn: der Desktop zeigt einen QR-Code mit Ablage und Schlüsselmaterial; das Handy übernimmt ihn ohne Tippen.
 - [ ] T21 Statusanzeige des Abgleichs am Desktop

@@ -2,7 +2,7 @@
 
 Ziel: Dieselben Aufgaben und Ideen wie am Desktop auf dem Handy sehen und ändern (außer Delegieren), abgeglichen über selbst gewählten Speicher, Ende-zu-Ende verschlüsselt (Vorgabe `docs/KONZEPT.md`, Zielbild `docs/click-dummy/`).
 
-Stand: 2026-12-08
+Stand: 2026-12-10
 
 Details der Aufgaben in `TODO.md`, Entscheidungen (A…) in `docs/ENTSCHEIDUNGEN.md`. Die Anbieterliste liegt in `../Data`. Die Etappen E3 bis E5 entstehen zum Teil in `../Tasqlet` (Crate `tasqlet-sync`, Einstellungen am Desktop).
 
@@ -32,13 +32,14 @@ Ergebnis: S3-Anbieter, Verbindungstest und Anbieterliste in `tasqlet-sync` (A23 
 
 ## E5: Desktop einrichten
 
-Status: offen
+Status: in Arbeit
 
 Ziel: Am Desktop lässt sich der Abgleich einrichten und ein zweites Gerät koppeln.
 
 Voraussetzung: E4
 
-- [ ] T19 Einrichtungsassistent am Desktop (Einstellungen)
+- [x] T19 Einrichtungsassistent am Desktop (Einstellungen)
+- [ ] T34 Abgleich am Desktop ausführen (bei Änderung, alle paar Minuten, Beitritt)
 - [ ] T20 Kopplung eines zweiten Geräts per QR-Code
 - [ ] T21 Statusanzeige des Abgleichs am Desktop
 
