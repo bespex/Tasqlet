@@ -21,7 +21,7 @@ pub mod sync;
 
 pub use model::{
     ChecklistItem, Id, Item, NewItem, NewResource, Resource, ResourceType, State, Target,
-    title_from_note,
+    title_from_note, title_icon,
 };
 pub use session::{Session, UNDO_LIMIT};
 pub use store::{Action, Error, InvariantViolation, List, Store};

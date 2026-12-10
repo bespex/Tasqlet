@@ -130,6 +130,62 @@ pub fn title_from_note(note: &str) -> String {
         .unwrap_or_default()
 }
 
+/// A title that starts with an emoji and a space, such as "🦷 Zahnarzt anrufen", split into the
+/// emoji and the rest. The phone shows the emoji in place of the item's number (Tasqlet-Android
+/// A33); the title itself stays as typed. `None` if the title does not start that way or has
+/// nothing after the emoji.
+pub fn title_icon(title: &str) -> Option<(&str, &str)> {
+    let mut chars = title.char_indices().peekable();
+    let (_, first) = chars.next()?;
+    let mut end = first.len_utf8();
+    if is_regional_indicator(first) {
+        // A flag is a pair of regional indicators.
+        match chars.next() {
+            Some((i, c)) if is_regional_indicator(c) => end = i + c.len_utf8(),
+            _ => return None,
+        }
+    } else if !is_pictographic(first) {
+        return None;
+    }
+    // Variation selector, skin tone, keycap, tags, and further emoji joined by ZWJ.
+    while let Some(&(i, c)) = chars.peek() {
+        match c {
+            '\u{FE0F}' | '\u{20E3}' | '\u{1F3FB}'..='\u{1F3FF}' | '\u{E0020}'..='\u{E007F}' => {
+                chars.next();
+                end = i + c.len_utf8();
+            }
+            '\u{200D}' => {
+                chars.next();
+                match chars.next() {
+                    Some((j, d)) if is_pictographic(d) => end = j + d.len_utf8(),
+                    _ => return None,
+                }
+            }
+            _ => break,
+        }
+    }
+    let rest = &title[end..];
+    if !rest.starts_with(char::is_whitespace) || rest.trim().is_empty() {
+        return None;
+    }
+    Some((&title[..end], rest.trim_start()))
+}
+
+fn is_regional_indicator(c: char) -> bool {
+    matches!(c, '\u{1F1E6}'..='\u{1F1FF}')
+}
+
+/// Characters that are shown as emoji (the ranges of Unicode's `Extended_Pictographic` that
+/// matter in practice).
+fn is_pictographic(c: char) -> bool {
+    matches!(c,
+        '\u{00A9}' | '\u{00AE}' | '\u{203C}' | '\u{2049}' | '\u{2122}' | '\u{2139}'
+        | '\u{2194}'..='\u{21AA}' | '\u{231A}'..='\u{23FF}' | '\u{24C2}'
+        | '\u{25AA}'..='\u{25FE}' | '\u{2600}'..='\u{27BF}' | '\u{2934}'..='\u{2935}'
+        | '\u{2B05}'..='\u{2B55}' | '\u{3030}' | '\u{303D}' | '\u{3297}' | '\u{3299}'
+        | '\u{1F000}'..='\u{1FAFF}')
+}
+
 /// Where a newly captured item goes (`docs/KONZEPT.md` 3.1).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Target {
@@ -182,6 +238,38 @@ pub struct NewResource {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn an_emoji_at_the_start_of_a_title_is_its_icon() {
+        assert_eq!(
+            title_icon("🦷 Zahnarzt anrufen"),
+            Some(("🦷", "Zahnarzt anrufen"))
+        );
+        assert_eq!(
+            title_icon("⚡  Strom ablesen"),
+            Some(("⚡", "Strom ablesen"))
+        );
+        assert_eq!(title_icon("❤️ Geschenk"), Some(("❤️", "Geschenk")));
+        assert_eq!(title_icon("👍🏽 Feedback"), Some(("👍🏽", "Feedback")));
+        assert_eq!(title_icon("👩‍💻 Code-Review"), Some(("👩‍💻", "Code-Review")));
+        assert_eq!(title_icon("🇩🇪 Steuer"), Some(("🇩🇪", "Steuer")));
+    }
+
+    #[test]
+    fn a_title_without_a_leading_emoji_has_no_icon() {
+        for title in [
+            "Zahnarzt 🦷",
+            "🦷Zahnarzt",
+            "🦷",
+            "🦷   ",
+            "",
+            "1 Punkt",
+            "#2 Plan",
+            "Über 🦷",
+        ] {
+            assert_eq!(title_icon(title), None, "{title:?}");
+        }
+    }
     use super::*;
 
     #[test]
