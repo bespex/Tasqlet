@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Tasqlet</string>
-    <string name="view_tasks">Tasks</string>
     <plurals name="sub_focus">
         <item quantity="one">%d in focus</item>
         <item quantity="other">%d in focus</item>
@@ -29,4 +28,29 @@
     <string name="notice_failed">That did not work: %1$s</string>
     <string name="notice_desktop_only">This opens on the desktop only</string>
     <string name="load_failed">The data could not be read: %1$s</string>
+    <string name="edit">Edit</string>
+    <string name="back">Back</string>
+    <string name="more">More</string>
+    <string name="kind_task">Task</string>
+    <string name="kind_idea">Idea</string>
+    <string name="title_hint">Title</string>
+    <string name="label_checklist">Checklist</string>
+    <string name="label_note">Note</string>
+    <string name="note_hint">Note … (dictate with the keyboard\'s microphone key)</string>
+    <string name="label_links">Links</string>
+    <string name="add_link">Link</string>
+    <string name="link_hint">Paste or type a link</string>
+    <string name="move_focus">To the end of the focus</string>
+    <string name="move_between">In between</string>
+    <string name="move_idea">Make it an idea</string>
+    <string name="delete">Delete</string>
+    <string name="notice_step_removed">Step removed</string>
+    <string name="notice_link_removed">Link removed</string>
+    <string name="notice_no_link">That is no link, file or mail</string>
+    <string name="notice_to_focus">To the end of the focus</string>
+    <string name="notice_to_between">Put into “In between”</string>
+    <string name="notice_to_idea">Made it an idea</string>
+    <string name="notice_deleted">Deleted</string>
+    <string name="q_now">What is on now?</string>
+    <string name="q_ready">Ready for the next one</string>
 </resources>

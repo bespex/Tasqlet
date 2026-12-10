@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import run.bespex.tasqlet.core.FfiException
+import run.bespex.tasqlet.core.ListKind
 import run.bespex.tasqlet.core.Overview
 import run.bespex.tasqlet.core.Tasks
 import java.io.File
@@ -53,17 +54,42 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
     fun addStep(id: String, text: String) = run(null) { it.addStep(id, text) }
     fun undo() = run(Notice(R.string.notice_undone)) { it.undo() }
 
+    // Typing: saved, but no step of its own for undo.
+    fun rename(id: String, title: String) = run(null) { it.rename(id, title) }
+    fun setNote(id: String, note: String) = run(null) { it.setNote(id, note) }
+    fun renameStep(id: String, step: String, text: String) = run(null) { it.renameStep(id, step, text) }
+
+    fun removeStep(id: String, step: String) = run(Notice(R.string.notice_step_removed, undo = true)) { it.removeStep(id, step) }
+    fun addLink(id: String, target: String) = run(null, refused = R.string.notice_no_link) { it.addLink(id, target) }
+    fun removeLink(id: String, link: String) = run(Notice(R.string.notice_link_removed, undo = true)) { it.removeLink(id, link) }
+    fun sendTo(id: String, list: ListKind) = run(
+        Notice(
+            when (list) {
+                ListKind.FOCUS -> R.string.notice_to_focus
+                ListKind.INTERMEZZO -> R.string.notice_to_between
+                ListKind.IDEA -> R.string.notice_to_idea
+            },
+            undo = true,
+        ),
+    ) { it.sendTo(id, list) }
+    fun delete(id: String) = run(Notice(R.string.notice_deleted, undo = true)) { it.delete(id) }
+
     /** A plain notice without a change. */
     fun say(text: Int) {
         notices.trySend(Notice(text))
     }
 
-    private fun run(done: Notice?, change: (Tasks) -> Overview) {
+    /** Changes reach the core one after another, in the order they were made. */
+    private val serial = Dispatchers.IO.limitedParallelism(1)
+
+    private fun run(done: Notice?, refused: Int? = null, change: (Tasks) -> Overview) {
         val t = tasks ?: return
         viewModelScope.launch {
             try {
-                overview = withContext(Dispatchers.IO) { change(t) }
+                overview = withContext(serial) { change(t) }
                 done?.let { notices.send(it) }
+            } catch (e: FfiException.Refused) {
+                notices.send(if (refused != null) Notice(refused) else Notice(R.string.notice_failed, e.message ?: ""))
             } catch (e: FfiException) {
                 notices.send(Notice(R.string.notice_failed, e.message ?: ""))
             }

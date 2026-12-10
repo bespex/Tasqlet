@@ -77,6 +77,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import run.bespex.tasqlet.core.Entry
@@ -92,6 +94,7 @@ class TaskActions(
     val toggleStep: (String, String) -> Unit,
     val addStep: (String, String) -> Unit,
     val cannotOpen: () -> Unit,
+    val open: (String) -> Unit,
 )
 
 /** The view "Aufgaben": the focus card, the queue after it and the intermezzo bar (T23). */
@@ -119,18 +122,7 @@ fun TasksScreen(overview: Overview, actions: TaskActions, padding: PaddingValues
             bottom = padding.calculateBottomPadding() + 120.dp,
         ),
     ) {
-        item(key = "title") {
-            Text(
-                stringResource(R.string.view_tasks),
-                fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-0.8).sp, modifier = Modifier.padding(horizontal = 4.dp),
-            )
-            Text(
-                summary(focus.size, between.size),
-                color = tq.muted, fontSize = 15.sp,
-                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 18.dp),
-            )
-        }
+        item(key = "title") { Header(focus.size, between.size, ready = focus.firstOrNull()?.active == false) }
         if (focus.isEmpty()) {
             item(key = "empty") { Empty() }
         } else {
@@ -163,21 +155,6 @@ fun TasksScreen(overview: Overview, actions: TaskActions, padding: PaddingValues
 }
 
 @Composable
-private fun summary(focus: Int, between: Int): String {
-    if (focus == 0) return stringResource(R.string.sub_free)
-    val f = pluralStringResource(R.plurals.sub_focus, focus, focus)
-    return if (between == 0) f else f + " · " + pluralStringResource(R.plurals.sub_between, between, between)
-}
-
-@Composable
-private fun Label(text: String, count: Int) {
-    Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 30.dp, bottom = 12.dp)) {
-        Text(text.uppercase(), color = tq.muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, modifier = Modifier.weight(1f))
-        Text(count.toString(), color = tq.muted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Composable
 private fun Empty() {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("☕", fontSize = 44.sp)
@@ -205,7 +182,10 @@ private fun Hero(e: Entry, actions: TaskActions) {
                 color = if (e.active) tq.accent else tq.amber, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(bottom = 10.dp),
             )
-            Text(e.title, fontSize = 24.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 14.dp))
+            Text(
+                e.title, fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium, fontFamily = TitleFont,
+                modifier = Modifier.fillMaxWidth().clickable { actions.open(e.id) }.padding(bottom = 14.dp),
+            )
             if (total > 0) {
                 val share by animateFloatAsState(
                     done.toFloat() / total,
@@ -223,13 +203,31 @@ private fun Hero(e: Entry, actions: TaskActions) {
             }
             if (e.links.isNotEmpty()) Links(e.links, actions.cannotOpen)
             Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (!e.active) {
-                    BigButton("▶ " + stringResource(R.string.take_over), tq.accent, tq.onAccent, Modifier.weight(1f)) { actions.start(e.id) }
+                // "Bereit": three buttons fit only as icons; the words stay for screen readers.
+                val compact = !e.active
+                if (compact) {
+                    BigButton("▶", tq.accent, tq.onAccent, Modifier.weight(1f), stringResource(R.string.take_over)) { actions.start(e.id) }
                 }
-                FinishButton(pulse = total > 0 && done == total, Modifier.weight(1f)) { actions.finish(e.id) }
+                BigButton(
+                    if (compact) "✎" else stringResource(R.string.edit), tq.surface2, tq.ink, Modifier.weight(1f),
+                    stringResource(R.string.edit),
+                ) { actions.open(e.id) }
+                FinishButton(pulse = total > 0 && done == total, Modifier.weight(1f), iconOnly = compact) { actions.finish(e.id) }
             }
         }
     }
+}
+
+/** The 34 dp box of a step, green with a tick when done. */
+@Composable
+internal fun Tick(done: Boolean, modifier: Modifier = Modifier) {
+    val pop by animateFloatAsState(if (done) 1f else 0.94f, spring(dampingRatio = 0.35f, stiffness = 600f), label = "pop")
+    Box(
+        modifier.size(34.dp).scale(pop).clip(RoundedCornerShape(11.dp))
+            .background(if (done) tq.ok else Color.Transparent)
+            .border(2.5.dp, if (done) tq.ok else tq.muted, RoundedCornerShape(11.dp)),
+        contentAlignment = Alignment.Center,
+    ) { if (done) Text("✓", color = tq.onOk, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
 }
 
 @Composable
@@ -240,13 +238,7 @@ private fun StepRow(s: Step, first: Boolean, onToggle: () -> Unit) {
             Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(onClick = onToggle).padding(horizontal = 4.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            val pop by animateFloatAsState(if (s.done) 1f else 0.94f, spring(dampingRatio = 0.35f, stiffness = 600f), label = "pop")
-            Box(
-                Modifier.size(34.dp).scale(pop).clip(RoundedCornerShape(11.dp))
-                    .background(if (s.done) tq.ok else Color.Transparent)
-                    .border(2.5.dp, if (s.done) tq.ok else tq.muted, RoundedCornerShape(11.dp)),
-                contentAlignment = Alignment.Center,
-            ) { if (s.done) Text("✓", color = tq.onOk, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+            Tick(s.done)
             Text(
                 s.text, fontSize = 17.sp, lineHeight = 22.sp, modifier = Modifier.weight(1f),
                 color = if (s.done) tq.muted else tq.ink,
@@ -257,7 +249,7 @@ private fun StepRow(s: Step, first: Boolean, onToggle: () -> Unit) {
 }
 
 @Composable
-private fun AddStep(first: Boolean, onAdd: (String) -> Unit) {
+internal fun AddStep(first: Boolean, onAdd: (String) -> Unit) {
     var text by remember { mutableStateOf("") }
     val submit = { if (text.isNotBlank()) { onAdd(text); text = "" } }
     Column {
@@ -284,21 +276,13 @@ private fun AddStep(first: Boolean, onAdd: (String) -> Unit) {
 }
 
 @Composable
-private fun Links(links: List<Link>, cannotOpen: () -> Unit) {
+internal fun Links(links: List<Link>, cannotOpen: () -> Unit) {
     val context = LocalContext.current
     FlowRow(Modifier.padding(top = 14.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         links.forEach { l ->
             Box(
                 Modifier.heightIn(min = 50.dp).clip(RoundedCornerShape(16.dp)).background(tq.surface2).border(1.dp, tq.line, RoundedCornerShape(16.dp))
-                    .clickable {
-                        val uri = Uri.parse(l.target)
-                        val openable = uri.scheme in setOf("http", "https", "mailto")
-                        try {
-                            if (openable) context.startActivity(Intent(Intent.ACTION_VIEW, uri)) else cannotOpen()
-                        } catch (_: ActivityNotFoundException) {
-                            cannotOpen()
-                        }
-                    }
+                    .clickable { openLink(context, l.target, cannotOpen) }
                     .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) { Text("🔗 " + l.label, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -307,16 +291,18 @@ private fun Links(links: List<Link>, cannotOpen: () -> Unit) {
 }
 
 @Composable
-private fun BigButton(text: String, bg: Color, fg: Color, modifier: Modifier, onClick: () -> Unit) {
+internal fun BigButton(text: String, bg: Color, fg: Color, modifier: Modifier, description: String? = null, onClick: () -> Unit) {
     Button(
-        onClick = onClick, modifier = modifier.heightIn(min = 56.dp), shape = RoundedCornerShape(18.dp),
+        onClick = onClick, shape = RoundedCornerShape(18.dp),
+        modifier = modifier.heightIn(min = 56.dp).semantics { if (description != null) contentDescription = description },
         colors = ButtonDefaults.buttonColors(containerColor = bg, contentColor = fg),
-    ) { Text(text, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+    ) { Text(text, fontWeight = FontWeight.Bold, fontSize = if (text.length <= 2) 22.sp else 16.sp) }
 }
 
 /** "Erledigt" glows once every step is ticked: a ring around the button grows and fades. */
 @Composable
-private fun FinishButton(pulse: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun FinishButton(pulse: Boolean, modifier: Modifier, iconOnly: Boolean = false, onClick: () -> Unit) {
+    val label = stringResource(R.string.finish)
     val glow = if (pulse) {
         rememberInfiniteTransition(label = "glow").animateFloat(
             0f, 1f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "glow",
@@ -337,7 +323,10 @@ private fun FinishButton(pulse: Boolean, modifier: Modifier, onClick: () -> Unit
             }
         },
         colors = ButtonDefaults.buttonColors(containerColor = tq.ok, contentColor = tq.onOk),
-    ) { Text("✓ " + stringResource(R.string.finish), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+    ) {
+        if (iconOnly) Text("✓", fontWeight = FontWeight.Bold, fontSize = 22.sp, modifier = Modifier.semantics { contentDescription = label })
+        else Text("✓ $label", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+    }
 }
 
 // ---- queue and intermezzo -------------------------------------------------------------------
@@ -347,12 +336,12 @@ private fun FinishButton(pulse: Boolean, modifier: Modifier, onClick: () -> Unit
 private fun QueueRow(e: Entry, number: Int, actions: TaskActions) {
     SwipeRow(onRight = { actions.start(e.id) }, onLeft = { actions.finish(e.id) }) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(horizontal = 18.dp, vertical = 16.dp),
+            Modifier.fillMaxWidth().heightIn(min = 76.dp).clickable { actions.open(e.id) }.padding(horizontal = 18.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Badge(e, number.toString(), tq.surface2, tq.muted)
             Column(Modifier.weight(1f)) {
-                Text(e.label, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium)
+                Text(e.label, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, fontFamily = TitleFont)
                 if (e.lastActive) Text("↩ " + stringResource(R.string.last_active), color = tq.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 3.dp))
             }
         }
@@ -452,11 +441,21 @@ private fun SwipeRow(onRight: () -> Unit, onLeft: () -> Unit, content: @Composab
 private fun BetweenRow(e: Entry, actions: TaskActions) {
     SwipeRow(onRight = { actions.start(e.id) }, onLeft = { actions.finish(e.id) }) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 18.dp, vertical = 14.dp),
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable { actions.open(e.id) }.padding(horizontal = 18.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Badge(e, "⚡", tq.amberSoft, tq.amber)
-            Text(e.label, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Text(e.label, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, fontFamily = TitleFont, modifier = Modifier.weight(1f))
         }
+    }
+}
+
+/** Open a web or mail link in its app; anything else (a file on the desktop) cannot be opened here. */
+internal fun openLink(context: android.content.Context, target: String, cannotOpen: () -> Unit) {
+    val uri = Uri.parse(target)
+    try {
+        if (uri.scheme in setOf("http", "https", "mailto")) context.startActivity(Intent(Intent.ACTION_VIEW, uri)) else cannotOpen()
+    } catch (_: ActivityNotFoundException) {
+        cannotOpen()
     }
 }

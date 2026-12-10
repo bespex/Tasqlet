@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use chrono::Utc;
 use tasqlet_core::storage::Storage;
-use tasqlet_core::{Action, Id, Item, Session, State, title_icon};
+use tasqlet_core::{Action, Error as CoreError, Id, Item, List, Session, State, title_icon};
 
 /// The lists the phone shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -146,6 +146,79 @@ impl Tasks {
         })
     }
 
+    /// Change the title while typing; not a step of its own for undo. A blank title (refused
+    /// for tasks) and an unchanged one are ignored.
+    pub fn rename(&self, id_: String, title: String) -> Result<Overview, FfiError> {
+        self.edit(Action::Rename {
+            id: id(&id_)?,
+            title,
+        })
+    }
+
+    /// Replace the note while typing; not a step of its own for undo.
+    pub fn set_note(&self, id_: String, note: String) -> Result<Overview, FfiError> {
+        self.edit(Action::SetNote {
+            id: id(&id_)?,
+            note,
+        })
+    }
+
+    /// Change a step's wording while typing; blank text is ignored.
+    pub fn rename_step(
+        &self,
+        id_: String,
+        step: String,
+        text: String,
+    ) -> Result<Overview, FfiError> {
+        self.edit(Action::RenameCheck {
+            id: id(&id_)?,
+            check: id(&step)?,
+            text,
+        })
+    }
+
+    /// Take a step off the checklist.
+    pub fn remove_step(&self, id_: String, step: String) -> Result<Overview, FfiError> {
+        self.act(Action::RemoveCheck {
+            id: id(&id_)?,
+            check: id(&step)?,
+        })
+    }
+
+    /// Attach a link, file or mail; the core decides what it is and refuses anything else.
+    pub fn add_link(&self, id_: String, target: String) -> Result<Overview, FfiError> {
+        self.act(Action::AddResource {
+            id: id(&id_)?,
+            target,
+        })
+    }
+
+    /// Take a link off the entry.
+    pub fn remove_link(&self, id_: String, link: String) -> Result<Overview, FfiError> {
+        self.act(Action::RemoveResource {
+            id: id(&id_)?,
+            resource: id(&link)?,
+        })
+    }
+
+    /// Move the entry to the end of another list.
+    pub fn send_to(&self, id_: String, list: ListKind) -> Result<Overview, FfiError> {
+        let list = match list {
+            ListKind::Focus => List::Focus,
+            ListKind::Intermezzo => List::Intermezzo,
+            ListKind::Idea => List::Idea,
+        };
+        self.act(Action::SendTo {
+            id: id(&id_)?,
+            list,
+        })
+    }
+
+    /// Throw the entry away; undo brings it back.
+    pub fn delete(&self, id_: String) -> Result<Overview, FfiError> {
+        self.act(Action::Delete(id(&id_)?))
+    }
+
     /// Take the last change back.
     pub fn undo(&self) -> Result<Overview, FfiError> {
         let mut session = self.lock();
@@ -163,6 +236,18 @@ impl Tasks {
 impl Tasks {
     fn lock(&self) -> MutexGuard<'_, Session> {
         self.session.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Carry out a continuous edit (typing) and save. What the core refuses as blank or
+    /// unchanged changes nothing and is no error: the text field keeps what was typed.
+    fn edit(&self, action: Action) -> Result<Overview, FfiError> {
+        let mut session = self.lock();
+        match session.edit(action, Utc::now()) {
+            Ok(()) => self.storage.save(session.store()).map_err(storage_error)?,
+            Err(CoreError::EmptyName | CoreError::Unchanged) => {}
+            Err(e) => return Err(refused(e)),
+        }
+        Ok(overview(&session))
     }
 
     /// Carry out an action and save; an action that cannot be saved is taken back.
@@ -400,6 +485,69 @@ mod tests {
         assert_eq!(texts, ["outline", "draft", "send"]);
         tasks.add_step(report.id, "   ".into()).unwrap();
         assert_eq!(by_title(&reread(&dir), "Write report").steps.len(), 3);
+    }
+
+    #[test]
+    fn editing_is_saved_but_is_no_undo_step() {
+        let (dir, tasks) = folder();
+        let report = by_title(&tasks.overview(), "Write report").clone();
+        tasks
+            .rename(report.id.clone(), "🧾 Write the report ".into())
+            .unwrap();
+        tasks
+            .set_note(report.id.clone(), "for Anna".into())
+            .unwrap();
+        tasks
+            .rename_step(report.id.clone(), report.steps[0].id.clone(), "plan".into())
+            .unwrap();
+        // Blank text is ignored while typing.
+        tasks.rename(report.id.clone(), "  ".into()).unwrap();
+        tasks
+            .rename_step(report.id.clone(), report.steps[1].id.clone(), "".into())
+            .unwrap();
+        let o = reread(&dir);
+        let e = o.entries.iter().find(|e| e.id == report.id).unwrap();
+        assert_eq!(e.title, "🧾 Write the report");
+        assert_eq!(e.note, "for Anna");
+        let steps: Vec<_> = e.steps.iter().map(|s| s.text.as_str()).collect();
+        assert_eq!(steps, ["plan", "draft"]);
+        assert!(!tasks.overview().can_undo);
+    }
+
+    #[test]
+    fn steps_and_links_are_removed_and_links_added() {
+        let (dir, tasks) = folder();
+        let report = by_title(&tasks.overview(), "Write report").clone();
+        tasks
+            .remove_step(report.id.clone(), report.steps[0].id.clone())
+            .unwrap();
+        let o = tasks
+            .add_link(report.id.clone(), "https://example.org/report".into())
+            .unwrap();
+        let link = by_title(&o, "Write report").links[0].clone();
+        assert_eq!(link.target, "https://example.org/report");
+        assert!(matches!(
+            tasks.add_link(report.id.clone(), "no link at all".into()),
+            Err(FfiError::Refused { .. })
+        ));
+        let o = tasks.remove_link(report.id.clone(), link.id).unwrap();
+        let e = by_title(&o, "Write report");
+        assert!(e.links.is_empty());
+        assert_eq!(e.steps.len(), 1);
+        assert_eq!(by_title(&reread(&dir), "Write report").steps.len(), 1);
+    }
+
+    #[test]
+    fn an_entry_is_moved_to_another_list_and_deleted() {
+        let (dir, tasks) = folder();
+        let call = by_title(&tasks.overview(), "Call Anna").id.clone();
+        let o = tasks.send_to(call.clone(), ListKind::Idea).unwrap();
+        assert_eq!(by_title(&o, "Call Anna").list, ListKind::Idea);
+        let o = tasks.delete(call.clone()).unwrap();
+        assert!(o.entries.iter().all(|e| e.id != call));
+        assert!(reread(&dir).entries.iter().all(|e| e.id != call));
+        let o = tasks.undo().unwrap();
+        assert_eq!(by_title(&o, "Call Anna").list, ListKind::Idea);
     }
 
     #[test]

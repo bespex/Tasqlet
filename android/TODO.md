@@ -9,8 +9,6 @@
   - Zu klären: Play Store, F-Droid oder eigene Downloads; Release-Schlüssel und wo er liegt (nie im Repository).
 
 ## Aufgaben
-- [ ] T24 Bearbeiten einer Aufgabe (Titel, Checkliste, Notiz, Arbeitsmittel, Verschieben, Löschen)
-  - Fertig, wenn: alles lässt sich mit dem Daumen bedienen; Änderungen kommen am Desktop an.
 - [ ] T25 Eingabe „Neu“ als Vollbild mit vier Zielen
   - Fertig, wenn: erste Zeile ist Titel, `- ` wird Schritt, Links werden Arbeitsmittel, Diktieren über die Tastatur funktioniert.
 - [ ] T26 Ansichten „Ideen“ und „Suche“ (nur offene Einträge, A12)
