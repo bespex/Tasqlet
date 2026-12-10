@@ -69,7 +69,7 @@ wird auf allen dreien abgenommen.
 ## Bauen und prüfen
 
 Cargo-Workspace im Root (`crates/tasqlet-core`, `crates/tasqlet-sync`, `src-tauri`), Frontend im Root (`src/`, Vite auf
-Port 1430). Voraussetzungen: Rust stable, Node.js 22, `libwebkit2gtk-4.1-dev`, `librsvg2-dev`.
+Port 1430). Voraussetzungen: Rust stable, Node.js 22, `libwebkit2gtk-4.1-dev`, `librsvg2-dev`, `libdbus-1-dev` (Schlüsselbund).
 
 ```sh
 npm run dev                      # UI im Browser mit Mock-Daten (http://localhost:1430)
@@ -116,7 +116,7 @@ Browser-Vorschau prüfen.
 | `crates/tasqlet-core/src/cli.rs`, `src-tauri/src/cli.rs` | Kommandozeile `add`/`open`/`current`/`list`: Argumente und Ausführung im Core; Hülle führt sie in der App (Socket) oder direkt auf den Dateien aus |
 | `crates/tasqlet-core/src/ai.rs` | Werkzeuge für KI-Assistenten (MCP, D50): nur die Aufgabe im Fokus, ID-Prüfung, je Aufruf ein Undo-Schritt, Beschreibungen und Schemas, Prompt `review_task` |
 | `src-tauri/src/mcp.rs`, `src-tauri/src/ai.rs` | `tasqlet mcp`: App-neutraler stdio-Server (`rmcp`, soll ins Kit-Crate K6); Aufruf über den Socket der App oder direkt auf den Dateien, Ereignis `ai-changed` |
-| `crates/tasqlet-sync/` | Abgleich ohne Server für Tasqlet auf Android (Konzept und Roadmap im Repository `Tasqlet-Android`): `Transport` mit Namensregeln (`Key`), Ordner-Anbieter, `conformance::check` für jeden Anbieter; Uhr (`hlc`), flaches Datenmodell (`doc`), `SyncState` (`sync-state.json`) mit Änderungen aus dem Vergleich, Zusammenführen von Bündeln mit Mengen gleichzeitiger Werte (`merge`, `Policy`), Verschlüsselung (`crypto`), Tresor mit Paketen, Snapshots, Bestätigungen und Verdichten (`vault`), S3-Anbieter mit eigener SigV4-Signatur hinter dem Merkmal `s3` (`s3`, Tests gegen echten Dienst über `S3_TEST_*`), Verbindungstest der Einrichtung (`probe`), Anbieterliste aus dem Repository `Data` mit Prüfung, Zwischenspeicher und mitgelieferter Kopie `providers/v1/providers.json` (`providers`, Abruf hinter dem Merkmal `http`; die Kopie vor einem Release aus `Data` erneuern); kennt keine Aufgaben |
+| `crates/tasqlet-sync/` | Abgleich ohne Server für Tasqlet auf Android (Konzept und Roadmap im Repository `Tasqlet-Android`): `Transport` mit Namensregeln (`Key`), Ordner-Anbieter, `conformance::check` für jeden Anbieter; Uhr (`hlc`), flaches Datenmodell (`doc`), `SyncState` (`sync-state.json`) mit Änderungen aus dem Vergleich, Zusammenführen von Bündeln mit Mengen gleichzeitiger Werte (`merge`, `Policy`), Verschlüsselung (`crypto`), Tresor mit Paketen, Snapshots, Bestätigungen und Verdichten (`vault`), S3-Anbieter mit eigener SigV4-Signatur hinter dem Merkmal `s3` (`s3`, Tests gegen echten Dienst über `S3_TEST_*`), Verbindungstest der Einrichtung (`probe`), Anbieterliste aus dem Repository `Data` mit Prüfung, Zwischenspeicher und mitgelieferter Kopie `providers/v1/providers.json` (`providers`, Abruf hinter dem Merkmal `http`; die Kopie vor einem Release aus `Data` erneuern), Einrichtung eines Geräts: `sync.json` ohne Geheimnisse, Geräte-ID, Passphrase-Vorschlag aus der EFF-Wortliste (`words/`), Tresor anlegen oder beitreten (`setup`); kennt keine Aufgaben |
 | `crates/tasqlet-core/src/sync.rs` | `Store` als flaches Dokument für den Abgleich (`doc_of`), Regeln für Gleichzeitiges (`TasqletPolicy`), Zusammenführen mit Neuberechnung der Invarianten (`merge_into`), eine Abgleichsrunde (`sync_round`) |
 | `crates/tasqlet-core/src/overview.rs` | Stand auf einen Blick (Modus, Zahl, aktuelle und nächste Aufgabe) für das Tray |
 | `src-tauri/src/lib.rs` | Start (Einzelinstanz, `--toggle`), Tauri-Builder, Commands (`schema_version`, `snapshot`) |
@@ -128,6 +128,7 @@ Browser-Vorschau prüfen.
 | `src-tauri/src/capture.rs` | Befehle `parse_quick`, `capture`, `undo` für die Schnelleingabe |
 | `src-tauri/src/data.rs` | `Session` der App, Speichern im Hintergrund, Neuladen bei Änderung von außen, Ereignis `store-changed` |
 | `src-tauri/src/tray.rs` | Tray (`ksni`): Symbol mit Zahl, Punkt, Tasse; Tooltip; Menü |
+| `src-tauri/src/sync_setup.rs`, `src/lib/ui/SyncView.svelte`, `src/lib/sync.ts` | Bereich „Abgleich“ der Einstellungen (Tasqlet-Android T19): Anbieterliste, bestätigter Endpunkt, Verbindungstest, Passphrase; Geheimnisse im Schlüsselbund (`keyring`, Secret Service), Meldungen je Fehlerart |
 | `src-tauri/src/settings_window.rs` | Einstellungen als eigenes Fenster (`?view=settings`, D40): öffnen (`open_settings`, Tray-Menü), `is_open` hält das Popover offen, beim Schließen `popover::refocus` |
 | `src-tauri/src/popover.rs` | Popover oder Seitenleiste (D41) zeigen/verstecken, Position am Symbol (X11), in der Ecke oder am Rand, Schließen bei Fokusverlust, Anheften |
 | `src-tauri/src/instance.rs` | Einzelinstanz: Sperrdatei und Socket je Datenordner, Befehle der CLI mit Antwort |

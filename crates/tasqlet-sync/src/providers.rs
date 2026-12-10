@@ -16,7 +16,7 @@ use std::fs;
 use std::io::Write as _;
 use std::path::Path;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 /// Where the list is fetched from: the only place in the code that names it.
@@ -35,19 +35,19 @@ pub const MAX_SIZE: usize = 512 * 1024;
 /// Signing region when a provider names none and lists no regions; what S3 services expect then.
 pub const DEFAULT_SIGNING_REGION: &str = "us-east-1";
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Text {
     pub de: String,
     pub en: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Region {
     pub id: String,
     pub label: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Endpoint {
     /// `https://…` with placeholders `{region}` or `{<field key>}`.
     pub template: String,
@@ -58,14 +58,14 @@ pub struct Endpoint {
 
 /// Where the bucket name goes: into the path (`https://host/bucket/key`) or the host name
 /// (`https://bucket.host/key`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Addressing {
     Path,
     Virtual,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
     S3,
@@ -73,7 +73,7 @@ pub enum Kind {
 
 /// One value the setup asks for. Values of fields with `secret` go to the keyring or the Android
 /// Keystore, never into a file (A5).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Field {
     pub key: String,
     pub label: Text,
@@ -81,19 +81,19 @@ pub struct Field {
     pub secret: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Links {
     pub signup: String,
     pub docs: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Steps {
     pub de: Vec<String>,
     pub en: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Provider {
     pub id: String,
     pub name: String,
@@ -358,7 +358,7 @@ pub struct ResolvedEndpoint {
 /// Why an endpoint could not be built from the user's choices.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ResolveError {
-    /// The provider lists regions and none of them was chosen.
+    /// The provider lists regions and none was chosen, or the chosen one is no DNS label.
     UnknownRegion(String),
     /// A field the endpoint needs is empty.
     Missing(String),
@@ -379,19 +379,22 @@ impl fmt::Display for ResolveError {
 impl std::error::Error for ResolveError {}
 
 impl Provider {
-    /// Fill in the endpoint template with the chosen region (one of [`Endpoint::regions`], or
-    /// `None` when there are none) and the field values the template names. Values are put into
-    /// the host in lower case and must be DNS labels, so no value can lead elsewhere.
+    /// Fill in the endpoint template with the chosen region and the field values the template
+    /// names. The region is one of [`Endpoint::regions`] or, because such lists are rarely complete,
+    /// another one the user enters (`None` when the provider lists none). Region and values are put
+    /// into the host in lower case and must be DNS labels, so nothing can lead elsewhere.
     pub fn resolve(
         &self,
         region: Option<&str>,
         value: impl Fn(&str) -> Option<String>,
     ) -> Result<ResolvedEndpoint, ResolveError> {
+        let region = region.map(|r| r.trim().to_ascii_lowercase());
         let region = match (region, self.endpoint.regions.is_empty()) {
             (None, true) => None,
-            (Some(r), false) if self.endpoint.regions.iter().any(|x| x.id == r) => Some(r),
-            (r, _) => return Err(ResolveError::UnknownRegion(r.unwrap_or("").to_owned())),
+            (Some(r), false) if is_label(&r) => Some(r),
+            (r, _) => return Err(ResolveError::UnknownRegion(r.unwrap_or_default())),
         };
+        let region = region.as_deref();
         let mut endpoint = self.endpoint.template.clone();
         for name in placeholders(&self.endpoint.template) {
             let v = if name == "region" {
@@ -678,10 +681,21 @@ mod tests {
                 addressing: Addressing::Path,
             }
         );
+        // Not in the list, but a region the user may have: accepted, as long as it stays a label.
         assert_eq!(
-            backblaze().resolve(Some("mars-1"), |_| None),
-            Err(ResolveError::UnknownRegion("mars-1".into()))
+            backblaze()
+                .resolve(Some(" US-West-001 "), |_| None)
+                .unwrap()
+                .endpoint,
+            "https://s3.us-west-001.backblazeb2.com"
         );
+        for evil in ["evil.com", "a/b", "x@y", ""] {
+            assert_eq!(
+                backblaze().resolve(Some(evil), |_| None),
+                Err(ResolveError::UnknownRegion(evil.into())),
+                "{evil}"
+            );
+        }
         assert!(backblaze().resolve(None, |_| None).is_err());
     }
 

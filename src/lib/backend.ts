@@ -8,6 +8,7 @@ import { systemLang } from "./i18n";
 import { mockSnapshot } from "./mock-data";
 import { mockParse } from "./mock-quick";
 import { mockRecentlyDone, mockSearch, searchTerms } from "./mock-search";
+import providerList from "../../crates/tasqlet-sync/providers/v1/providers.json";
 import type {
   Act,
   AiChange,
@@ -16,12 +17,17 @@ import type {
   Item,
   Language,
   PopoverPosition,
+  ProviderList,
   QuickEntry,
+  ResolvedEndpoint,
   SearchResult,
   SearchScope,
   Settings,
   SidebarSide,
   Snapshot,
+  SyncSetup,
+  SyncStorage,
+  SyncTest,
   WindowForm,
 } from "./types";
 
@@ -569,4 +575,99 @@ export async function forgetJira(project: string): Promise<void> {
   if (inTauri()) return invoke("forget_jira", { project });
   const s = previewSettings();
   keepPreview({ ...s, jira: s.jira.filter((j) => j.project !== project) });
+}
+
+// Sync setup (Tasqlet-Android T19). The preview uses the bundled provider list; a bucket named
+// "missing" and a secret "wrong" show the failures, a bucket "shared" holds a vault already, and the
+// passphrase "wrong" does not open it.
+
+const previewSync = (): SyncSetup | null => {
+  const saved = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("tq-sync") : null;
+  return saved ? (JSON.parse(saved) as SyncSetup) : null;
+};
+const keepSync = (s: SyncSetup | null) => {
+  if (typeof sessionStorage === "undefined") return;
+  if (s) sessionStorage.setItem("tq-sync", JSON.stringify(s));
+  else sessionStorage.removeItem("tq-sync");
+};
+
+/** The provider list: fetched from `Data` if possible, else the cached or the bundled copy (A25). */
+export async function syncProviders(): Promise<ProviderList> {
+  if (inTauri()) return invoke<ProviderList>("sync_providers");
+  return { ...(providerList as unknown as ProviderList), source: "bundled" };
+}
+
+/** The endpoint for the chosen region and values, to show for confirmation (A7). */
+export async function syncResolve(
+  provider: string,
+  region: string | null,
+  values: Record<string, string>,
+): Promise<ResolvedEndpoint> {
+  if (inTauri()) return invoke<ResolvedEndpoint>("sync_resolve", { provider, region, values });
+  const p = (providerList as unknown as ProviderList).providers.find((x) => x.id === provider);
+  if (!p) throw "unknown provider";
+  let endpoint = p.endpoint.template.replace("{region}", region ?? "");
+  for (const [k, v] of Object.entries(values)) endpoint = endpoint.replace(`{${k}}`, v.trim().toLowerCase());
+  return { endpoint, region: p.endpoint.signing_region ?? region ?? "us-east-1", addressing: p.addressing };
+}
+
+/** Opens a link of the provider list in the browser. */
+export async function syncOpenLink(url: string): Promise<void> {
+  if (inTauri()) return invoke("sync_open_link", { url });
+  window.open(url, "_blank", "noopener");
+}
+
+/** The connection test (A24): write, read, list and delete a probe object. */
+export async function syncTest(storage: SyncStorage, secret: string | null): Promise<SyncTest> {
+  if (inTauri()) return invoke<SyncTest>("sync_test", { storage, secret });
+  await new Promise((r) => setTimeout(r, 600));
+  if (storage.kind === "folder")
+    return storage.path.trim().startsWith("/")
+      ? { ok: true, vault: false }
+      : { ok: false, step: "connect", kind: "not_found", detail: storage.path };
+  if (storage.bucket === "missing")
+    return { ok: false, step: "write", kind: "not_found", detail: "404 Not Found NoSuchBucket" };
+  if (secret === "wrong")
+    return {
+      ok: false,
+      step: "write",
+      kind: "unauthorized",
+      detail: "403 Forbidden AccessDenied Signature validation failed",
+    };
+  return { ok: true, vault: storage.bucket === "shared" };
+}
+
+/** A random passphrase for a new vault. */
+export async function syncSuggestPassphrase(): Promise<string> {
+  if (inTauri()) return invoke<string>("sync_suggest_passphrase");
+  const words = ["acid", "brick", "cider", "dwarf", "ember", "fable", "giant", "hazel", "ivory", "jolly"];
+  return Array.from({ length: 6 }, () => words[Math.floor(Math.random() * words.length)]).join("-");
+}
+
+/** Creates the vault or opens the existing one, keeps the secrets in the keyring and saves the setup.
+ *  Rejects with a code, see `saveText` in `sync.ts`. */
+export async function syncSave(
+  storage: SyncStorage,
+  secret: string | null,
+  passphrase: string,
+  create: boolean,
+): Promise<SyncSetup> {
+  if (inTauri()) return invoke<SyncSetup>("sync_save", { storage, secret, passphrase, create });
+  await new Promise((r) => setTimeout(r, 600));
+  if (create && passphrase.trim().length < 12) throw "too_short";
+  if (!create && passphrase === "wrong") throw "wrong_passphrase";
+  const setup = { device: "a1b2c3d4e5f6", storage };
+  keepSync(setup);
+  return setup;
+}
+
+/** The sync set up on this device, or null. */
+export async function syncStatus(): Promise<SyncSetup | null> {
+  return inTauri() ? invoke<SyncSetup | null>("sync_status") : previewSync();
+}
+
+/** Ends the sync on this device; the data and the vault in the storage stay. */
+export async function syncRemove(): Promise<void> {
+  if (inTauri()) return invoke("sync_remove");
+  keepSync(null);
 }

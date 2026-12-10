@@ -1,8 +1,8 @@
 <script lang="ts">
   // Settings (plan 2.6) in the frame shared with Maillet (D41): navigation on the left with app mark
   // and name, page title, one card per setting. General (language, window form, the global key,
-  // autostart), Theme (the kit's picker, the same in every be spex app) and the learned Jira
-  // projects, forgotten one by one (D26).
+  // autostart), Theme (the kit's picker, the same in every be spex app), Sync (setup of the sync with
+  // the phone, Tasqlet-Android T19) and the learned Jira projects, forgotten one by one (D26).
   import "@bespex/themes/appearance";
   import type { Appearance } from "@bespex/themes";
   import { onDestroy, onMount } from "svelte";
@@ -20,6 +20,7 @@
   import { comboFromEvent, keyLabel } from "../keys";
   import { AXES_USED, appearanceOf, applyAppearance } from "../theme";
   import type { Language, PopoverPosition, Settings, SidebarSide, ToggleKeyProblem, WindowForm } from "../types";
+  import SyncView from "./SyncView.svelte";
 
   // Without `onclose` this is the settings window (D40): the window's own frame closes it. `initial`
   // are the settings already read at start, so the first section is filled when first drawn.
@@ -28,11 +29,12 @@
   // svelte-ignore state_referenced_locally
   let s = $state<Settings | null>(initial ?? null);
 
-  type Section = "general" | "theme" | "jira";
+  type Section = "general" | "theme" | "sync" | "jira";
   let section = $state<Section>("general");
   const sections: { id: Section; label: string }[] = $derived([
     { id: "general", label: t("General") },
     { id: "theme", label: t("Theme") },
+    { id: "sync", label: t("Sync") },
     { id: "jira", label: t("Jira projects") },
   ]);
   let problem = $state("");
@@ -292,6 +294,8 @@
         value={appearanceOf(s.appearance)}
         onchange={(e: CustomEvent<Appearance>) => choose(e.detail)}
       ></sx-appearance>
+    {:else if section === "sync"}
+      <SyncView />
     {:else if s && section === "jira"}
       <section class="card">
         {#if s.jira.length === 0}

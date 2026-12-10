@@ -158,3 +158,79 @@ export type AiChange =
   | { kind: "item_renamed" }
   | { kind: "task_renamed"; title: string }
   | { kind: "task_added"; title: string; place: "focus" | "intermezzo" | "idea" };
+
+/** A text of the provider list in both languages (Tasqlet-Android A7, A15). */
+export interface ProviderText {
+  de: string;
+  en: string;
+}
+
+/** One value the setup asks for; `secret` ones go to the keyring. */
+export interface ProviderField {
+  key: string;
+  label: ProviderText;
+  hint?: ProviderText | null;
+  secret: boolean;
+}
+
+/** A storage provider from the list in the repository `Data` (A25). */
+export interface Provider {
+  id: string;
+  name: string;
+  kind: "s3";
+  endpoint: { template: string; regions: { id: string; label: string }[]; signing_region?: string | null };
+  addressing: Addressing;
+  fields: ProviderField[];
+  links: { signup: string; docs?: string | null };
+  steps: { de: string[]; en: string[] };
+  pricing: ProviderText;
+  notes?: ProviderText | null;
+  tested: boolean;
+  checked: string;
+}
+
+export type Addressing = "path" | "virtual";
+
+/** The provider list and which copy it is: fetched now, cached, or shipped with the app. */
+export interface ProviderList {
+  source: "fresh" | "cache" | "bundled";
+  updated: string;
+  providers: Provider[];
+}
+
+/** The endpoint of a provider for the chosen region, shown for confirmation (A7). */
+export interface ResolvedEndpoint {
+  endpoint: string;
+  region: string;
+  addressing: Addressing;
+}
+
+/** Where the vault lives; no secrets (those are in the keyring). */
+export type SyncStorage =
+  | { kind: "folder"; path: string }
+  | {
+      kind: "s3";
+      provider: string;
+      endpoint: string;
+      region: string;
+      addressing: Addressing;
+      bucket: string;
+      prefix: string;
+      access_key_id: string;
+    };
+
+/** The sync set up on this device. */
+export interface SyncSetup {
+  device: string;
+  storage: SyncStorage;
+}
+
+/** The step of the connection test that failed (A24); `connect`: the storage could not even be built. */
+export type SyncStep = "connect" | "write" | "read" | "list" | "delete";
+
+/** What kind of failure, sorted by what the user can do (A24). */
+export type SyncProblem =
+  "unreachable" | "unauthorized" | "forbidden" | "not_found" | "clock_skew" | "unavailable" | "inconsistent" | "other";
+
+/** Result of the connection test; on success whether the storage holds a vault already. */
+export type SyncTest = { ok: true; vault: boolean } | { ok: false; step: SyncStep; kind: SyncProblem; detail: string };

@@ -134,6 +134,11 @@ impl<'t> Vault<'t> {
         Ok(Self { transport, key })
     }
 
+    /// Whether the storage holds a vault.
+    pub fn exists(transport: &dyn Transport) -> Result<bool, TransportError> {
+        Ok(transport.get(&meta_name())?.is_some())
+    }
+
     /// Open the vault with its passphrase (a new desktop).
     pub fn open(transport: &'t dyn Transport, passphrase: &str) -> Result<Self, SyncError> {
         let meta = Self::meta(transport)?;

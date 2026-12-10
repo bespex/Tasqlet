@@ -229,4 +229,85 @@ export const de: Record<string, string> = {
   "Pin: stay in front when you click elsewhere": "Anheften: bleibt vorn, wenn du woanders klickst",
   Pin: "Anheften",
   "{n} added as resources": "{n} als Arbeitsmittel hinzugefügt",
+
+  // Sync setup (Tasqlet-Android T19)
+  Sync: "Abgleich",
+  "Choose a storage": "Speicher wählen",
+  Place: "Ort",
+  Access: "Zugang",
+  Passphrase: "Passphrase",
+  "Show passphrase": "Passphrase anzeigen",
+  "Loading …": "Lädt …",
+  "Sync is set up": "Abgleich ist eingerichtet",
+  Storage: "Speicher",
+  Address: "Adresse",
+  "This device": "Dieses Gerät",
+  "The access key of the storage and the key of your data are in the keyring of this computer.":
+    "Der Zugangsschlüssel zum Speicher und der Schlüssel deiner Daten liegen im Schlüsselbund dieses Rechners.",
+  "Really end the sync here?": "Abgleich hier wirklich beenden?",
+  "End sync on this device": "Abgleich auf diesem Gerät beenden",
+  "Your entries stay on this computer, and the data in the storage stay for your other devices.":
+    "Deine Einträge bleiben auf diesem Rechner, und die Daten im Speicher bleiben für deine anderen Geräte.",
+  "Keep your entries in step across devices over a storage of your own. Everything is encrypted on this computer before it leaves; the storage only sees ciphertext.":
+    "Halte deine Einträge auf allen Geräten gleich, über einen Speicher deiner Wahl. Alles wird auf diesem Rechner verschlüsselt, bevor es ihn verlässt; der Speicher sieht nur Chiffretext.",
+  Steps: "Schritte",
+  "The current provider list could not be fetched; this is the copy of {date}.":
+    "Die aktuelle Anbieterliste ließ sich nicht laden; das ist die Fassung vom {date}.",
+  Tested: "Geprüft",
+  "Own folder": "Eigener Ordner",
+  "A folder that another program keeps in step: Syncthing, a Nextcloud client, a network share.":
+    "Ein Ordner, den ein anderes Programm abgleicht: Syncthing, ein Nextcloud-Client, ein Netzlaufwerk.",
+  "Sign up": "Anmelden",
+  Documentation: "Dokumentation",
+  Region: "Region",
+  "Other region": "Andere Region",
+  "The region is part of the bucket's endpoint in the bucket details.":
+    "Die Region steht im Endpunkt des Buckets, in den Bucket-Details.",
+  "Address of the storage": "Adresse des Speichers",
+  "This is the address of my storage. Only then enter the key.":
+    "Das ist die Adresse meines Speichers. Erst dann den Schlüssel eingeben.",
+  Folder: "Ordner",
+  "The folder must exist. Each device sets up the same folder as synced by that program.":
+    "Der Ordner muss existieren. Jedes Gerät richtet denselben Ordner ein, wie ihn das Programm abgleicht.",
+  "Testing …": "Teste …",
+  "Test connection": "Verbindung testen",
+  "Connection works. This storage already holds Tasqlet data: this device joins them.":
+    "Die Verbindung steht. In diesem Speicher liegen schon Tasqlet-Daten: Dieses Gerät tritt ihnen bei.",
+  "Connection works: writing, reading, listing and deleting succeeded.":
+    "Die Verbindung steht: Schreiben, Lesen, Auflisten und Löschen haben geklappt.",
+  "Passphrase of your Tasqlet data": "Passphrase deiner Tasqlet-Daten",
+  "Enter the passphrase you chose when setting up the first device.":
+    "Gib die Passphrase ein, die du beim Einrichten des ersten Geräts gewählt hast.",
+  "New passphrase": "Neue Passphrase",
+  "It encrypts your entries. Write it down and keep it safe: it is the way back if all your devices are lost. Nobody can reset it.":
+    "Sie verschlüsselt deine Einträge. Schreib sie auf und bewahre sie sicher auf: Sie ist der Weg zurück, wenn alle deine Geräte fort sind. Niemand kann sie zurücksetzen.",
+  "Other suggestion": "Anderer Vorschlag",
+  "I have written down the passphrase.": "Ich habe die Passphrase aufgeschrieben.",
+  "Saving …": "Speichere …",
+  Join: "Beitreten",
+  "Set up sync": "Abgleich einrichten",
+  "The storage cannot be reached. Check the network connection and the address.":
+    "Der Speicher ist nicht erreichbar. Prüfe die Netzverbindung und die Adresse.",
+  "The storage rejects the key. Check key ID, key and region; at Backblaze a key belongs to one region.":
+    "Der Speicher lehnt den Schlüssel ab. Prüfe Schlüssel-ID, Schlüssel und Region; bei Backblaze gehört ein Schlüssel zu einer Region.",
+  "The key may not delete. Tasqlet needs read, write and delete rights.":
+    "Der Schlüssel darf nicht löschen. Tasqlet braucht Lese-, Schreib- und Löschrechte.",
+  "The key is valid but not allowed here. Is it made for this bucket, with read and write rights?":
+    "Der Schlüssel gilt, darf hier aber nicht. Ist er für diesen Bucket erstellt, mit Lese- und Schreibrechten?",
+  "The bucket or folder does not exist. Check the name.": "Den Bucket oder Ordner gibt es nicht. Prüfe den Namen.",
+  "The clock of this computer is off. Set it right, then test again.":
+    "Die Uhr dieses Rechners geht falsch. Stell sie richtig und teste noch einmal.",
+  "The storage cannot serve right now (busy, full or a fault). Try again later.":
+    "Der Speicher kann gerade nicht (ausgelastet, voll oder gestört). Versuch es später noch einmal.",
+  "The storage does not give back what was written. Syncing over it would lose data.":
+    "Der Speicher gibt nicht zurück, was geschrieben wurde. Ein Abgleich darüber würde Daten verlieren.",
+  "The test failed.": "Der Test ist fehlgeschlagen.",
+  "The passphrase needs at least 12 characters.": "Die Passphrase braucht mindestens 12 Zeichen.",
+  "The passphrase does not open the Tasqlet data in this storage.":
+    "Die Passphrase öffnet die Tasqlet-Daten in diesem Speicher nicht.",
+  "Meanwhile there are Tasqlet data in this storage. Test again.":
+    "Inzwischen liegen Tasqlet-Daten in diesem Speicher. Teste noch einmal.",
+  "There are no Tasqlet data in this storage any more. Test again.":
+    "In diesem Speicher liegen keine Tasqlet-Daten mehr. Teste noch einmal.",
+  "The keyring did not take the key: {detail}": "Der Schlüsselbund hat den Schlüssel nicht angenommen: {detail}",
 };

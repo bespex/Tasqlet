@@ -23,6 +23,7 @@ mod popover;
 mod prefs;
 mod search;
 mod settings_window;
+mod sync_setup;
 mod tray;
 
 use instance::{Request, Start};
@@ -156,7 +157,15 @@ pub fn run() {
             prefs::set_window_form,
             prefs::forget_jira,
             hotkey::set_toggle_key,
-            hotkey::suspend_toggle_key
+            hotkey::suspend_toggle_key,
+            sync_setup::sync_providers,
+            sync_setup::sync_resolve,
+            sync_setup::sync_open_link,
+            sync_setup::sync_test,
+            sync_setup::sync_suggest_passphrase,
+            sync_setup::sync_save,
+            sync_setup::sync_status,
+            sync_setup::sync_remove
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
