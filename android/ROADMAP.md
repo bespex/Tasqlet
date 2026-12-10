@@ -16,7 +16,7 @@ Ergebnis: Konzept, Entscheidungen und Click-Dummy stehen; die Anbieterliste lieg
 
 Status: erledigt
 
-Ergebnis: A1 bestätigt (A18): Core, UniFFI, HTTPS, Verschlüsselung und Ordner über `content://` laufen im Emulator; der Lauf auf einem echten Handy ist T33.
+Ergebnis: A1 bestätigt (A18, A30): Core, UniFFI, HTTPS, Verschlüsselung und Ordner über `content://` laufen im Emulator und auf einem Pixel 6.
 
 ## E3: Core-Abgleich
 
@@ -38,14 +38,14 @@ Ergebnis: Am Desktop lässt sich der Abgleich einrichten (A27), er läuft im Hin
 
 ## E6: Android-App, erster Stand
 
-Status: offen
+Status: in Arbeit
 
 Ziel: Auf dem Handy alles sehen (außer Delegiertem), die aktuelle Aufgabe bearbeiten, abhaken, neue Aufgaben und Ideen anlegen, abgeglichen mit dem Desktop.
 
 Voraussetzung: E5
 
 - [ ] T22 Android-Projekt (Gradle, Compose) mit eingebundenem Core
-- [ ] T33 Machbarkeitstest auf einem echten arm64-Handy wiederholen
+- [x] T33 Machbarkeitstest auf einem echten arm64-Handy wiederholen
 - [ ] T23 Ansicht „Aufgaben“ (Fokus-Karte, Danach mit Wischen, Zwischendurch)
 - [ ] T24 Bearbeiten einer Aufgabe (Titel, Checkliste, Notiz, Arbeitsmittel, Verschieben, Löschen)
 - [ ] T25 Eingabe „Neu“ als Vollbild mit vier Zielen

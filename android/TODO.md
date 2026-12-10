@@ -1,14 +1,14 @@
 # TODO
 
-<!-- Nächste Kennungen: T38, I1. -->
+<!-- Nächste Kennungen: T39, I1. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen und notwendige Abklärungen -->
+- [ ] T38 Vertriebsweg und Signatur der Android-App
+  - Warum: Play Protect stufte die seitlich installierte Test-App als „HARMFUL“ ein (A30); Nutzer sollen keine Warnung sehen.
+  - Zu klären: Play Store, F-Droid oder eigene Downloads; Release-Schlüssel und wo er liegt (nie im Repository).
 
 ## Aufgaben
-- [ ] T33 Machbarkeitstest auf einem echten arm64-Handy wiederholen
-  - Warum: Der Test aus E2 lief nur im x86_64-Emulator (A18).
-  - Fertig, wenn: die Test-App aus E2 (Parser, `items.json`, HTTPS, Verschlüsseln, Ordner über `content://`) läuft auf dem Handy des Nutzers; sonst neue Entscheidung.
 - [ ] T22 Android-Projekt (Gradle, Compose) mit eingebundenem Core
   - Fertig, wenn: App startet, lädt Daten über `tasqlet-ffi` und zeigt sie; CI baut sie.
 - [ ] T23 Ansicht „Aufgaben“ (Fokus-Karte, Danach mit Wischen, Zwischendurch)
