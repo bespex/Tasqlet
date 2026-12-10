@@ -37,6 +37,14 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
+    // Reading the pairing code (A39): CameraX for the picture, ZXing (open source) to decode.
+    val camera = "1.4.2"
+    implementation("androidx.camera:camera-camera2:$camera")
+    implementation("androidx.camera:camera-lifecycle:$camera")
+    implementation("androidx.camera:camera-view:$camera")
+    implementation("com.google.zxing:core:3.5.3")
     // UniFFI's Kotlin bindings call the library through JNA.
     implementation("net.java.dev.jna:jna:5.17.0@aar")
 }

@@ -6,6 +6,8 @@
 
 uniffi::setup_scaffolding!();
 
+pub mod sync;
+
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use chrono::{Local, Utc};
@@ -98,13 +100,13 @@ pub enum FfiError {
     Refused { detail: String },
 }
 
-fn storage_error(e: impl std::fmt::Display) -> FfiError {
+pub(crate) fn storage_error(e: impl std::fmt::Display) -> FfiError {
     FfiError::Storage {
         detail: e.to_string(),
     }
 }
 
-fn refused(e: impl std::fmt::Display) -> FfiError {
+pub(crate) fn refused(e: impl std::fmt::Display) -> FfiError {
     FfiError::Refused {
         detail: e.to_string(),
     }

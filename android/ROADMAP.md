@@ -50,7 +50,7 @@ Voraussetzung: E5
 - [x] T24 Bearbeiten einer Aufgabe (Titel, Checkliste, Notiz, Arbeitsmittel, Verschieben, Löschen)
 - [x] T25 Eingabe „Neu“ als Vollbild mit vier Zielen
 - [x] T26 Ansichten „Ideen“ und „Suche“ (nur offene Einträge, A12)
-- [ ] T27 Einrichtung und Kopplung in der App, Schlüssel im Android-Keystore
+- [~] T27 Einrichtung und Kopplung in der App, Schlüssel im Android-Keystore
 - [ ] T28 Auslöser des Abgleichs auf dem Handy (beim Öffnen, nach Änderung, Wischen zum Aktualisieren)
 
 Prüfung: Eine Aufgabe am Handy angelegt und abgehakt erscheint am Desktop und umgekehrt; zwei gleichzeitig geänderte Notizen ergeben eine Konfliktkopie statt Datenverlust; die Bedienung mit dem Daumen ist im Alltag angenehm (Abnahme durch den Nutzer).

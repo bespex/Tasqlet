@@ -9,7 +9,7 @@
   - Zu klären: Play Store, F-Droid oder eigene Downloads; Release-Schlüssel und wo er liegt (nie im Repository).
 
 ## Aufgaben
-- [ ] T27 Einrichtung und Kopplung in der App, Schlüssel im Android-Keystore
+- [~] T27 Einrichtung und Kopplung in der App, Schlüssel im Android-Keystore
   - Ort: Reiter „Einstellungen“, Abschnitt „Synchronisieren“ (A36); in der Oberfläche nicht „Abgleich“.
   - Fertig, wenn: Anbieterliste, Verbindungstest (Meldungen je Fehlerart, A24) und QR-Kopplung laufen auf dem Handy; kein Geheimnis liegt in einer Datei.
   - Ein gelesener Kopplungscode (`tasqlet_sync::pairing::Pairing::decode`) zeigt seinen Speicher zur Bestätigung, bevor die App ihn nutzt (A29); beim eigenen Ordner wählt das Handy danach den Ordner.

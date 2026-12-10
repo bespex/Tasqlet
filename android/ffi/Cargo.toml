@@ -22,6 +22,8 @@ path = "src/bin/uniffi-bindgen.rs"
 # The core at the commit in `../tasqlet.rev` (A31): a sibling checkout of the Tasqlet repository,
 # in CI checked out at exactly that commit.
 tasqlet-core = { path = "../../Tasqlet/crates/tasqlet-core" }
+# Sync over S3 with the provider list fetched over HTTPS (bundled root certificates, A18).
+tasqlet-sync = { path = "../../Tasqlet/crates/tasqlet-sync", features = ["s3"] }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 thiserror = "2"
 uniffi = { version = "0.33", features = ["cli"] }

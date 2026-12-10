@@ -59,16 +59,17 @@ private val PLUS_ROOM = 84.dp
 
 class MainActivity : ComponentActivity() {
     private val model: TasksModel by viewModels()
+    private val sync: SyncModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { TasqletTheme { App(model) } }
+        setContent { TasqletTheme { App(model, sync) } }
     }
 }
 
 @androidx.compose.runtime.Composable
-fun App(model: TasksModel) {
+fun App(model: TasksModel, sync: SyncModel) {
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val undoLabel = stringResource(R.string.undo)
@@ -82,6 +83,7 @@ fun App(model: TasksModel) {
             if (result == SnackbarResult.ActionPerformed) model.undo()
         }
     }
+    LaunchedEffect(sync) { sync.notice.collect { model.say(it) } }
     val cannotOpen = { model.say(R.string.notice_desktop_only) }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var tab by rememberSaveable { mutableStateOf(Tab.TASKS) }
@@ -122,7 +124,7 @@ fun App(model: TasksModel) {
                     Tab.TASKS -> TasksScreen(overview, actions, padding)
                     Tab.IDEAS -> IdeasScreen(overview, padding) { open = it }
                     Tab.SEARCH -> SearchScreen(overview, model::search, padding) { open = it }
-                    Tab.SETTINGS -> SettingsScreen(padding)
+                    Tab.SETTINGS -> SettingsScreen(padding, sync, model::say)
                 }
                 BackHandler(enabled = tab != Tab.TASKS) { tab = Tab.TASKS }
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -150,6 +152,16 @@ fun App(model: TasksModel) {
                         tab = if (target == CaptureTarget.IDEA) Tab.IDEAS else Tab.TASKS
                     }
                     CaptureScreen(padding, capture) { capturing = false }
+                }
+                AnimatedVisibility(
+                    visible = sync.flow != null,
+                    enter = slideInVertically { it / 10 } + fadeIn(),
+                    exit = slideOutVertically { it / 10 } + fadeOut(),
+                ) {
+                    // Keep showing the last run while the screen slides out.
+                    var shown by remember { mutableStateOf(sync.flow) }
+                    sync.flow?.let { shown = it }
+                    shown?.let { SetupScreen(it, sync, padding) }
                 }
             }
         }

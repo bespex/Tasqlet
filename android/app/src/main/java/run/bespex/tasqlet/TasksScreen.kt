@@ -80,6 +80,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import run.bespex.tasqlet.core.Entry
@@ -300,7 +301,7 @@ internal fun BigButton(text: String, bg: Color, fg: Color, modifier: Modifier, d
         onClick = { impulse(); onClick() }, shape = RoundedCornerShape(18.dp), interactionSource = press,
         modifier = modifier.springy(press).heightIn(min = 56.dp).semantics { if (description != null) contentDescription = description },
         colors = ButtonDefaults.buttonColors(containerColor = bg, contentColor = fg),
-    ) { Text(text, fontWeight = FontWeight.Bold, fontSize = if (text.length <= 2) 22.sp else 16.sp) }
+    ) { Text(text, fontWeight = FontWeight.Bold, fontSize = if (text.length <= 2) 22.sp else 16.sp, textAlign = TextAlign.Center) }
 }
 
 /** "Erledigt" glows once every step is ticked: a ring around the button grows and fades. */

@@ -320,17 +320,11 @@ private fun HitRow(e: Entry, onClick: () -> Unit) {
     }
 }
 
-/** "Einstellungen"; syncing with other devices is a part of it, set up in T27. */
+/** "Einstellungen": for now syncing with other devices (T27). */
 @Composable
-fun SettingsScreen(padding: PaddingValues) {
+fun SettingsScreen(padding: PaddingValues, sync: SyncModel, say: (Int) -> Unit) {
     Browse(padding) {
         item(key = "title") { Header(stringResource(R.string.tab_settings), null) }
-        item(key = "sync") { Label(stringResource(R.string.settings_sync), 0, showCount = false) }
-        item(key = "none") {
-            Text(
-                stringResource(R.string.sync_none), color = tq.muted, fontSize = 16.sp,
-                modifier = Modifier.fillMaxWidth().card(RoundedCornerShape(22.dp), lift = 4.dp).padding(horizontal = 18.dp, vertical = 18.dp),
-            )
-        }
+        item(key = "sync") { SyncSection(sync, say) }
     }
 }
