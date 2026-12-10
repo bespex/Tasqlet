@@ -32,21 +32,9 @@ Ergebnis: S3-Anbieter, Verbindungstest und Anbieterliste in `tasqlet-sync` (A23 
 
 ## E5: Desktop einrichten
 
-Status: in Arbeit
+Status: erledigt
 
-Ziel: Am Desktop lässt sich der Abgleich einrichten und ein zweites Gerät koppeln.
-
-Voraussetzung: E4
-
-- [x] T19 Einrichtungsassistent am Desktop (Einstellungen)
-- [x] T34 Abgleich am Desktop ausführen (bei Änderung, alle paar Minuten, Beitritt)
-- [x] T35 Wartezeit, bis eine Änderung am anderen Desktop erscheint
-- [x] T36 „Eigener Ordner“ im Einrichtungsassistenten auffindbar machen
-- [ ] T20 Kopplung eines zweiten Geräts per QR-Code
-- [x] T21 Statusanzeige des Abgleichs am Desktop
-- [x] T37 Hinweis auf einen fehlgeschlagenen Abgleich im Tray und im Popover
-
-Prüfung: Zwei Desktop-Instanzen mit getrennten Datenordnern gleichen über den Speicher ab, ohne dass Aufgaben verloren gehen oder doppelt erscheinen.
+Ergebnis: Am Desktop lässt sich der Abgleich einrichten (A27), er läuft im Hintergrund und beim Öffnen des Popovers (A28), Stand und Fehler sind in Einstellungen, Tray und Popover sichtbar, ein weiteres Gerät koppelt per QR-Code (A29); zwei Desktop-Instanzen gleichen über einen gemeinsamen Ordner ohne Verlust oder Doppelte ab.
 
 ## E6: Android-App, erster Stand
 

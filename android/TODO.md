@@ -9,8 +9,6 @@
 - [ ] T33 Machbarkeitstest auf einem echten arm64-Handy wiederholen
   - Warum: Der Test aus E2 lief nur im x86_64-Emulator (A18).
   - Fertig, wenn: die Test-App aus E2 (Parser, `items.json`, HTTPS, Verschlüsseln, Ordner über `content://`) läuft auf dem Handy des Nutzers; sonst neue Entscheidung.
-- [ ] T20 Kopplung eines zweiten Geräts per QR-Code
-  - Fertig, wenn: der Desktop zeigt einen QR-Code mit Ablage und Schlüsselmaterial; das Handy übernimmt ihn ohne Tippen.
 - [ ] T22 Android-Projekt (Gradle, Compose) mit eingebundenem Core
   - Fertig, wenn: App startet, lädt Daten über `tasqlet-ffi` und zeigt sie; CI baut sie.
 - [ ] T23 Ansicht „Aufgaben“ (Fokus-Karte, Danach mit Wischen, Zwischendurch)
@@ -24,6 +22,7 @@
   - Fertig, wenn: Erledigtes und Delegiertes erscheinen nirgends; delegierte Einträge bleiben beim Abgleich unverändert.
 - [ ] T27 Einrichtung und Kopplung in der App, Schlüssel im Android-Keystore
   - Fertig, wenn: Anbieterliste, Verbindungstest (Meldungen je Fehlerart, A24) und QR-Kopplung laufen auf dem Handy; kein Geheimnis liegt in einer Datei.
+  - Ein gelesener Kopplungscode (`tasqlet_sync::pairing::Pairing::decode`) zeigt seinen Speicher zur Bestätigung, bevor die App ihn nutzt (A29); beim eigenen Ordner wählt das Handy danach den Ordner.
 - [ ] T28 Auslöser des Abgleichs auf dem Handy (beim Öffnen, nach Änderung, Wischen zum Aktualisieren)
   - Fertig, wenn: kein dauerhaftes Abfragen im Hintergrund (A10); Akkuverbrauch unauffällig.
 - [ ] T29 WebDAV-Anbieter
