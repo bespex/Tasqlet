@@ -1,6 +1,7 @@
 <script lang="ts">
-  // Header of the popover (D41, kit K9): app mark, tabs Aufgaben, Ideen, Delegiert (each with its symbol, D45) with their counts, then
-  // the tools in the order every be spex tray app uses: search, pin, settings.
+  // Header of the popover (D41, kit K9): the name as on the phone, tabs Aufgaben, Ideen, Delegiert (each with its symbol, D45) with
+  // their counts, then the tools in the order every be spex tray app uses: search | pin, settings. With the
+  // quick entry below it, it floats over the content with Qiew's shadow instead of a dividing line (D52).
   import { Pin, Search, Settings } from "@lucide/svelte";
   import { t } from "../i18n";
   import { withKey } from "../keys";
@@ -27,18 +28,7 @@
 </script>
 
 <div class="tabs sx-chrome" role="tablist">
-  <svg class="mark" viewBox="0 0 512 512" aria-hidden="true">
-    <rect x="32" y="32" width="448" height="448" rx="104" fill="#b4410e" />
-    <rect x="120" y="120" width="272" height="272" rx="64" fill="none" stroke="#fff8f2" stroke-width="36" />
-    <path
-      d="M180 262l52 52 104-116"
-      fill="none"
-      stroke="#fff8f2"
-      stroke-width="40"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    />
-  </svg>
+  <span class="brand" aria-hidden="true">TASQLET</span>
   {#each tabs as tab, i (tab.id)}
     <button
       class="tab"
@@ -59,6 +49,7 @@
       <Search size={16} />
     </button>
   {/if}
+  {#if onsearch && (onpin || onsettings)}<span class="part" aria-hidden="true"></span>{/if}
   {#if onpin}
     <button
       class="ib"
@@ -82,19 +73,41 @@
 
 <style>
   .tabs {
+    position: relative;
+    z-index: 4;
     display: flex;
     align-items: center;
     gap: 2px;
-    padding: 10px 10px 8px;
-    border-bottom: 1px solid var(--sx-chrome-divider);
+    padding: 9px 10px 7px;
   }
-  .mark {
-    width: 22px;
-    height: 22px;
+  /* The name, spaced, with a short accent stroke below: the head of every be spex phone app. */
+  .brand {
+    position: relative;
     flex: none;
-    margin: 0 8px 0 4px;
+    margin: 0 14px 0 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--sx-ink-2);
+  }
+  .brand::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -6px;
+    width: 14px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--sx-accent);
+  }
+  .part {
+    width: 1px;
+    height: 16px;
+    margin: 0 4px;
+    background: var(--sx-line);
   }
   .tab {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 7px;
@@ -110,12 +123,24 @@
     background: var(--sx-hover);
     color: var(--sx-ink);
   }
+  /* The open tab: no box, a short accent stroke below and the count in the accent. */
   .tab.on {
-    background: var(--sx-surface);
     color: var(--sx-ink);
-    box-shadow:
-      0 0 0 1px var(--sx-line),
-      0 1px 2px rgba(0, 0, 0, 0.06);
+    font-weight: 600;
+  }
+  .tab.on::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -3px;
+    width: 18px;
+    height: 2.5px;
+    margin-left: -9px;
+    border-radius: 2px;
+    background: var(--sx-accent);
+  }
+  .tab.on .n {
+    color: var(--sx-accent-ink);
   }
   .n {
     font-size: 12px;

@@ -198,4 +198,8 @@
     color: var(--sx-accent-ink);
     border-color: var(--sx-line-strong);
   }
+  /* The user's words in the serif (D52, Tasqlet-Android A37). */
+  .sl {
+    font-family: var(--tq-words);
+  }
 </style>

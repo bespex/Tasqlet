@@ -245,4 +245,9 @@
   .empty b {
     color: var(--sx-ink);
   }
+  /* The user's words in the serif (D52, Tasqlet-Android A37). */
+  h3,
+  .idea li {
+    font-family: var(--tq-words);
+  }
 </style>

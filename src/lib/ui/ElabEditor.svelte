@@ -636,4 +636,14 @@
     line-height: 1.45;
     padding: 8px 10px;
   }
+  /* The user's words in the serif (D52, Tasqlet-Android A37). */
+  .title,
+  .steptext,
+  textarea {
+    font-family: var(--tq-words);
+  }
+  textarea::placeholder,
+  .title::placeholder {
+    font-family: Inter, "Noto Sans", system-ui, sans-serif;
+  }
 </style>

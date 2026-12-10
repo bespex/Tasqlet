@@ -11,6 +11,7 @@
   import type { Act, Item } from "../types";
   import Chip from "./Chip.svelte";
   import Section from "./Section.svelte";
+  import Badge from "./Badge.svelte";
   import { keyLabel, withKey } from "../keys";
 
   let {
@@ -202,6 +203,9 @@
     data-drop={item.id}
   >
     <div class="top">
+      {#if !renaming}
+        <Badge num={1} icon={item.icon} done={steps} total={item.checklist.length} accent={item.active} size={30} />
+      {/if}
       {#if renaming}
         <input
           class="rename"
@@ -217,7 +221,7 @@
       {:else}
         <h2>
           <button class="title" title={t("Double-click to rename")} ondblclick={startRename}>
-            {item.title || t("Untitled")}
+            {(item.icon ? item.icon_title : item.title) || t("Untitled")}
           </button>
         </h2>
       {/if}
@@ -449,8 +453,28 @@
   .card:not(.pause) {
     min-height: 172px;
   }
+  /* The task in progress (D52): lit along its top edge in the accent, with a warm glow below,
+     instead of a full accent frame; the emphasis axis still tints its surface and lines. */
   .card.active {
-    border-color: var(--sx-emph-border);
+    border-width: 1px;
+    border-color: var(--sx-line);
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--sx-accent) 7%, transparent), transparent 90px), var(--sx-surface);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #fff 6%, transparent),
+      0 2px 4px -1px var(--sx-shadow),
+      0 14px 30px -16px var(--tq-glow);
+  }
+  .card.active::before {
+    content: "";
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    top: -1px;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent, var(--sx-accent) 25%, var(--sx-accent) 75%, transparent);
+    pointer-events: none;
   }
   /* Not started yet: a quiet tile in the colours of the quick entry area (chrome zone); the emphasis
      belongs to the task in progress (D45). */
@@ -467,7 +491,9 @@
   h2 {
     flex: 1;
     margin: 0;
-    font-size: 17px;
+    padding-top: 3px;
+    font-family: var(--tq-words);
+    font-size: 18px;
     line-height: 1.3;
     font-weight: 600;
     min-width: 0;
@@ -485,7 +511,8 @@
     flex: 1;
     min-width: 0;
     font: inherit;
-    font-size: 17px;
+    font-family: var(--tq-words);
+    font-size: 18px;
     font-weight: 600;
     background: var(--sx-field);
     color: var(--sx-ink);
@@ -688,7 +715,8 @@
     display: flex;
     gap: 8px;
     align-items: flex-start;
-    font-size: 14px;
+    font-family: var(--tq-words);
+    font-size: 14.5px;
   }
   .steps input {
     /* Long step text must not squeeze the box (it is a flex item). */
@@ -705,8 +733,9 @@
     box-sizing: border-box;
     resize: none;
     font: inherit;
-    font-size: 14px;
-    line-height: 20px;
+    font-family: var(--tq-words);
+    font-size: 14.5px;
+    line-height: 21px;
     background: var(--sx-field);
     color: var(--sx-ink);
     border: 1px solid var(--sx-line);

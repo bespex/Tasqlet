@@ -5,11 +5,15 @@
   import type { Snippet } from "svelte";
   import { GripVertical } from "@lucide/svelte";
   import { t } from "../i18n";
+  import Badge from "./Badge.svelte";
 
   let {
     id,
     num,
     title,
+    icon,
+    done = 0,
+    total = 0,
     selected = false,
     dragging = false,
     indicators,
@@ -20,6 +24,11 @@
     id: string;
     num: number;
     title: string;
+    /** An emoji the title starts with: it takes the number's place, `title` is the rest. */
+    icon?: string;
+    /** Ticked and all steps, for the ring around the badge. */
+    done?: number;
+    total?: number;
     selected?: boolean;
     /** This row is being dragged. */
     dragging?: boolean;
@@ -46,7 +55,7 @@
 >
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <span class="grip" title={t("Drag to sort (Alt+↑/↓)")} onpointerdown={ongrip}><GripVertical size={16} /></span>
-  <span class="num">{num}</span>
+  <Badge {num} {icon} {done} {total} />
   <span class="rt" {title}>{title}</span>
   {#if indicators}<span class="ind">{@render indicators()}</span>{/if}
   {#if tools}<span class="tools">{@render tools()}</span>{/if}
@@ -87,15 +96,11 @@
     width: 18px;
     opacity: 0;
   }
-  .num {
-    width: 18px;
-    text-align: right;
-    color: var(--sx-ink-2);
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-  }
   .rt {
     flex: 1;
+    margin-left: 4px;
+    font-family: var(--tq-words);
+    font-size: 15px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

@@ -5,6 +5,7 @@
   import { capture, parseQuick, undo } from "../backend";
   import { dateLabel } from "../format";
   import { t } from "../i18n";
+  import { keyLabel } from "../keys";
   import { icons } from "../places";
   import { showToast } from "../toast.svelte";
   import type { CaptureKey, Captured, QuickEntry } from "../types";
@@ -154,6 +155,7 @@
       aria-label={t("Quick entry")}
       title={t("⏎ new line: the first line is the title, the others the description, “- ” makes a step")}
       placeholder={t("Quick entry …")}></textarea>
+    <kbd class="key">{keyLabel("Ctrl+L")}</kbd>
   </label>
   <div class="qhint">
     {#if entry && (entry.date || entry.delegate_to || entry.resources.length || entry.body.length)}
@@ -212,19 +214,30 @@
 </div>
 
 <style>
+  /* The foot of the head (tabs and quick entry): Qiew's shadow instead of a dividing line (D52). */
   .qi {
-    padding: 12px 14px 10px;
-    border-bottom: 1px solid var(--sx-chrome-divider);
+    position: relative;
+    z-index: 4;
+    padding: 6px 14px 12px;
+    box-shadow: var(--tq-bar-shadow);
   }
   .qbox {
     display: flex;
     align-items: flex-start;
     gap: 8px;
     background: var(--sx-surface);
-    border: 1px solid var(--sx-line-strong);
+    border: 1px solid color-mix(in srgb, var(--sx-line) 70%, transparent);
     border-radius: var(--sx-radius-l);
     padding: 0 11px;
     color: var(--sx-ink-2);
+  }
+  /* Its key, while it waits empty and without the focus (D52). */
+  .key {
+    display: none;
+    align-self: center;
+  }
+  .qbox:not(:focus-within):has(textarea:placeholder-shown) .key {
+    display: inline;
   }
   .qbox:focus-within {
     border-color: var(--sx-accent);
@@ -241,7 +254,8 @@
     outline: 0;
     padding: 10px 0;
     font: inherit;
-    font-size: 15px;
+    font-family: var(--tq-words);
+    font-size: 15.5px;
     line-height: 1.4;
     color: var(--sx-ink);
     resize: none;
@@ -249,6 +263,8 @@
   }
   textarea::placeholder {
     color: var(--sx-ink-3);
+    font-family: Inter, "Noto Sans", system-ui, sans-serif;
+    font-size: 15px;
   }
   .qhint {
     display: flex;

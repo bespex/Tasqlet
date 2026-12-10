@@ -38,6 +38,10 @@ export interface Item {
   delegated_to: string | null;
   delegated_at: string | null;
   tags: string[];
+  /** An emoji the title starts with (`title_icon` in the core), shown in the line's badge … */
+  icon?: string;
+  /** … and the title without it. */
+  icon_title?: string;
   created_at: string;
   updated_at: string;
   done_at: string | null;

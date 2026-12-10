@@ -72,22 +72,27 @@
 </div>
 
 <style>
+  /* The bar at the foot, with the status line below it one piece: it floats over the content with
+     Qiew's shadow turned upwards (D52). */
   .inter {
+    position: relative;
+    z-index: 4;
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 10px 14px;
-    border-top: 1px solid var(--sx-line);
+    padding: 10px 14px 6px;
     background: var(--sx-bg);
+    box-shadow: var(--tq-foot-shadow);
   }
+  /* ⚡ in amber, as on the phone. */
   .il {
     display: grid;
     place-items: center;
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    background: var(--sx-accent-soft);
-    color: var(--sx-accent-ink);
+    background: color-mix(in srgb, var(--sx-warn) 18%, var(--sx-bg));
+    color: var(--sx-warn);
     flex: none;
   }
   .pills {
@@ -115,7 +120,8 @@
     background: none;
     color: var(--sx-ink);
     padding: 4px 12px;
-    font-size: 13px;
+    font-family: var(--tq-words);
+    font-size: 13.5px;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;

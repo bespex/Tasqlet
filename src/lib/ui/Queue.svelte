@@ -146,7 +146,10 @@
     <Row
       id={item.id}
       num={i + 2}
-      title={item.title}
+      title={item.icon ? (item.icon_title ?? item.title) : item.title}
+      icon={item.icon}
+      done={item.checklist.filter((c) => c.done).length}
+      total={item.checklist.length}
       selected={item.id === selected}
       dragging={drag?.id === item.id}
       onselect={() => (selected = item.id)}
@@ -277,6 +280,7 @@
   }
   .gt {
     flex: 1;
+    font-family: var(--tq-words);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

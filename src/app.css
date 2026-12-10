@@ -14,6 +14,30 @@
 [data-sx-emphasis="strong"] {
   --tq-row-ink: var(--sx-ink-2);
 }
+/* What the user wrote (titles, steps, notes, the quick entry) is set in a serif, what the app says in
+   the sans: a trait of every be spex app (Tasqlet-Android A37). */
+:root {
+  --tq-words: "Noto Serif", "Source Serif 4", "DejaVu Serif", Georgia, serif;
+}
+/* The focus card's glow (Qiew-like depth, Tasqlet-Android A33): warm in the accent, grey when calm. */
+:root,
+[data-sx-theme] {
+  --tq-glow: color-mix(in srgb, var(--sx-accent) 35%, var(--sx-shadow));
+}
+[data-sx-emphasis="calm"] {
+  --tq-glow: var(--sx-shadow);
+}
+/* Bars that float over the content (Qiew's toolbars): a hairline of ink, a short close shadow and a
+   long faint one, instead of a dividing line; turned upwards for the bars at the foot. */
+:root,
+[data-sx-theme] {
+  --tq-bar-shadow:
+    0 1px 0 color-mix(in srgb, var(--sx-ink) 7%, transparent), 0 2px 4px -1px var(--sx-shadow),
+    0 8px 18px -10px var(--sx-shadow);
+  --tq-foot-shadow:
+    0 -1px 0 color-mix(in srgb, var(--sx-ink) 7%, transparent), 0 -2px 4px -1px var(--sx-shadow),
+    0 -8px 18px -10px var(--sx-shadow);
+}
 
 /* --- Base --------------------------------------------------------------------------------------- */
 

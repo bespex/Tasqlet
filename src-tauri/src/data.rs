@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use tasqlet_core::jira::{self, JiraProjects};
 use tasqlet_core::settings::{SETTINGS_FILE, Settings};
 use tasqlet_core::storage::{self, LoadError, Saver, Storage, Watcher};
-use tasqlet_core::{Action, Error, Id, SCHEMA_VERSION, Session, State, Store};
+use tasqlet_core::{Action, Error, Id, SCHEMA_VERSION, Session, State, Store, title_icon};
 use tauri::{AppHandle, Emitter, Manager};
 
 /// Event to the webview after every change of the items.
@@ -181,7 +181,8 @@ impl Data {
     /// the label to show (`shown`, own or smart label from the core), plus the load problem. Done
     /// items stay out – they grow with every year and the interface reaches them through the
     /// search – except `include`, the one the elaboration shows. (Done items carry no recipient:
-    /// finishing ends the delegation, so the suggestions lose nothing.)
+    /// finishing ends the delegation, so the suggestions lose nothing.) An emoji at the start of a
+    /// title comes apart as `icon` and `icon_title` (the rest) for the round badge of a line.
     pub fn snapshot(&self, include: Option<Id>) -> Value {
         let session = self.session();
         let store = session.store();
@@ -189,7 +190,14 @@ impl Data {
             .items()
             .iter()
             .filter(|it| it.state != State::Done || Some(it.id) == include)
-            .map(|it| item_json(it))
+            .map(|it| {
+                let mut json = item_json(it);
+                if let Some((icon, rest)) = title_icon(&it.title) {
+                    json["icon"] = icon.into();
+                    json["icon_title"] = rest.into();
+                }
+                json
+            })
             .collect();
         let problem = lock(&self.problem);
         json!({
@@ -377,6 +385,26 @@ mod tests {
         assert_eq!(resources[0]["shown"], "PR #42");
         assert_eq!(resources[1]["shown"], "Mail: Ops");
         assert_eq!(snapshot["load_error"], Value::Null);
+        assert_eq!(snapshot["items"][0]["icon"], Value::Null);
+    }
+
+    #[test]
+    fn snapshot_splits_an_emoji_off_the_title() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = Data::open(dir.path().to_path_buf()).unwrap();
+        data.session()
+            .apply(
+                Action::Add {
+                    item: NewItem::new("🦷 Zahnarzt anrufen"),
+                    target: Target::Now,
+                },
+                Utc::now(),
+            )
+            .unwrap();
+        let snapshot = data.snapshot(None);
+        assert_eq!(snapshot["items"][0]["title"], "🦷 Zahnarzt anrufen");
+        assert_eq!(snapshot["items"][0]["icon"], "🦷");
+        assert_eq!(snapshot["items"][0]["icon_title"], "Zahnarzt anrufen");
     }
 
     #[test]

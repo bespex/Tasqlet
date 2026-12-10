@@ -385,4 +385,10 @@
     color: var(--sx-on-accent);
     font-weight: 600;
   }
+  /* The user's words in the serif (D52, Tasqlet-Android A37). */
+  .t,
+  .note,
+  li li {
+    font-family: var(--tq-words);
+  }
 </style>

@@ -65,7 +65,7 @@ const seeds: Seed[] = [
     resources: [["url", "https://github.com/example/worker/issues/212", "worker#212"]],
     note: "Heap wächst nur unter Last über 200 req/s.",
   },
-  { title: "TLS-Zertifikat für Staging verlängern", state: "focus", order: 4 },
+  { title: "🔐 TLS-Zertifikat für Staging verlängern", state: "focus", order: 4 },
   { title: "VPN-Token erneuern", state: "intermezzo", order: 0 },
   { title: "Paketschein drucken", state: "intermezzo", order: 1 },
   { title: "Rückruf Hausverwaltung", state: "intermezzo", order: 2 },
@@ -131,7 +131,7 @@ const english: Record<string, string> = {
   "Angebot für Kunde X gegenlesen": "Proofread the offer for customer X",
   "Memory-Leak im Worker-Pool prüfen": "Look into the memory leak in the worker pool",
   "Heap wächst nur unter Last über 200 req/s.": "The heap only grows under load above 200 req/s.",
-  "TLS-Zertifikat für Staging verlängern": "Renew the TLS certificate for staging",
+  "🔐 TLS-Zertifikat für Staging verlängern": "🔐 Renew the TLS certificate for staging",
   "VPN-Token erneuern": "Renew the VPN token",
   "Paketschein drucken": "Print the parcel label",
   "Rückruf Hausverwaltung": "Call back the landlord",
@@ -188,9 +188,13 @@ export function mockSnapshot(now: Date = new Date(), lang: "de" | "en" = "de"): 
       shown: tr(shown),
     }));
     const created = at((s.created_hours_ago ?? 48) * 3_600_000);
+    const title = tr(s.title);
+    // What the core's title_icon gives the app, enough for the preview: one leading emoji.
+    const icon = /^(\p{Extended_Pictographic}\uFE0F?)\s*(.*)$/u.exec(title);
     return {
       id: id("i"),
-      title: tr(s.title),
+      title,
+      ...(icon ? { icon: icon[1], icon_title: icon[2] } : {}),
       state: s.state ?? "idea",
       active: !!s.active,
       last_active: false,

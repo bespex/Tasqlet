@@ -429,7 +429,7 @@
           onelaborate={() => openElab(focus[0].id)}
         />
         {#if focus.length > 1}
-          <div class="head"><icons.tasks size={14} />{t("Next")}<span class="n">{focus.length - 1}</span></div>
+          <div class="head">{t("Next")}<span class="n">{focus.length - 1}</span></div>
         {/if}
         <Queue
           bind:this={queue}
@@ -566,8 +566,9 @@
     flex: none;
     padding: 0 14px;
     font-size: 12px;
-    border-top: 1px solid var(--sx-chrome-divider);
     color: var(--sx-ink-3);
+    position: relative;
+    z-index: 4;
   }
   footer .state {
     display: flex;
@@ -594,13 +595,16 @@
   footer .sync-failed:hover {
     background: var(--sx-hover, rgba(127, 127, 127, 0.12));
   }
+  /* Section heads small and spaced, as on the phone (D52). */
   .head {
     display: flex;
     align-items: center;
     gap: 7px;
-    margin: 6px 16px 2px;
-    font-size: 12.5px;
-    font-weight: 600;
+    margin: 10px 16px 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.3px;
+    text-transform: uppercase;
     color: var(--sx-ink-2);
   }
   .head .n {
