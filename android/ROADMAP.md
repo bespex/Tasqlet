@@ -40,7 +40,8 @@ Voraussetzung: E4
 
 - [x] T19 Einrichtungsassistent am Desktop (Einstellungen)
 - [x] T34 Abgleich am Desktop ausführen (bei Änderung, alle paar Minuten, Beitritt)
-- [ ] T36 „Eigener Ordner“ im Einrichtungsassistenten auffindbar machen
+- [x] T35 Wartezeit, bis eine Änderung am anderen Desktop erscheint
+- [x] T36 „Eigener Ordner“ im Einrichtungsassistenten auffindbar machen
 - [ ] T20 Kopplung eines zweiten Geräts per QR-Code
 - [ ] T21 Statusanzeige des Abgleichs am Desktop
 
