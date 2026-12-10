@@ -22,6 +22,7 @@ path = "src/bin/uniffi-bindgen.rs"
 # The core at the commit in `../tasqlet.rev` (A31): a sibling checkout of the Tasqlet repository,
 # in CI checked out at exactly that commit.
 tasqlet-core = { path = "../../Tasqlet/crates/tasqlet-core" }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 thiserror = "2"
 uniffi = { version = "0.33", features = ["cli"] }
 
@@ -41,5 +42,4 @@ strip = true
 [workspace]
 
 [dev-dependencies]
-chrono = { version = "0.4", default-features = false, features = ["clock"] }
 tempfile = "3"

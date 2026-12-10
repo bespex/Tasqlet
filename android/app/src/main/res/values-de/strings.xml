@@ -1,9 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="list_focus">Fokus</string>
-    <string name="list_intermezzo">Zwischendurch</string>
-    <string name="list_ideas">Ideen</string>
+    <string name="view_tasks">Aufgaben</string>
+    <plurals name="sub_focus">
+        <item quantity="one">%d im Fokus</item>
+        <item quantity="other">%d im Fokus</item>
+    </plurals>
+    <plurals name="sub_between">
+        <item quantity="one">%d zwischendurch</item>
+        <item quantity="other">%d zwischendurch</item>
+    </plurals>
+    <string name="sub_free">Heute ist Luft.</string>
+    <string name="empty_focus">Nichts im Fokus.</string>
+    <string name="in_focus">Im Fokus</string>
+    <string name="ready">Bereit</string>
+    <string name="steps_done">%1$d von %2$d erledigt</string>
     <string name="steps">%1$d von %2$d Schritten</string>
-    <string name="empty">Noch keine Einträge. Sobald der Abgleich eingerichtet ist, erscheinen hier deine Einträge vom Desktop.</string>
+    <string name="add_step">Schritt hinzufügen</string>
+    <string name="finish">Erledigt</string>
+    <string name="take_over">Jetzt</string>
+    <string name="label_after">Danach</string>
+    <string name="label_between">Zwischendurch</string>
+    <string name="last_active">zuletzt dran</string>
+    <string name="swipe_hint">← erledigt · wischen · jetzt →</string>
+    <string name="undo">Rückgängig</string>
+    <string name="notice_started">Jetzt dran</string>
+    <string name="notice_finished">Geschafft ✓</string>
+    <string name="notice_undone">Rückgängig gemacht</string>
+    <string name="notice_failed">Das hat nicht geklappt: %1$s</string>
+    <string name="notice_desktop_only">Lässt sich nur am Desktop öffnen</string>
     <string name="load_failed">Die Daten ließen sich nicht lesen: %1$s</string>
 </resources>

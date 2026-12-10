@@ -4,114 +4,61 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import run.bespex.tasqlet.core.Entry
-import run.bespex.tasqlet.core.FfiException
-import run.bespex.tasqlet.core.ListKind
-import run.bespex.tasqlet.core.Overview
-import run.bespex.tasqlet.core.loadOverview
-import java.io.File
 
-/** First stage of the app (T22): the open entries of the data folder, read through the core. */
 class MainActivity : ComponentActivity() {
+    private val model: TasksModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val dataDir = File(filesDir, "data").apply { mkdirs() }
-        val loaded = try {
-            Result.success(loadOverview(dataDir.absolutePath))
-        } catch (e: FfiException) {
-            Result.failure(e)
-        }
-        setContent {
-            TasqletTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
-                    loaded.fold(
-                        onSuccess = { Lists(it, padding) },
-                        onFailure = { Message(stringResource(R.string.load_failed, it.message ?: ""), padding) },
-                    )
-                }
-            }
-        }
+        setContent { TasqletTheme { App(model) } }
     }
 }
 
-@Composable
-fun TasqletTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme(), content = content)
-}
-
-@Composable
-fun Lists(overview: Overview, padding: PaddingValues) {
-    if (overview.entries.isEmpty()) {
-        Message(stringResource(R.string.empty), padding)
-        return
-    }
-    val sections = listOf(
-        R.string.list_focus to ListKind.FOCUS,
-        R.string.list_intermezzo to ListKind.INTERMEZZO,
-        R.string.list_ideas to ListKind.IDEA,
-    )
-    LazyColumn(contentPadding = padding, modifier = Modifier.fillMaxSize()) {
-        for ((title, kind) in sections) {
-            val entries = overview.entries.filter { it.list == kind }
-            if (entries.isEmpty()) continue
-            item(key = kind.name) {
-                Text(
-                    stringResource(title),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp),
-                )
-            }
-            items(entries, key = { it.id }) { EntryRow(it) }
-        }
-    }
-}
-
-@Composable
-fun EntryRow(entry: Entry) {
-    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Column {
-            Text(
-                entry.title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (entry.active) FontWeight.SemiBold else FontWeight.Normal,
+@androidx.compose.runtime.Composable
+fun App(model: TasksModel) {
+    val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val undoLabel = stringResource(R.string.undo)
+    LaunchedEffect(model) {
+        model.notice.collect { n ->
+            val text = if (n.arg != null) context.getString(n.text, n.arg) else context.getString(n.text)
+            snackbar.currentSnackbarData?.dismiss()
+            val result = snackbar.showSnackbar(
+                text, actionLabel = if (n.undo) undoLabel else null, duration = SnackbarDuration.Short,
             )
-            if (entry.stepsTotal > 0u) {
-                Text(
-                    stringResource(R.string.steps, entry.stepsDone.toInt(), entry.stepsTotal.toInt()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            if (result == SnackbarResult.ActionPerformed) model.undo()
         }
     }
-}
-
-@Composable
-fun Message(text: String, padding: PaddingValues) {
-    Text(
-        text,
-        style = MaterialTheme.typography.bodyLarge,
-        modifier = Modifier.padding(padding).padding(24.dp),
-    )
+    val cannotOpen = { model.say(R.string.notice_desktop_only) }
+    val actions = remember(model) {
+        TaskActions(model::start, model::finish, model::toggleStep, model::addStep, cannotOpen)
+    }
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = tq.page,
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
+        val overview = model.overview
+        val error = model.loadError
+        when {
+            error != null -> Text(stringResource(R.string.load_failed, error), modifier = Modifier.padding(padding).padding(24.dp))
+            overview != null -> TasksScreen(overview, actions, padding)
+        }
+    }
 }

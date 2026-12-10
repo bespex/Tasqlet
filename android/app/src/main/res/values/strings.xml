@@ -1,10 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Tasqlet</string>
-    <string name="list_focus">Focus</string>
-    <string name="list_intermezzo">In between</string>
-    <string name="list_ideas">Ideas</string>
+    <string name="view_tasks">Tasks</string>
+    <plurals name="sub_focus">
+        <item quantity="one">%d in focus</item>
+        <item quantity="other">%d in focus</item>
+    </plurals>
+    <plurals name="sub_between">
+        <item quantity="one">%d in between</item>
+        <item quantity="other">%d in between</item>
+    </plurals>
+    <string name="sub_free">Nothing pressing today.</string>
+    <string name="empty_focus">Nothing in focus.</string>
+    <string name="in_focus">In focus</string>
+    <string name="ready">Ready</string>
+    <string name="steps_done">%1$d of %2$d done</string>
     <string name="steps">%1$d of %2$d steps</string>
-    <string name="empty">No entries yet. Once the sync is set up, your entries from the desktop appear here.</string>
+    <string name="add_step">Add a step</string>
+    <string name="finish">Done</string>
+    <string name="take_over">Now</string>
+    <string name="label_after">After that</string>
+    <string name="label_between">In between</string>
+    <string name="last_active">last worked on</string>
+    <string name="swipe_hint">← done · swipe · now →</string>
+    <string name="undo">Undo</string>
+    <string name="notice_started">On it now</string>
+    <string name="notice_finished">Done ✓</string>
+    <string name="notice_undone">Undone</string>
+    <string name="notice_failed">That did not work: %1$s</string>
+    <string name="notice_desktop_only">This opens on the desktop only</string>
     <string name="load_failed">The data could not be read: %1$s</string>
 </resources>

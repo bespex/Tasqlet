@@ -5,9 +5,9 @@ Handy. Kotlin mit Jetpack Compose, gemeinsame Logik in Rust (`tasqlet-core`, `ta
 `../Tasqlet`, über UniFFI). Die Anbieterliste für den Speicher-Abgleich liegt im Repository `../Data` (A15).
 
 Stand (2026-12-10): E1 bis E5 erledigt: Der Desktop richtet den Abgleich ein, gleicht ab, zeigt den Stand und
-koppelt per QR-Code (A27 bis A29). E6, die Android-App, läuft: T33 bestätigt die Grundlage auf einem Pixel 6 (A30), das Projekt steht (T22, A31) und
-zeigt die offenen Einträge; als Nächstes T23. Abgleich, Verbindungstest und Anbieterliste liegen in `../Tasqlet`
-(`crates/tasqlet-sync`, `crates/tasqlet-core/src/sync.rs`), Entscheidungen A18 bis A31. Zugangsdaten für Tests mit Backblaze B2 liegen lokal in
+koppelt per QR-Code (A27 bis A29). E6, die Android-App, läuft: T33 bestätigt die Grundlage auf einem Pixel 6 (A30), das Projekt steht (T22, A31), die Ansicht
+„Aufgaben“ läuft (T23, A32); als Nächstes T24. Abgleich, Verbindungstest und Anbieterliste liegen in `../Tasqlet`
+(`crates/tasqlet-sync`, `crates/tasqlet-core/src/sync.rs`), Entscheidungen A18 bis A32. Zugangsdaten für Tests mit Backblaze B2 liegen lokal in
 `~/.config/tasqlet-dev/b2.env` (nie ins Repository, nie ausgeben).
 
 ## Lesen, bevor gearbeitet wird

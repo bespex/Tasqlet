@@ -1,13 +1,16 @@
 //! The bridge from the Tasqlet core to the Android app (UniFFI). It only translates: the rules,
-//! the data model and the storage are in `tasqlet-core` (Tasqlet-Android `CLAUDE.md`, A1).
+//! the data model, undo and the storage are in `tasqlet-core` (Tasqlet-Android `CLAUDE.md`, A1).
 //!
 //! The phone sees open entries only: delegated ones stay invisible and done ones out of sight
 //! (A12); both are kept in the data unchanged.
 
 uniffi::setup_scaffolding!();
 
-use tasqlet_core::State;
+use std::sync::{Arc, Mutex, MutexGuard};
+
+use chrono::Utc;
 use tasqlet_core::storage::Storage;
+use tasqlet_core::{Action, Id, Item, Session, State};
 
 /// The lists the phone shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -15,6 +18,22 @@ pub enum ListKind {
     Focus,
     Intermezzo,
     Idea,
+}
+
+/// A step of an entry's checklist.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct Step {
+    pub id: String,
+    pub text: String,
+    pub done: bool,
+}
+
+/// A link, file or mail attached to an entry, with the label the desktop shows.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct Link {
+    pub id: String,
+    pub label: String,
+    pub target: String,
 }
 
 /// An open entry as the lists show it.
@@ -25,8 +44,11 @@ pub struct Entry {
     pub list: ListKind,
     /// The task being worked on.
     pub active: bool,
-    pub steps_done: u32,
-    pub steps_total: u32,
+    /// The task that was active before the current one.
+    pub last_active: bool,
+    pub note: String,
+    pub steps: Vec<Step>,
+    pub links: Vec<Link>,
 }
 
 /// What the lists show: focus in its order, intermezzo in its order, ideas newest first.
@@ -34,67 +56,181 @@ pub struct Entry {
 pub struct Overview {
     pub entries: Vec<Entry>,
     pub on_break: bool,
+    pub can_undo: bool,
 }
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 pub enum FfiError {
-    /// The data folder cannot be used or its files cannot be read.
+    /// The data folder cannot be used or its files cannot be read or written.
     #[error("{detail}")]
     Storage { detail: String },
+    /// The core refused the action (an unknown entry, nothing to undo, …); nothing changed.
+    #[error("{detail}")]
+    Refused { detail: String },
 }
 
-/// The open entries in the data folder `dir`; an empty folder has none.
-#[uniffi::export]
-pub fn load_overview(dir: String) -> Result<Overview, FfiError> {
-    let storage = |e: &dyn std::fmt::Display| FfiError::Storage {
+fn storage_error(e: impl std::fmt::Display) -> FfiError {
+    FfiError::Storage {
         detail: e.to_string(),
-    };
-    let store = Storage::open(&dir)
-        .map_err(|e| storage(&e))?
-        .load()
-        .map_err(|e| storage(&e))?
-        .store;
+    }
+}
+
+fn refused(e: impl std::fmt::Display) -> FfiError {
+    FfiError::Refused {
+        detail: e.to_string(),
+    }
+}
+
+fn id(text: &str) -> Result<Id, FfiError> {
+    text.parse().map_err(refused)
+}
+
+/// The entries of the data folder with their undo history. Every change is saved right away;
+/// a change that cannot be saved is taken back.
+#[derive(uniffi::Object)]
+pub struct Tasks {
+    storage: Storage,
+    session: Mutex<Session>,
+}
+
+#[uniffi::export]
+impl Tasks {
+    /// Open the data folder `dir`; an empty folder has no entries.
+    #[uniffi::constructor]
+    pub fn open(dir: String) -> Result<Arc<Self>, FfiError> {
+        let storage = Storage::open(&dir).map_err(storage_error)?;
+        let store = storage.load().map_err(storage_error)?.store;
+        Ok(Arc::new(Self {
+            storage,
+            session: Mutex::new(Session::new(store)),
+        }))
+    }
+
+    /// What the lists show now.
+    pub fn overview(&self) -> Overview {
+        overview(&self.lock())
+    }
+
+    /// "Übernehmen": make the entry the active task on #1.
+    pub fn start(&self, id_: String) -> Result<Overview, FfiError> {
+        self.act(Action::Start(id(&id_)?))
+    }
+
+    /// "Erledigt".
+    pub fn finish(&self, id_: String) -> Result<Overview, FfiError> {
+        self.act(Action::Finish(id(&id_)?))
+    }
+
+    /// Tick or untick a step.
+    pub fn toggle_step(&self, id_: String, step: String) -> Result<Overview, FfiError> {
+        self.act(Action::ToggleCheck {
+            id: id(&id_)?,
+            check: id(&step)?,
+        })
+    }
+
+    /// Add a step to the end of the checklist; blank text is ignored.
+    pub fn add_step(&self, id_: String, text: String) -> Result<Overview, FfiError> {
+        let text = text.trim();
+        if text.is_empty() {
+            return Ok(self.overview());
+        }
+        self.act(Action::AddCheck {
+            id: id(&id_)?,
+            text: text.to_owned(),
+        })
+    }
+
+    /// Take the last change back.
+    pub fn undo(&self) -> Result<Overview, FfiError> {
+        let mut session = self.lock();
+        let before = session.store().clone();
+        session.undo().map_err(refused)?;
+        if let Err(e) = self.storage.save(session.store()) {
+            // The undone step cannot be redone; keep what is on disk and drop the history.
+            session.replace(before);
+            return Err(storage_error(e));
+        }
+        Ok(overview(&session))
+    }
+}
+
+impl Tasks {
+    fn lock(&self) -> MutexGuard<'_, Session> {
+        self.session.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Carry out an action and save; an action that cannot be saved is taken back.
+    fn act(&self, action: Action) -> Result<Overview, FfiError> {
+        let mut session = self.lock();
+        session.apply(action, Utc::now()).map_err(refused)?;
+        if let Err(e) = self.storage.save(session.store()) {
+            let _ = session.undo();
+            return Err(storage_error(e));
+        }
+        Ok(overview(&session))
+    }
+}
+
+fn overview(session: &Session) -> Overview {
+    let store = session.store();
     let entries = [
         (State::Focus, ListKind::Focus),
         (State::Intermezzo, ListKind::Intermezzo),
         (State::Idea, ListKind::Idea),
     ]
     .into_iter()
-    .flat_map(|(state, list)| {
-        store.list(state).into_iter().map(move |it| Entry {
-            id: it.id.to_string(),
-            title: it.title.clone(),
-            list,
-            active: it.active,
-            steps_done: count(it.checklist.iter().filter(|c| c.done)),
-            steps_total: count(it.checklist.iter()),
-        })
-    })
+    .flat_map(|(state, list)| store.list(state).into_iter().map(move |it| entry(it, list)))
     .collect();
-    Ok(Overview {
+    Overview {
         entries,
         on_break: store.on_break(),
-    })
+        can_undo: session.can_undo(),
+    }
 }
 
-fn count<T>(items: impl Iterator<Item = T>) -> u32 {
-    u32::try_from(items.count()).unwrap_or(u32::MAX)
+fn entry(it: &Item, list: ListKind) -> Entry {
+    Entry {
+        id: it.id.to_string(),
+        title: it.title.clone(),
+        list,
+        active: it.active,
+        last_active: it.last_active,
+        note: it.note.clone(),
+        steps: it
+            .checklist
+            .iter()
+            .map(|c| Step {
+                id: c.id.to_string(),
+                text: c.text.clone(),
+                done: c.done,
+            })
+            .collect(),
+        links: it
+            .resources
+            .iter()
+            .map(|r| Link {
+                id: r.id.to_string(),
+                label: r.shown_label(),
+                target: r.target.clone(),
+            })
+            .collect(),
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::Utc;
-    use tasqlet_core::{Action, NewItem, Store, Target};
+    use tasqlet_core::{NewItem, Store, Target};
 
-    #[test]
-    fn shows_open_entries_but_not_delegated_or_done() {
+    /// A folder with: report (active, two steps), call, plants (intermezzo), garden (idea), a
+    /// delegated and a done entry.
+    fn folder() -> (tempfile::TempDir, Arc<Tasks>) {
         let dir = tempfile::tempdir().unwrap();
         let mut store = Store::new();
         let now = Utc::now();
         let mut report = NewItem::new("Write report");
         report.checklist = vec!["outline".into(), "draft".into()];
-        let report_id = report.id;
         store.add(report, Target::Now, now).unwrap();
         store
             .add(NewItem::new("Call Anna"), Target::Focus, now)
@@ -122,15 +258,34 @@ mod tests {
         store.add(done, Target::Focus, now).unwrap();
         store.apply(Action::Finish(done_id), now).unwrap();
         Storage::open(dir.path()).unwrap().save(&store).unwrap();
+        let tasks = Tasks::open(dir.path().display().to_string()).unwrap();
+        (dir, tasks)
+    }
 
-        let o = load_overview(dir.path().display().to_string()).unwrap();
-        let titles: Vec<_> = o
-            .entries
+    fn titles(o: &Overview) -> Vec<(&str, ListKind)> {
+        o.entries
             .iter()
             .map(|e| (e.title.as_str(), e.list))
-            .collect();
+            .collect()
+    }
+
+    fn by_title<'a>(o: &'a Overview, title: &str) -> &'a Entry {
+        o.entries.iter().find(|e| e.title == title).unwrap()
+    }
+
+    /// What a fresh start reads from the folder.
+    fn reread(dir: &tempfile::TempDir) -> Overview {
+        Tasks::open(dir.path().display().to_string())
+            .unwrap()
+            .overview()
+    }
+
+    #[test]
+    fn shows_open_entries_but_not_delegated_or_done() {
+        let (_dir, tasks) = folder();
+        let o = tasks.overview();
         assert_eq!(
-            titles,
+            titles(&o),
             [
                 ("Write report", ListKind::Focus),
                 ("Call Anna", ListKind::Focus),
@@ -139,15 +294,86 @@ mod tests {
             ]
         );
         let report = &o.entries[0];
-        assert_eq!(report.id, report_id.to_string());
         assert!(report.active);
-        assert_eq!((report.steps_done, report.steps_total), (0, 2));
+        assert_eq!(report.steps.len(), 2);
+        assert!(!o.can_undo);
     }
 
     #[test]
     fn an_empty_folder_has_no_entries() {
         let dir = tempfile::tempdir().unwrap();
-        let o = load_overview(dir.path().display().to_string()).unwrap();
-        assert!(o.entries.is_empty());
+        assert!(reread(&dir).entries.is_empty());
+    }
+
+    #[test]
+    fn starting_an_entry_saves_it_and_undo_takes_it_back() {
+        let (dir, tasks) = folder();
+        let call = by_title(&tasks.overview(), "Call Anna").id.clone();
+        let o = tasks.start(call).unwrap();
+        assert_eq!(o.entries[0].title, "Call Anna");
+        assert!(o.entries[0].active);
+        assert!(by_title(&o, "Write report").last_active);
+        assert!(o.can_undo);
+        assert_eq!(reread(&dir).entries[0].title, "Call Anna");
+
+        let o = tasks.undo().unwrap();
+        assert_eq!(o.entries[0].title, "Write report");
+        assert_eq!(reread(&dir).entries[0].title, "Write report");
+    }
+
+    #[test]
+    fn an_intermezzo_entry_becomes_the_task_now() {
+        let (_dir, tasks) = folder();
+        let plants = by_title(&tasks.overview(), "Water plants").id.clone();
+        let o = tasks.start(plants).unwrap();
+        assert_eq!(
+            (
+                o.entries[0].title.as_str(),
+                o.entries[0].list,
+                o.entries[0].active
+            ),
+            ("Water plants", ListKind::Focus, true)
+        );
+    }
+
+    #[test]
+    fn a_finished_entry_leaves_the_lists_but_stays_in_the_data() {
+        let (dir, tasks) = folder();
+        let plants = by_title(&tasks.overview(), "Water plants").id.clone();
+        let o = tasks.finish(plants.clone()).unwrap();
+        assert!(o.entries.iter().all(|e| e.id != plants));
+        let store = Storage::open(dir.path()).unwrap().load().unwrap().store;
+        let it = store.items().iter().find(|i| i.id.to_string() == plants);
+        assert_eq!(it.unwrap().state, State::Done);
+    }
+
+    #[test]
+    fn steps_are_ticked_and_added() {
+        let (dir, tasks) = folder();
+        let report = by_title(&tasks.overview(), "Write report").clone();
+        let o = tasks
+            .toggle_step(report.id.clone(), report.steps[0].id.clone())
+            .unwrap();
+        assert!(by_title(&o, "Write report").steps[0].done);
+        let o = tasks.add_step(report.id.clone(), "  send ".into()).unwrap();
+        let texts: Vec<_> = by_title(&o, "Write report")
+            .steps
+            .iter()
+            .map(|s| s.text.as_str())
+            .collect();
+        assert_eq!(texts, ["outline", "draft", "send"]);
+        tasks.add_step(report.id, "   ".into()).unwrap();
+        assert_eq!(by_title(&reread(&dir), "Write report").steps.len(), 3);
+    }
+
+    #[test]
+    fn a_refused_action_changes_nothing() {
+        let (_dir, tasks) = folder();
+        assert!(matches!(
+            tasks.start("not-an-id".into()),
+            Err(FfiError::Refused { .. })
+        ));
+        assert!(matches!(tasks.undo(), Err(FfiError::Refused { .. })));
+        assert!(!tasks.overview().can_undo);
     }
 }

@@ -46,7 +46,7 @@ Voraussetzung: E5
 
 - [x] T22 Android-Projekt (Gradle, Compose) mit eingebundenem Core
 - [x] T33 Machbarkeitstest auf einem echten arm64-Handy wiederholen
-- [ ] T23 Ansicht „Aufgaben“ (Fokus-Karte, Danach mit Wischen, Zwischendurch)
+- [x] T23 Ansicht „Aufgaben“ (Fokus-Karte, Danach mit Wischen, Zwischendurch)
 - [ ] T24 Bearbeiten einer Aufgabe (Titel, Checkliste, Notiz, Arbeitsmittel, Verschieben, Löschen)
 - [ ] T25 Eingabe „Neu“ als Vollbild mit vier Zielen
 - [ ] T26 Ansichten „Ideen“ und „Suche“ (nur offene Einträge, A12)
