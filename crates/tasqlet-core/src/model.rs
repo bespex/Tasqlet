@@ -130,8 +130,8 @@ pub fn title_from_note(note: &str) -> String {
         .unwrap_or_default()
 }
 
-/// A title that starts with an emoji and a space, such as "🦷 Zahnarzt anrufen", split into the
-/// emoji and the rest. The phone shows the emoji in place of the item's number (Tasqlet-Android
+/// A title that starts with an emoji, such as "🦷 Zahnarzt anrufen" or "🦷Zahnarzt anrufen",
+/// split into the emoji and the rest. The phone shows the emoji in place of the item's number (Tasqlet-Android
 /// A33); the title itself stays as typed. `None` if the title does not start that way or has
 /// nothing after the emoji.
 pub fn title_icon(title: &str) -> Option<(&str, &str)> {
@@ -164,11 +164,11 @@ pub fn title_icon(title: &str) -> Option<(&str, &str)> {
             _ => break,
         }
     }
-    let rest = &title[end..];
-    if !rest.starts_with(char::is_whitespace) || rest.trim().is_empty() {
+    let rest = title[end..].trim_start();
+    if rest.is_empty() {
         return None;
     }
-    Some((&title[..end], rest.trim_start()))
+    Some((&title[..end], rest))
 }
 
 fn is_regional_indicator(c: char) -> bool {
@@ -253,13 +253,21 @@ mod tests {
         assert_eq!(title_icon("👍🏽 Feedback"), Some(("👍🏽", "Feedback")));
         assert_eq!(title_icon("👩‍💻 Code-Review"), Some(("👩‍💻", "Code-Review")));
         assert_eq!(title_icon("🇩🇪 Steuer"), Some(("🇩🇪", "Steuer")));
+        // Phone keyboards put the emoji straight before the text.
+        assert_eq!(
+            title_icon("🦷Zahnarzt anrufen"),
+            Some(("🦷", "Zahnarzt anrufen"))
+        );
+        assert_eq!(
+            title_icon("🙋🏻\u{200d}♂️Quartalsbericht"),
+            Some(("🙋🏻\u{200d}♂️", "Quartalsbericht"))
+        );
     }
 
     #[test]
     fn a_title_without_a_leading_emoji_has_no_icon() {
         for title in [
             "Zahnarzt 🦷",
-            "🦷Zahnarzt",
             "🦷",
             "🦷   ",
             "",
