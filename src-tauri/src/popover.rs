@@ -165,7 +165,9 @@ pub fn show(app: &AppHandle, at: Option<(i32, i32)>) {
     }
     *lock(&state.shown_at) = Some(Instant::now());
     *lock(&state.lowered) = None;
-    // GTK ignores moves of hidden windows: place, show, place again.
+    // GTK ignores moves of hidden windows: place, show, place again. The window is mapped at its old
+    // place first, so it stays invisible until `settle` has placed it (no flash at the wrong spot).
+    set_opacity(app, &w, 0.0);
     apply(app, &w);
     let _ = w.show();
     apply(app, &w);
@@ -191,10 +193,29 @@ fn settle(app: &AppHandle, w: &WebviewWindow) {
                 return;
             }
             let (app, w) = (app.clone(), w.clone());
-            let _ = app.clone().run_on_main_thread(move || apply(&app, &w));
+            let _ = app.clone().run_on_main_thread(move || {
+                apply(&app, &w);
+                set_opacity(&app, &w, 1.0);
+            });
         }
     });
 }
+
+/// Make the window see-through (0.0) or opaque (1.0) on the main thread. Without a compositing window
+/// manager GTK ignores it, and the window simply shows at once.
+#[cfg(target_os = "linux")]
+fn set_opacity(app: &AppHandle, w: &WebviewWindow, value: f64) {
+    use gtk::prelude::WidgetExt;
+    let w = w.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Ok(g) = w.gtk_window() {
+            g.set_opacity(value);
+        }
+    });
+}
+
+#[cfg(not(target_os = "linux"))]
+fn set_opacity(_app: &AppHandle, _w: &WebviewWindow, _value: f64) {}
 
 /// The settings closed: if the popover is still open, it gets the focus back, so that the next click
 /// elsewhere or Esc hides it as usual.
@@ -215,6 +236,7 @@ pub fn hide(app: &AppHandle) {
         state.pinned.store(false, Ordering::Relaxed);
         // Hidden first: shrinking a visible window shows as a flicker. Showing places it anew.
         let _ = w.hide();
+        set_opacity(app, &w, 1.0);
         let _ = w.set_size(tauri::LogicalSize::new(WIDTH, HEIGHT));
         let _ = app.emit_to(LABEL, "popover-hidden", ());
     }
