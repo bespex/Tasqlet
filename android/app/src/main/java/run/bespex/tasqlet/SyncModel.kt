@@ -10,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
-import android.os.SystemClock
 import run.bespex.tasqlet.core.RoundException
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.Mutex
@@ -120,16 +119,16 @@ class SetupFlow(val pairing: Boolean) {
 /** How long after a change the round starts, so that a burst of changes makes one round. */
 private const val AFTER_CHANGE_MS = 5_000L
 
-/** Opening the app starts a round unless the last one began less than this ago. */
-private const val LOOK_GAP_MS = 30_000L
+/** While the app is on screen, a round this often fetches the other devices' changes. */
+private const val EVERY_MS = 60_000L
 
 /** Why the last round failed: a message (string resource) and its detail. */
 data class SyncFailure(val text: Int, val detail: String?)
 
 /**
  * The sync's setup on this phone (T27): what `sync.json` says, the secrets in the Keystore, and
- * the run of the setup, and the rounds (T28, A10): when the app is opened, shortly after a change,
- * and on request; nothing in the background. Everything slow (network, Argon2id) runs off the main thread.
+ * the run of the setup, and the rounds (T28, A10, A41): when the app is opened and every minute while
+ * it is on screen, shortly after a change, and on request; nothing in the background. Everything slow (network, Argon2id) runs off the main thread.
  */
 class SyncModel(app: Application) : AndroidViewModel(app) {
     private val context get() = getApplication<Application>()
@@ -163,7 +162,7 @@ class SyncModel(app: Application) : AndroidViewModel(app) {
     /** Held during a round and while the setup is saved or removed, so they never meet half way. */
     private val rounds = Mutex()
     private var pending: Job? = null
-    private var lastStart: Long? = null
+    private var watching: Job? = null
     private val loaded = viewModelScope.launch {
         setup = withContext(Dispatchers.IO) { runCatching { syncLoadSetup(configDir) }.getOrNull() }
     }
@@ -189,14 +188,20 @@ class SyncModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** The app came to the front: fetch the other devices' changes, unless that just happened. */
+    /** The app came to the front: fetch the other devices' changes now and then every minute. */
     fun looked() {
-        val last = lastStart
-        if (last == null || SystemClock.elapsedRealtime() - last >= LOOK_GAP_MS) wake.trySend(Unit)
+        watching?.cancel()
+        watching = viewModelScope.launch {
+            while (true) {
+                wake.trySend(Unit)
+                delay(EVERY_MS)
+            }
+        }
     }
 
     /** The app is left: send what waits, without the pause. */
     fun leaving() {
+        watching?.cancel()
         if (pending?.isActive == true) {
             pending?.cancel()
             wake.trySend(Unit)
@@ -216,7 +221,6 @@ class SyncModel(app: Application) : AndroidViewModel(app) {
         rounds.withLock {
             val s = setup
             if (s != null && model != null) {
-                lastStart = SystemClock.elapsedRealtime()
                 syncing = true
                 try {
                     val core = model.core()
