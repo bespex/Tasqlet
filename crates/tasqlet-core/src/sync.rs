@@ -120,6 +120,14 @@ fn conflict_note(note: &str, other: &str, other_at: &Hlc) -> String {
 /// recomputed fields go out as changes too.
 pub fn merge_into(store: &Store, state: &mut SyncState, batches: &[Batch]) -> Store {
     let mut doc = doc_of(store, state.since);
+    // The records the sync knows here. A deletion takes them out of the doc again, so what was
+    // never in it has to be told apart before merging.
+    let synced: Vec<Id> = store
+        .items()
+        .iter()
+        .map(|it| it.id)
+        .filter(|id| doc.contains_key(&format!("{id}/{}", tasqlet_sync::doc::EXISTS)))
+        .collect();
     for batch in batches {
         state.merge(&mut doc, batch, &TasqletPolicy);
     }
@@ -140,7 +148,7 @@ pub fn merge_into(store: &Store, state: &mut SyncState, batches: &[Batch]) -> St
         store
             .items()
             .iter()
-            .filter(|it| !in_doc(it.id))
+            .filter(|it| !synced.contains(&it.id) && !in_doc(it.id))
             .map(|it| (**it).clone()),
     );
 
@@ -652,6 +660,26 @@ mod tests {
             .collect();
         assert_eq!(texts.len(), 4);
         assert!(texts.contains(&"from desk".into()) && texts.contains(&"from phone".into()));
+    }
+
+    #[test]
+    fn a_deletion_reaches_the_other_device_and_stays() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = folder_vaults(dir.path());
+        let vault = Vault::create(&folder, "passphrase", fast()).unwrap();
+        let mut desk = Device::new("desk", store_with_tasks());
+        let mut phone = Device::new("phone", Store::new());
+        desk.store = sync_round(&desk.store, &mut desk.state, &vault).unwrap();
+        phone.store = sync_round(&phone.store, &mut phone.state, &vault).unwrap();
+
+        let id = desk.store.items()[3].id;
+        desk.act(Action::Delete(id));
+        desk.store = sync_round(&desk.store, &mut desk.state, &vault).unwrap();
+        phone.store = sync_round(&phone.store, &mut phone.state, &vault).unwrap();
+        assert!(phone.item(id).is_none());
+        desk.store = sync_round(&desk.store, &mut desk.state, &vault).unwrap();
+        assert!(desk.item(id).is_none());
+        assert_same(&desk, &phone);
     }
 
     #[test]
