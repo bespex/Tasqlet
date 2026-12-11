@@ -64,12 +64,20 @@ private const val SAVE_AFTER_MS = 400L
 /**
  * Text typed into a field and saved after a short rest, and once more when the field leaves
  * the screen. The field keeps what was typed even where the core ignores it (blank, unchanged).
+ * After a sync round brought changes ([synced]) a field without unsaved input takes the new text,
+ * so typing on does not write the old one back.
  */
 @Composable
-private fun rememberTyped(key: String, initial: String, save: (String) -> Unit): Pair<String, (String) -> Unit> {
+private fun rememberTyped(key: String, initial: String, synced: Int, save: (String) -> Unit): Pair<String, (String) -> Unit> {
     var text by remember(key) { mutableStateOf(initial) }
     var saved by remember(key) { mutableStateOf(initial) }
     val latestSave by rememberUpdatedState(save)
+    LaunchedEffect(key, synced) {
+        if (text == saved && text != initial) {
+            text = initial
+            saved = initial
+        }
+    }
     LaunchedEffect(key, text) {
         if (text == saved) return@LaunchedEffect
         delay(SAVE_AFTER_MS)
@@ -107,7 +115,7 @@ fun DetailScreen(e: Entry, model: TasksModel, padding: PaddingValues, cannotOpen
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
         ) {
-            val (title, setTitle) = rememberTyped("title:" + e.id, e.title) { model.rename(e.id, it) }
+            val (title, setTitle) = rememberTyped("title:" + e.id, e.title, model.synced) { model.rename(e.id, it) }
             BasicTextField(
                 value = title, onValueChange = setTitle,
                 textStyle = TextStyle(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Medium, fontFamily = TitleFont, color = tq.ink, letterSpacing = (-0.2).sp),
@@ -129,7 +137,7 @@ fun DetailScreen(e: Entry, model: TasksModel, padding: PaddingValues, cannotOpen
             }
 
             Label(stringResource(R.string.label_note), 0, showCount = false)
-            val (note, setNote) = rememberTyped("note:" + e.id, e.note) { model.setNote(e.id, it) }
+            val (note, setNote) = rememberTyped("note:" + e.id, e.note, model.synced) { model.setNote(e.id, it) }
             BasicTextField(
                 value = note, onValueChange = setNote,
                 textStyle = TextStyle(fontSize = 17.sp, lineHeight = 25.sp, color = tq.ink, fontFamily = TitleFont),
@@ -206,7 +214,7 @@ private fun SheetAction(icon: String, text: String, first: Boolean, color: Color
 /** A step to tick, reword or remove. */
 @Composable
 private fun EditStep(id: String, s: Step, first: Boolean, model: TasksModel) {
-    val (text, setText) = rememberTyped("step:" + s.id, s.text) { model.renameStep(id, s.id, it) }
+    val (text, setText) = rememberTyped("step:" + s.id, s.text, model.synced) { model.renameStep(id, s.id, it) }
     val tick = rememberTick()
     Column {
         if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(tq.line))

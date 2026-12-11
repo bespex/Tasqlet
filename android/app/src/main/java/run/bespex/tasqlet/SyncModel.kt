@@ -10,6 +10,12 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import android.os.SystemClock
+import run.bespex.tasqlet.core.RoundException
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
@@ -111,9 +117,19 @@ class SetupFlow(val pairing: Boolean) {
     fun secret(): String? = code?.secret ?: value("secret_access_key").ifEmpty { null }
 }
 
+/** How long after a change the round starts, so that a burst of changes makes one round. */
+private const val AFTER_CHANGE_MS = 5_000L
+
+/** Opening the app starts a round unless the last one began less than this ago. */
+private const val LOOK_GAP_MS = 30_000L
+
+/** Why the last round failed: a message (string resource) and its detail. */
+data class SyncFailure(val text: Int, val detail: String?)
+
 /**
  * The sync's setup on this phone (T27): what `sync.json` says, the secrets in the Keystore, and
- * the run of the setup. Everything slow (network, Argon2id) runs off the main thread.
+ * the run of the setup, and the rounds (T28, A10): when the app is opened, shortly after a change,
+ * and on request; nothing in the background. Everything slow (network, Argon2id) runs off the main thread.
  */
 class SyncModel(app: Application) : AndroidViewModel(app) {
     private val context get() = getApplication<Application>()
@@ -130,10 +146,105 @@ class SyncModel(app: Application) : AndroidViewModel(app) {
     /** What the app says when the setup is done. */
     val notice = notices.receiveAsFlow()
 
+    /** A round is running. */
+    var syncing by mutableStateOf(false)
+        private set
+    /** The round asked for by hand is not done yet. */
+    var pulling by mutableStateOf(false)
+        private set
+    /** End of the last successful round (milliseconds since 1970). */
+    var lastSync by mutableStateOf<Long?>(null)
+        private set
+    var failure by mutableStateOf<SyncFailure?>(null)
+        private set
+
+    private var tasks: TasksModel? = null
+    private val wake = Channel<Unit>(Channel.CONFLATED)
+    /** Held during a round and while the setup is saved or removed, so they never meet half way. */
+    private val rounds = Mutex()
+    private var pending: Job? = null
+    private var lastStart: Long? = null
+    private val loaded = viewModelScope.launch {
+        setup = withContext(Dispatchers.IO) { runCatching { syncLoadSetup(configDir) }.getOrNull() }
+    }
+
     init {
         viewModelScope.launch {
-            setup = withContext(Dispatchers.IO) { runCatching { syncLoadSetup(configDir) }.getOrNull() }
+            loaded.join()
+            for (u in wake) round()
         }
+    }
+
+    /** The entries to keep in step. */
+    fun attach(model: TasksModel) {
+        tasks = model
+        model.onChange = ::changed
+    }
+
+    private fun changed() {
+        pending?.cancel()
+        pending = viewModelScope.launch {
+            delay(AFTER_CHANGE_MS)
+            wake.trySend(Unit)
+        }
+    }
+
+    /** The app came to the front: fetch the other devices' changes, unless that just happened. */
+    fun looked() {
+        val last = lastStart
+        if (last == null || SystemClock.elapsedRealtime() - last >= LOOK_GAP_MS) wake.trySend(Unit)
+    }
+
+    /** The app is left: send what waits, without the pause. */
+    fun leaving() {
+        if (pending?.isActive == true) {
+            pending?.cancel()
+            wake.trySend(Unit)
+        }
+    }
+
+    /** Sync now, by pulling down or from the settings. */
+    fun syncNow() {
+        if (setup == null) return
+        pulling = true
+        wake.trySend(Unit)
+    }
+
+    /** One round; its outcome is kept for the settings, a failed one asked for by hand is also said. */
+    private suspend fun round() {
+        val model = tasks
+        rounds.withLock {
+            val s = setup
+            if (s != null && model != null) {
+                lastStart = SystemClock.elapsedRealtime()
+                syncing = true
+                try {
+                    val core = model.core()
+                    val changed = withContext(Dispatchers.IO) {
+                        val key = secrets.get(SecretStore.vaultKey(s.device)) ?: error("no key in the keystore")
+                        val secret = (s.storage as? SyncStorage.S3)?.let { secrets.get(SecretStore.s3Secret(s.device)) }
+                        core.sync(s, secret, access(s.storage), key)
+                    }
+                    if (changed) model.refresh()
+                    lastSync = System.currentTimeMillis()
+                    failure = null
+                } catch (e: Exception) {
+                    failure = failureOf(e)
+                    if (pulling) notices.send(R.string.notice_sync_failed)
+                } finally {
+                    syncing = false
+                }
+            }
+        }
+        pulling = false
+    }
+
+    private fun failureOf(e: Exception) = when (e) {
+        is RoundException.Storage -> SyncFailure(problemText(e.problem, TestStep.CONNECT), e.detail)
+        is RoundException.WrongKey -> SyncFailure(R.string.vault_wrong_key, e.detail)
+        is RoundException.NoVault -> SyncFailure(R.string.vault_missing, e.detail)
+        is RoundException.Files -> SyncFailure(R.string.sync_files, e.detail)
+        else -> SyncFailure(R.string.sync_failed, e.message ?: e.javaClass.simpleName)
     }
 
     fun start(pairing: Boolean) {
@@ -238,7 +349,7 @@ class SyncModel(app: Application) : AndroidViewModel(app) {
 
     /** Secrets into the Keystore first, then `sync.json`: a setup on disk always has its secrets. */
     private suspend fun save(f: SetupFlow, storage: SyncStorage, secret: String?, key: String) {
-        val saved = withContext(Dispatchers.IO) {
+        val saved = rounds.withLock { withContext(Dispatchers.IO) {
             val device = syncNewDevice()
             secrets.put(SecretStore.vaultKey(device), key)
             if (storage is SyncStorage.S3 && secret != null) secrets.put(SecretStore.s3Secret(device), secret)
@@ -246,8 +357,11 @@ class SyncModel(app: Application) : AndroidViewModel(app) {
             syncSaveSetup(configDir, new)
             setup?.takeIf { it.device != device }?.let { forget(it, keep = new) }
             new
-        }
+        } }
         setup = saved
+        failure = null
+        lastSync = null
+        wake.trySend(Unit)
         if (flow === f) flow = null
         notices.send(R.string.notice_sync_ready)
     }
@@ -269,11 +383,15 @@ class SyncModel(app: Application) : AndroidViewModel(app) {
     /** End the sync here: setup, secrets and sync state go; the entries and the storage stay. */
     fun remove(done: () -> Unit) = viewModelScope.launch {
         val old = setup ?: return@launch
-        withContext(Dispatchers.IO) {
-            syncRemoveSetup(configDir, dataDir)
-            forget(old, keep = null)
+        rounds.withLock {
+            withContext(Dispatchers.IO) {
+                syncRemoveSetup(configDir, dataDir)
+                forget(old, keep = null)
+            }
+            setup = null
+            failure = null
+            lastSync = null
         }
-        setup = null
         done()
     }
 

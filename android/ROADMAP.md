@@ -2,7 +2,7 @@
 
 Ziel: Dieselben Aufgaben und Ideen wie am Desktop auf dem Handy sehen und ändern (außer Delegieren), abgeglichen über selbst gewählten Speicher, Ende-zu-Ende verschlüsselt (Vorgabe `docs/KONZEPT.md`, Zielbild `docs/click-dummy/`).
 
-Stand: 2026-12-10
+Stand: 2026-12-11
 
 Details der Aufgaben in `TODO.md`, Entscheidungen (A…) in `docs/ENTSCHEIDUNGEN.md`. Die Anbieterliste liegt in `../Data`. Die Etappen E3 bis E5 entstehen zum Teil in `../Tasqlet` (Crate `tasqlet-sync`, Einstellungen am Desktop).
 
@@ -50,8 +50,8 @@ Voraussetzung: E5
 - [x] T24 Bearbeiten einer Aufgabe (Titel, Checkliste, Notiz, Arbeitsmittel, Verschieben, Löschen)
 - [x] T25 Eingabe „Neu“ als Vollbild mit vier Zielen
 - [x] T26 Ansichten „Ideen“ und „Suche“ (nur offene Einträge, A12)
-- [~] T27 Einrichtung und Kopplung in der App, Schlüssel im Android-Keystore
-- [ ] T28 Auslöser des Abgleichs auf dem Handy (beim Öffnen, nach Änderung, Wischen zum Aktualisieren)
+- [x] T27 Einrichtung und Kopplung in der App, Schlüssel im Android-Keystore
+- [x] T28 Auslöser des Abgleichs auf dem Handy (beim Öffnen, nach Änderung, Wischen zum Aktualisieren)
 
 Prüfung: Eine Aufgabe am Handy angelegt und abgehakt erscheint am Desktop und umgekehrt; zwei gleichzeitig geänderte Notizen ergeben eine Konfliktkopie statt Datenverlust; die Bedienung mit dem Daumen ist im Alltag angenehm (Abnahme durch den Nutzer).
 

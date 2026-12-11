@@ -9,12 +9,13 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
+use tasqlet_core::sync::{Round, STATE_FILE, SyncState};
 use tasqlet_sync::pairing::{Pairing, PairingError};
 use tasqlet_sync::providers::{self, Addressing, Provider, ProviderList, Source};
 use tasqlet_sync::setup::{self, PassphraseProblem, Setup, Storage};
 use tasqlet_sync::{ProbeCause, ProbeStep, SyncError, Transport, TransportError, Vault};
 
-use crate::FfiError;
+use crate::{FfiError, Tasks};
 
 // ---- storage -------------------------------------------------------------------------------
 
@@ -554,6 +555,104 @@ pub fn sync_remove_setup(dir: String, data_dir: String) -> Result<(), FfiError> 
     }
 }
 
+// ---- rounds ----------------------------------------------------------------------------------
+
+/// Why a sync round failed (A28); the entries on the phone are unharmed.
+#[derive(Debug, thiserror::Error, uniffi::Error)]
+pub enum RoundError {
+    #[error("{detail}")]
+    Storage { problem: Problem, detail: String },
+    /// The key does not open the data in the storage (any more).
+    #[error("{detail}")]
+    WrongKey { detail: String },
+    #[error("{detail}")]
+    NoVault { detail: String },
+    /// The storage holds something this app cannot read.
+    #[error("{detail}")]
+    Unexpected { detail: String },
+    /// The files on the phone cannot be read or written.
+    #[error("{detail}")]
+    Files { detail: String },
+}
+
+fn round_error(e: SyncError) -> RoundError {
+    let detail = e.to_string();
+    match e {
+        SyncError::Transport(t) => RoundError::Storage {
+            problem: problem(&t),
+            detail,
+        },
+        SyncError::Crypto(_) => RoundError::WrongKey { detail },
+        SyncError::NoVault => RoundError::NoVault { detail },
+        SyncError::Format(_) | SyncError::Gap { .. } => RoundError::Unexpected { detail },
+    }
+}
+
+fn files(e: impl std::fmt::Display) -> RoundError {
+    RoundError::Files {
+        detail: e.to_string(),
+    }
+}
+
+#[uniffi::export]
+impl Tasks {
+    /// One sync round (A28), as the desktop runs it: send and fetch, merge, send the rest. Says
+    /// whether the entries changed; then the undo history is gone, as after a change from
+    /// outside. Blocking; the entries stay usable while the storage answers.
+    pub fn sync(
+        &self,
+        setup: SyncSetup,
+        secret: Option<String>,
+        folder: Option<Arc<dyn FolderAccess>>,
+        key: String,
+    ) -> Result<bool, RoundError> {
+        let _round = self.round.lock().unwrap_or_else(|e| e.into_inner());
+        let key = setup::decode_key(&key).ok_or_else(|| RoundError::WrongKey {
+            detail: "the stored key is damaged".into(),
+        })?;
+        let transport = transport(&setup.storage, secret.as_deref(), folder).map_err(|e| {
+            RoundError::Storage {
+                problem: problem(&e),
+                detail: e.to_string(),
+            }
+        })?;
+        let vault = Vault::with_key(&*transport, key).map_err(round_error)?;
+        let state_path = self.storage.dir().join(STATE_FILE);
+        // A state of another setup (other device ID) does not fit: join again (A17).
+        let mut state = match SyncState::load(&state_path).map_err(files)? {
+            Some(s) if s.device() == setup.device => s,
+            _ => SyncState::new(&setup.device),
+        };
+        let store = self.lock().store().clone();
+        let mut round = match Round::begin(&store, &mut state, &vault) {
+            // Packets this device still needed are gone: join again (A17).
+            Err(SyncError::Gap { .. }) => {
+                state = SyncState::new(&setup.device);
+                Round::begin(&store, &mut state, &vault)
+            }
+            other => other,
+        }
+        .map_err(round_error)?;
+
+        // The store is written before the sync state, so the state never runs ahead of it.
+        let (merged, changed) = {
+            let mut session = self.lock();
+            let merged = round.merge(session.store(), &mut state);
+            let changed = merged != *session.store();
+            if changed {
+                self.storage.save(&merged).map_err(files)?;
+                session.replace(merged.clone());
+            }
+            (merged, changed)
+        };
+        round
+            .finish(&merged, &mut state, &vault)
+            .map_err(round_error)?;
+        state.save(&state_path).map_err(files)?;
+        Ok(changed)
+    }
+}
+
 // ---- pairing -------------------------------------------------------------------------------
 
 /// What the desktop's code carries (A29). For a folder only the key: the phone picks the folder.
@@ -709,6 +808,73 @@ mod tests {
         assert!(matches!(
             sync_unlock(folder(), None, Some(mem), "another passphrase".into(), true),
             Err(VaultError::Exists)
+        ));
+    }
+
+    #[test]
+    fn two_phones_join_and_exchange_their_entries() {
+        use crate::{CaptureTarget, ListKind};
+
+        let mem: Arc<dyn FolderAccess> = Arc::new(Memory::default());
+        let key = sync_unlock(
+            folder(),
+            None,
+            Some(mem.clone()),
+            "correct horse battery".into(),
+            true,
+        )
+        .unwrap();
+        let device = |name: &str| {
+            let dir = tempfile::tempdir().unwrap();
+            let tasks = Tasks::open(dir.path().display().to_string()).unwrap();
+            let setup = SyncSetup {
+                device: name.into(),
+                storage: folder(),
+            };
+            (dir, tasks, setup)
+        };
+        let (_a, desk, desk_setup) = device("desk");
+        let (_b, phone, phone_setup) = device("phone");
+        let sync = |t: &Tasks, s: &SyncSetup| {
+            t.sync(s.clone(), None, Some(mem.clone()), key.clone())
+                .unwrap()
+        };
+        let titles = |t: &Tasks| {
+            let mut v: Vec<_> = t.overview().entries.into_iter().map(|e| e.title).collect();
+            v.sort();
+            v
+        };
+
+        desk.capture("from the desk".into(), CaptureTarget::Idea)
+            .unwrap();
+        sync(&desk, &desk_setup);
+        let own = phone
+            .capture("from the phone".into(), CaptureTarget::Idea)
+            .unwrap()
+            .id;
+
+        assert!(sync(&phone, &phone_setup));
+        assert_eq!(titles(&phone), ["from the desk", "from the phone"]);
+        assert!(!phone.overview().can_undo);
+        assert!(sync(&desk, &desk_setup));
+        assert_eq!(titles(&desk), titles(&phone));
+
+        // Without news the round changes nothing and keeps the undo history.
+        phone.send_to(own, ListKind::Focus).unwrap();
+        assert!(!sync(&phone, &phone_setup));
+        assert!(phone.overview().can_undo);
+        assert!(sync(&desk, &desk_setup));
+        assert!(
+            desk.overview()
+                .entries
+                .iter()
+                .any(|e| e.title == "from the phone" && e.list == ListKind::Focus)
+        );
+
+        let other = setup::encode_key(&VaultKey::from_bytes([7; 32]));
+        assert!(matches!(
+            phone.sync(phone_setup, None, Some(mem.clone()), other),
+            Err(RoundError::WrongKey { .. })
         ));
     }
 

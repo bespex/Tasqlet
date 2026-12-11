@@ -122,6 +122,8 @@ fn id(text: &str) -> Result<Id, FfiError> {
 pub struct Tasks {
     storage: Storage,
     session: Mutex<Session>,
+    /// Held during a sync round: one at a time.
+    round: Mutex<()>,
 }
 
 #[uniffi::export]
@@ -134,6 +136,7 @@ impl Tasks {
         Ok(Arc::new(Self {
             storage,
             session: Mutex::new(Session::new(store)),
+            round: Mutex::new(()),
         }))
     }
 

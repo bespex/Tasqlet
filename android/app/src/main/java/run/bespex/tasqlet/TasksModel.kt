@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -33,6 +34,13 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
     var loadError by mutableStateOf<String?>(null)
         private set
 
+    private val opened = CompletableDeferred<Tasks>()
+    /** Called after each change made here: the sync's cue to send it. */
+    var onChange: () -> Unit = {}
+    /** Counts the rounds that brought changes, so open text fields can take the new text. */
+    var synced by mutableStateOf(0)
+        private set
+
     private val notices = Channel<Notice>(Channel.CONFLATED)
     val notice = notices.receiveAsFlow()
 
@@ -42,6 +50,7 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
             try {
                 val t = withContext(Dispatchers.IO) { Tasks.open(dir.absolutePath) }
                 tasks = t
+                opened.complete(t)
                 overview = t.overview()
             } catch (e: FfiException) {
                 loadError = e.message ?: ""
@@ -96,6 +105,16 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
         notices.trySend(Notice(text))
     }
 
+    /** The core's entries, once they are open. */
+    suspend fun core(): Tasks = opened.await()
+
+    /** A sync round changed the entries: show them. */
+    suspend fun refresh() {
+        val t = core()
+        overview = withContext(serial) { t.overview() }
+        synced++
+    }
+
     /** Changes reach the core one after another, in the order they were made. */
     private val serial = Dispatchers.IO.limitedParallelism(1)
 
@@ -104,6 +123,7 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 overview = withContext(serial) { change(t) }
+                onChange()
                 done?.let { notices.send(it) }
             } catch (e: FfiException.Refused) {
                 notices.send(if (refused != null) Notice(refused) else Notice(R.string.notice_failed, e.message ?: ""))

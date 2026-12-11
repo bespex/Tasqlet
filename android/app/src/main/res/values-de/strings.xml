@@ -171,4 +171,10 @@
     <string name="problem_other">Der Test ist fehlgeschlagen.</string>
     <string name="secret_show">Zeigen</string>
     <string name="secret_hide">Verbergen</string>
+    <string name="sync_last">Zuletzt synchronisiert</string>
+    <string name="sync_running">Läuft …</string>
+    <string name="sync_not_yet">Noch nicht</string>
+    <string name="sync_now">Jetzt synchronisieren</string>
+    <string name="notice_sync_failed">Synchronisieren fehlgeschlagen</string>
+    <string name="sync_files">Die Daten auf diesem Handy ließen sich nicht lesen oder schreiben.</string>
 </resources>

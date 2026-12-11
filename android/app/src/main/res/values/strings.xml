@@ -172,4 +172,10 @@
     <string name="problem_other">The test failed.</string>
     <string name="secret_show">Show</string>
     <string name="secret_hide">Hide</string>
+    <string name="sync_last">Last synced</string>
+    <string name="sync_running">Running …</string>
+    <string name="sync_not_yet">Not yet</string>
+    <string name="sync_now">Sync now</string>
+    <string name="notice_sync_failed">Sync failed</string>
+    <string name="sync_files">The data on this phone could not be read or written.</string>
 </resources>

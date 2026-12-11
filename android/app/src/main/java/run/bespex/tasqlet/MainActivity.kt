@@ -1,5 +1,9 @@
 package run.bespex.tasqlet
 
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.ExperimentalMaterial3Api
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
 import run.bespex.tasqlet.core.CaptureTarget
@@ -40,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -64,6 +69,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        sync.attach(model)
         setContent { TasqletTheme { App(model, sync) } }
     }
 }
@@ -84,6 +90,10 @@ fun App(model: TasksModel, sync: SyncModel) {
         }
     }
     LaunchedEffect(sync) { sync.notice.collect { model.say(it) } }
+    LifecycleStartEffect(sync) {
+        sync.looked()
+        onStopOrDispose { sync.leaving() }
+    }
     val cannotOpen = { model.say(R.string.notice_desktop_only) }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var tab by rememberSaveable { mutableStateOf(Tab.TASKS) }
@@ -121,14 +131,14 @@ fun App(model: TasksModel, sync: SyncModel) {
             error != null -> Text(stringResource(R.string.load_failed, error), modifier = Modifier.padding(padding).padding(24.dp))
             overview != null -> {
                 when (tab) {
-                    Tab.TASKS -> TasksScreen(overview, actions, padding)
-                    Tab.IDEAS -> IdeasScreen(overview, padding) { open = it }
+                    Tab.TASKS -> PullToSync(sync, padding) { TasksScreen(overview, actions, padding) }
+                    Tab.IDEAS -> PullToSync(sync, padding) { IdeasScreen(overview, padding) { open = it } }
                     Tab.SEARCH -> SearchScreen(overview, model::search, padding) { open = it }
                     Tab.SETTINGS -> SettingsScreen(padding, sync, model::say)
                 }
                 BackHandler(enabled = tab != Tab.TASKS) { tab = Tab.TASKS }
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                    BottomBar(tab, { tab = it }) { capturing = true }
+                    BottomBar(tab, { tab = it }, alert = sync.failure != null) { capturing = true }
                 }
                 val entry = open?.let { id -> overview.entries.find { it.id == id } }
                 AnimatedVisibility(
@@ -166,4 +176,25 @@ fun App(model: TasksModel, sync: SyncModel) {
             }
         }
     }
+}
+
+/** Pulling a list down at its top syncs (A10); without a setup there is nothing to pull. */
+@OptIn(ExperimentalMaterial3Api::class)
+@androidx.compose.runtime.Composable
+private fun PullToSync(
+    sync: SyncModel, padding: androidx.compose.foundation.layout.PaddingValues,
+    content: @androidx.compose.runtime.Composable () -> Unit,
+) {
+    if (sync.setup == null) return content()
+    val state = rememberPullToRefreshState()
+    PullToRefreshBox(
+        isRefreshing = sync.pulling, onRefresh = sync::syncNow, state = state,
+        indicator = {
+            PullToRefreshDefaults.Indicator(
+                state, sync.pulling,
+                Modifier.align(Alignment.TopCenter).padding(top = padding.calculateTopPadding()),
+                containerColor = tq.surface, color = tq.accent,
+            )
+        },
+    ) { content() }
 }

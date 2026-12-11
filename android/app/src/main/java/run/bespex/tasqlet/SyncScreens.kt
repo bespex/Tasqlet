@@ -1,5 +1,6 @@
 package run.bespex.tasqlet
 
+import android.text.format.DateUtils
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -87,6 +88,25 @@ fun SyncSection(model: SyncModel, say: (Int) -> Unit) {
             }
             Fact(stringResource(R.string.sync_storage), storageLine(setup.storage, model))
             Fact(stringResource(R.string.sync_device), setup.device)
+            val last = model.lastSync
+            Fact(
+                stringResource(R.string.sync_last),
+                when {
+                    model.syncing -> stringResource(R.string.sync_running)
+                    last == null -> stringResource(R.string.sync_not_yet)
+                    else -> DateUtils.formatDateTime(
+                        LocalContext.current, last,
+                        DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL,
+                    )
+                },
+            )
+            model.failure?.let { f ->
+                Column {
+                    Text(stringResource(f.text), color = tq.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp)
+                    f.detail?.let { Text(it, color = tq.muted, fontSize = 12.sp, lineHeight = 17.sp) }
+                }
+            }
+            BigButton(stringResource(R.string.sync_now), tq.accent, tq.onAccent, Modifier.fillMaxWidth()) { model.syncNow() }
             Text(stringResource(R.string.sync_keystore), color = tq.muted, fontSize = 13.sp, lineHeight = 18.sp)
             var asking by remember { mutableStateOf(false) }
             Quiet(stringResource(R.string.sync_end), color = tq.accent) { asking = true }

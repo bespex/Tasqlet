@@ -1778,7 +1778,7 @@ checksum = "8c447be3a2abfa84b2d91680c56600bd6b2873866de27b36ec911be705e291da"
 
 [[package]]
 name = "tasqlet-core"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "chrono",
  "dirs",
@@ -1803,7 +1803,7 @@ dependencies = [
 
 [[package]]
 name = "tasqlet-sync"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "argon2",
  "chacha20poly1305",

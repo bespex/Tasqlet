@@ -61,6 +61,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -77,7 +78,7 @@ enum class Tab { TASKS, IDEAS, SEARCH, SETTINGS }
 
 /** The bottom bar: "Aufgaben" and "Ideen" left of the "+", "Suche" and "Einstellungen" right of it. */
 @Composable
-internal fun BottomBar(tab: Tab, select: (Tab) -> Unit, capture: () -> Unit) {
+internal fun BottomBar(tab: Tab, select: (Tab) -> Unit, alert: Boolean, capture: () -> Unit) {
     val line = tq.line
     // A calm strip on the page colour, parted from the list by a hairline (A38).
     Row(
@@ -90,7 +91,18 @@ internal fun BottomBar(tab: Tab, select: (Tab) -> Unit, capture: () -> Unit) {
         TabButton(stringResource(R.string.tab_ideas), tab == Tab.IDEAS, Modifier.weight(1f), ::ideasIcon) { select(Tab.IDEAS) }
         PlusButton(Modifier, capture)
         TabButton(stringResource(R.string.search), tab == Tab.SEARCH, Modifier.weight(1f), ::searchIcon) { select(Tab.SEARCH) }
-        TabButton(stringResource(R.string.tab_settings), tab == Tab.SETTINGS, Modifier.weight(1f), ::settingsIcon) { select(Tab.SETTINGS) }
+        // A dot on "Einstellungen" while the last sync failed.
+        val failed = stringResource(R.string.notice_sync_failed)
+        val dot = tq.accent
+        TabButton(
+            stringResource(R.string.tab_settings), tab == Tab.SETTINGS,
+            Modifier.weight(1f).then(
+                if (!alert) Modifier
+                else Modifier.semantics { stateDescription = failed }
+                    .drawBehind { drawCircle(dot, 4.dp.toPx(), Offset(size.width / 2 + 15.dp.toPx(), 10.dp.toPx())) },
+            ),
+            ::settingsIcon,
+        ) { select(Tab.SETTINGS) }
     }
 }
 
