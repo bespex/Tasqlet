@@ -3,7 +3,7 @@ members = ["crates/tasqlet-core", "crates/tasqlet-sync", "src-tauri"]
 resolver = "3"
 
 [workspace.package]
-version = "0.6.1"
+version = "0.6.2"
 authors = ["Bert Speckels <skrrytch@speckels.net>"]
 license = "MIT"
 edition = "2024"
