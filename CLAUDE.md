@@ -143,6 +143,7 @@ Browser-Vorschau prüfen.
 | `src/lib/backend.ts` | alle Aufrufe an Rust, mit Mock (`inTauri`, `mock`) |
 | `src/lib/types.ts`, `src/lib/mock-data.ts` | Datenmodell aus Sicht der UI, Beispieldaten aus dem Dummy |
 | `src/app.css` | bindet `@bespex/themes/sx.css` ein (Rollen `--sx-*`, Zonen `.sx-emphasis` und `.sx-chrome`), Basis-Stile |
+| `src/lib/ui/Tabs.svelte`, `Logo.svelte` | Kopf (D54): Logo aus dem Kit öffnet die Suche, Umschalter Im Blick/Ideen in der Mitte, Einstellungen und Anheften rechts |
 | `src/lib/places.ts` | Symbol und Name je Ort (Im Blick, Im Fokus, Danach, Ideen, Erledigt; D45, D53) |
 | `src/lib/theme.ts` | Erscheinungsbild: Vorgabe (Leitstand), angebotene Achsen, `appearanceOf`, `applyAppearance` |
 | `src/lib/i18n.ts`, `src/lib/i18n.de.ts` | `t("English text")`, deutsches Wörterbuch |

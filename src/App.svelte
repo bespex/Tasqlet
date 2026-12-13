@@ -364,7 +364,8 @@
       {tabs}
       active={searching || settings ? "" : view}
       onselect={selectTab}
-      onsearch={openSearch}
+      onsearch={() => (searching ? closeSearch() : openSearch())}
+      {searching}
       {pinned}
       onpin={togglePin}
       onsettings={() => {

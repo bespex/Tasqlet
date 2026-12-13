@@ -237,8 +237,10 @@ nimmt diese zuerst in den Fokus. Lesen aller Einträge folgt später (Roadmap 2.
 
 ## 6. Oberfläche
 
-Das Popover ist rahmenlos, 700 px breit wie Maillets Fenster (D39), und in der Ausarbeitung breiter. Es gibt zwei
-Reiter (Im Blick, Ideen, je mit dem Symbol ihres Orts, D45, D53) und die Suche (`🔍`, `Strg+F`).
+Das Popover ist rahmenlos, 700 px breit wie Maillets Fenster (D39), und in der Ausarbeitung breiter. Im Kopf
+steht links das Logo mit der Lupe, dasselbe wie am Handy: Es öffnet die Suche (`Strg+F`). In der Mitte wechselt ein
+Umschalter zwischen den zwei Ansichten (Im Blick, Ideen, je mit dem Symbol ihres Orts), rechts stehen Einstellungen und
+Anheften (D45, D53, D54).
 
 ### 6.1 Im Blick (früher „Aufgaben“)
 

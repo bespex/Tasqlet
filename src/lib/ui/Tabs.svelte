@@ -1,10 +1,12 @@
 <script lang="ts">
-  // Header of the popover (D41, kit K9): the name as on the phone, tabs Im Blick and Ideen (each with its symbol, D45), a
-  // count only where things flow (Im Blick, D53), then the tools in the order every be spex tray app uses: search | pin, settings. With the
-  // quick entry below it, it floats over the content with Qiew's shadow instead of a dividing line (D52).
-  import { Pin, Search, Settings } from "@lucide/svelte";
+  // Header of the popover (D41, D54): the logo at the left opens the search as on the phone, the views
+  // Im Blick and Ideen are one switch in the middle (each with its symbol, D45; a count only where things
+  // flow, D53), the tools of every be spex tray app at the right: settings, pin. With the quick entry
+  // below it, it floats over the content with Qiew's shadow instead of a dividing line (D52).
+  import { Pin, Settings } from "@lucide/svelte";
   import { t } from "../i18n";
   import { withKey } from "../keys";
+  import Logo from "./Logo.svelte";
 
   type Tab = { id: string; label: string; count?: number; icon?: typeof Pin };
 
@@ -13,6 +15,7 @@
     active,
     onselect,
     onsearch,
+    searching = false,
     onsettings,
     pinned = false,
     onpin,
@@ -21,99 +24,92 @@
     active: string;
     onselect: (id: string) => void;
     onsearch?: () => void;
+    searching?: boolean;
     onsettings?: () => void;
     pinned?: boolean;
     onpin?: () => void;
   } = $props();
 </script>
 
-<div class="tabs sx-chrome" role="tablist">
-  <span class="brand" aria-hidden="true">TASQLET</span>
-  {#each tabs as tab, i (tab.id)}
-    <button
-      class="tab"
-      title={withKey(tab.label, `Ctrl+${i + 1}`)}
-      class:on={tab.id === active}
-      role="tab"
-      aria-selected={tab.id === active}
-      onclick={() => onselect(tab.id)}
-    >
-      {#if tab.icon}<tab.icon size={15} />{/if}
-      {tab.label}
-      {#if tab.count !== undefined}<span class="n">{tab.count}</span>{/if}
-    </button>
-  {/each}
-  <span class="sp"></span>
-  {#if onsearch}
-    <button class="ib" title={withKey(t("Search"), "Ctrl+F")} aria-label={t("Search")} onclick={onsearch}>
-      <Search size={16} />
-    </button>
-  {/if}
-  {#if onsearch && (onpin || onsettings)}<span class="part" aria-hidden="true"></span>{/if}
-  {#if onpin}
-    <button
-      class="ib"
-      class:on={pinned}
-      aria-pressed={pinned}
-      title={pinned
-        ? t("Pinned: stays in front when you click elsewhere")
-        : t("Pin: stay in front when you click elsewhere")}
-      aria-label={t("Pin")}
-      onclick={onpin}
-    >
-      <Pin size={16} />
-    </button>
-  {/if}
-  {#if onsettings}
-    <button class="ib" title={t("Settings")} aria-label={t("Settings")} onclick={onsettings}>
-      <Settings size={16} />
-    </button>
-  {/if}
+<div class="tabs sx-chrome">
+  <div class="left"><Logo open={searching} onclick={onsearch} /></div>
+  <div class="switch" role="tablist">
+    {#each tabs as tab, i (tab.id)}
+      <button
+        class="tab"
+        title={withKey(tab.label, `Ctrl+${i + 1}`)}
+        class:on={tab.id === active}
+        role="tab"
+        aria-selected={tab.id === active}
+        onclick={() => onselect(tab.id)}
+      >
+        {#if tab.icon}<tab.icon size={15} />{/if}
+        {tab.label}
+        {#if tab.count !== undefined}<span class="n">{tab.count}</span>{/if}
+      </button>
+    {/each}
+  </div>
+  <div class="right">
+    {#if onsettings}
+      <button class="ib" title={t("Settings")} aria-label={t("Settings")} onclick={onsettings}>
+        <Settings size={16} />
+      </button>
+    {/if}
+    {#if onpin}
+      <button
+        class="ib"
+        class:on={pinned}
+        aria-pressed={pinned}
+        title={pinned
+          ? t("Pinned: stays in front when you click elsewhere")
+          : t("Pin: stay in front when you click elsewhere")}
+        aria-label={t("Pin")}
+        onclick={onpin}
+      >
+        <Pin size={16} />
+      </button>
+    {/if}
+  </div>
 </div>
 
 <style>
+  /* Both sides are equally wide, so the switch sits in the true middle. */
   .tabs {
     position: relative;
     z-index: 4;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px 6px;
+  }
+  .left,
+  .right {
     display: flex;
     align-items: center;
     gap: 2px;
-    padding: 9px 10px 7px;
   }
-  /* The name, spaced, with a short accent stroke below: the head of every be spex phone app. */
-  .brand {
-    position: relative;
-    flex: none;
-    margin: 0 14px 0 8px;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 3px;
-    color: var(--sx-ink-2);
+  .right {
+    justify-content: flex-end;
   }
-  .brand::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    bottom: -6px;
-    width: 14px;
-    height: 2px;
-    border-radius: 2px;
-    background: var(--sx-accent);
-  }
-  .part {
-    width: 1px;
-    height: 16px;
-    margin: 0 4px;
-    background: var(--sx-line);
+  /* One rail for the views: what belongs together, set off from the logo and the tools. */
+  .switch {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    background: var(--sx-field);
+    border: 1px solid var(--sx-line);
+    border-radius: calc(var(--sx-radius-l) + 3px);
   }
   .tab {
-    position: relative;
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 7px;
-    border: 0;
+    min-width: 104px;
+    border: 1px solid transparent;
     background: none;
-    padding: 7px 11px;
+    padding: 4px 14px;
     border-radius: var(--sx-radius-l);
     color: var(--sx-ink-2);
     font-weight: 500;
@@ -123,22 +119,15 @@
     background: var(--sx-hover);
     color: var(--sx-ink);
   }
-  /* The open tab: no box, a short accent stroke below and the count in the accent. */
+  /* The open view: a raised tile on the rail, its symbol and count in the accent. */
   .tab.on {
+    background: var(--sx-surface);
+    border-color: var(--sx-line-strong);
+    box-shadow: 0 1px 3px -1px var(--sx-shadow);
     color: var(--sx-ink);
     font-weight: 600;
   }
-  .tab.on::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: -3px;
-    width: 18px;
-    height: 2.5px;
-    margin-left: -9px;
-    border-radius: 2px;
-    background: var(--sx-accent);
-  }
+  .tab.on :global(svg),
   .tab.on .n {
     color: var(--sx-accent-ink);
   }
@@ -147,9 +136,6 @@
     font-weight: 600;
     color: var(--sx-ink-2);
     font-variant-numeric: tabular-nums;
-  }
-  .sp {
-    flex: 1;
   }
   .ib {
     width: 30px;
