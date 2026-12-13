@@ -3,7 +3,10 @@
   // line back to the quick entry), Enter takes into focus, Alt+↑/↓ move, Alt+Home next. Sorting by pointer
   // goes through the grip (no HTML5 drag and drop, which WebKitGTK handles badly).
   import { tick } from "svelte";
-  import { Link, Maximize2 } from "@lucide/svelte";
+  import { Hourglass, Link, Maximize2 } from "@lucide/svelte";
+  import { sinceLabel } from "../format";
+  import { short } from "../text";
+  import { toIdeasMessage } from "../finish";
   import { t } from "../i18n";
   import { icons } from "../places";
   import { withKey } from "../keys";
@@ -152,11 +155,19 @@
       total={item.checklist.length}
       selected={item.id === selected}
       dragging={drag?.id === item.id}
+      waiting={!!item.waiting_since}
+      started={!!item.started_at && !item.waiting_since && !item.last_active}
       onselect={() => (selected = item.id)}
       ongrip={(e) => startDrag(e, item.id)}
     >
       {#snippet indicators()}
-        {#if item.last_active}<span class="badge">{t("↩ last worked on")}</span>{/if}
+        {#if item.waiting_since}
+          <span class="wait">
+            <i aria-hidden="true"></i>{t("waiting")}<small>{sinceLabel(item.waiting_since)}</small>
+          </span>
+        {:else if item.last_active}
+          <span class="badge">{t("↩ last worked on")}</span>
+        {/if}
         {#if item.resources.length}
           <button
             class="links"
@@ -191,11 +202,27 @@
         {/if}
         <button
           class="ib"
+          class:on={!!item.waiting_since}
+          title={item.waiting_since ? t("Stop waiting") : t("Waiting, I cannot go on")}
+          aria-label={item.waiting_since ? t("Stop waiting") : t("Waiting")}
+          aria-pressed={!!item.waiting_since}
+          onclick={(e) => (
+            e.stopPropagation(),
+            void run(
+              { kind: "set_waiting", id: item.id, waiting: !item.waiting_since },
+              item.waiting_since ? undefined : t("Waiting: {title}", { title: short(item.title) }),
+            )
+          )}
+        >
+          <Hourglass size={15} />
+        </button>
+        <button
+          class="ib"
           title={t("To ideas")}
           aria-label={t("To ideas")}
           onclick={(e) => (
             e.stopPropagation(),
-            void run({ kind: "send_to", id: item.id, to: "idea" }, t("Moved to ideas"))
+            void run({ kind: "send_to", id: item.id, to: "idea" }, toIdeasMessage(item))
           )}
         >
           <icons.idea size={16} />
@@ -321,6 +348,27 @@
   }
   .badge {
     white-space: nowrap;
+  }
+  /* "waiting" (D58): an amber dot and the word, the age after it, quiet. The dot names the state and
+     looks the same after a day or a month: nothing is coloured by age. */
+  .wait {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .wait i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--sx-warn);
+  }
+  .wait small {
+    font-size: 11.5px;
+    color: var(--sx-ink-3);
+  }
+  .ib.on {
+    color: var(--sx-warn);
   }
   .ib {
     width: 30px;

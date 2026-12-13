@@ -23,8 +23,10 @@ pub enum Mode {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Overview<'a> {
     pub mode: Mode,
-    /// Number of focus items: the number on the icon.
+    /// Number of focus items that do not wait: the number on the icon. It informs, it is no goal (D58).
     pub focus_count: usize,
+    /// Focus items marked as waiting; the tooltip names them.
+    pub waiting_count: usize,
     /// #1 of the focus list (active or ready).
     pub current: Option<&'a Item>,
     /// #2 of the focus list: "Danach".
@@ -75,9 +77,14 @@ impl Store {
         });
         Overview {
             mode,
-            focus_count: focus.len(),
+            focus_count: focus.iter().filter(|it| it.waiting_since.is_none()).count(),
+            waiting_count: focus.iter().filter(|it| it.waiting_since.is_some()).count(),
             current,
-            next: focus.get(1).copied(),
+            next: focus
+                .iter()
+                .skip(1)
+                .find(|it| it.waiting_since.is_none())
+                .copied(),
             progress,
         }
     }
@@ -122,6 +129,18 @@ mod tests {
         assert_eq!(o.current.map(|it| it.title.as_str()), Some("b"));
         assert_eq!(o.next, None);
         assert_eq!(o.progress, None);
+    }
+
+    #[test]
+    fn waiting_tasks_do_not_count_and_are_not_next() {
+        let mut s = Store::new();
+        add(&mut s, "a", Target::Now, 0);
+        let b = add(&mut s, "b", Target::Focus, 0);
+        add(&mut s, "c", Target::Focus, 0);
+        s.set_waiting(b, true, Utc::now()).unwrap();
+        let o = s.overview();
+        assert_eq!((o.focus_count, o.waiting_count), (2, 1));
+        assert_eq!(o.next.map(|it| it.title.as_str()), Some("c"));
     }
 
     #[test]

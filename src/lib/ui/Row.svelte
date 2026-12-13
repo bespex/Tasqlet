@@ -16,6 +16,8 @@
     total = 0,
     selected = false,
     dragging = false,
+    waiting = false,
+    started = false,
     indicators,
     tools,
     onselect,
@@ -32,6 +34,10 @@
     selected?: boolean;
     /** This row is being dragged. */
     dragging?: boolean;
+    /** Waits for someone else (D58): the line steps back. */
+    waiting?: boolean;
+    /** Begun earlier (D58): the badge is half filled. */
+    started?: boolean;
     indicators?: Snippet;
     tools?: Snippet;
     onselect?: () => void;
@@ -45,6 +51,7 @@
   class="row"
   class:sel={selected}
   class:dragging
+  class:waiting
   data-id={id}
   data-drop={id}
   role="option"
@@ -55,7 +62,7 @@
 >
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <span class="grip" title={t("Drag to sort (Alt+↑/↓)")} onpointerdown={ongrip}><GripVertical size={16} /></span>
-  <Badge {num} {icon} {done} {total} />
+  <Badge {num} {icon} {done} {total} {started} />
   <span class="rt" {title}>{title}</span>
   {#if indicators}<span class="ind">{@render indicators()}</span>{/if}
   {#if tools}<span class="tools">{@render tools()}</span>{/if}
@@ -83,6 +90,9 @@
   }
   .row {
     position: relative;
+  }
+  .row.waiting {
+    color: var(--sx-ink-3);
   }
   .row.dragging {
     opacity: 0.45;

@@ -166,11 +166,16 @@ fn status_line(o: &Overview<'_>) -> String {
         .progress
         .map(|(done, all)| format!(" ({done}/{all})"))
         .unwrap_or_default();
+    // Waiting tasks are not in the number; the tooltip names them at the end (D58).
+    let waiting = match o.waiting_count {
+        0 => String::new(),
+        n => format!(" · {n} {}", t(Key::Waiting)),
+    };
     match (o.mode, o.current) {
-        (Mode::Working, Some(it)) => format!("▶ {}{progress}{next}", title(it, 40)),
-        (Mode::Break, Some(it)) => format!("☕ {} {}", t(Key::BreakThen), title(it, 40)),
-        (Mode::Ready, Some(it)) => format!("{}: {}{next}", t(Key::Ready), title(it, 40)),
-        _ => t(Key::Idle).to_string(),
+        (Mode::Working, Some(it)) => format!("▶ {}{progress}{next}{waiting}", title(it, 40)),
+        (Mode::Break, Some(it)) => format!("☕ {} {}{waiting}", t(Key::BreakThen), title(it, 40)),
+        (Mode::Ready, Some(it)) => format!("{}: {}{next}{waiting}", t(Key::Ready), title(it, 40)),
+        _ => format!("{}{waiting}", t(Key::Idle)),
     }
 }
 

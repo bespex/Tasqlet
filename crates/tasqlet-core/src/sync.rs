@@ -525,6 +525,95 @@ mod tests {
         assert_eq!(doc_of(&a.store, 0), doc_of(&b.store, 0));
     }
 
+    /// The three marks of D58 travel like every field and settle without endless changes.
+    #[test]
+    fn waiting_set_aside_and_started_marks_travel_and_settle() {
+        let (mut desk, mut phone) = desk_and_phone();
+        let ids: Vec<Id> = desk
+            .store
+            .list(State::Focus)
+            .iter()
+            .map(|it| it.id)
+            .collect();
+        desk.act(Action::Start(ids[0]));
+        desk.act(Action::SetWaiting {
+            id: ids[1],
+            waiting: true,
+        });
+        desk.act(Action::SendTo {
+            id: ids[2],
+            list: crate::List::Idea,
+        });
+        exchange(&mut desk, &mut phone);
+        assert_same(&desk, &phone);
+        assert!(phone.item(ids[0]).unwrap().started_at.is_some());
+        assert!(phone.item(ids[1]).unwrap().waiting_since.is_some());
+        assert!(phone.item(ids[2]).unwrap().parked_at.is_some());
+        assert!(desk.send().changes.is_empty() && phone.send().changes.is_empty());
+        // The phone lifts one and takes the other into focus; the desktop follows.
+        phone.act(Action::SetWaiting {
+            id: ids[1],
+            waiting: false,
+        });
+        phone.act(Action::Unpark(ids[2]));
+        exchange(&mut desk, &mut phone);
+        assert_same(&desk, &phone);
+        assert!(desk.item(ids[1]).unwrap().waiting_since.is_none());
+        assert!(desk.item(ids[2]).unwrap().parked_at.is_none());
+    }
+
+    /// A device keeps what it cannot read, and does not tell the others it was deleted (D58).
+    #[test]
+    fn fields_of_a_newer_version_are_kept_and_not_reported_as_deleted() {
+        let (mut desk, mut phone) = desk_and_phone();
+        let id = desk.store.items()[0].id;
+        let mut items: Vec<Item> = desk.store.items().iter().map(|it| (**it).clone()).collect();
+        items
+            .iter_mut()
+            .find(|it| it.id == id)
+            .unwrap()
+            .extra
+            .insert("from_the_future".into(), serde_json::json!("x"));
+        desk.store = Store::repaired(false, items).0;
+        exchange(&mut desk, &mut phone);
+        assert_eq!(phone.item(id).unwrap().extra["from_the_future"], "x");
+        assert_same(&desk, &phone);
+        let sent = phone.send();
+        assert!(sent.changes.is_empty(), "nothing reported: {sent:?}");
+    }
+
+    /// Why 2.15 raises the devices together: a version that does not know the marks takes them
+    /// off the item when it writes, and the sync passes that on as a deletion.
+    #[test]
+    fn a_version_without_the_marks_would_delete_them_on_every_device() {
+        let (mut desk, mut phone) = desk_and_phone();
+        let id = desk.store.list(State::Focus)[1].id;
+        desk.act(Action::SetWaiting { id, waiting: true });
+        exchange(&mut desk, &mut phone);
+        // The phone stands in for an older version: what it cannot read is gone from its items.
+        let items: Vec<Item> = phone
+            .store
+            .items()
+            .iter()
+            .map(|it| {
+                let mut it = (**it).clone();
+                it.waiting_since = None;
+                it.parked_at = None;
+                it.started_at = None;
+                it.extra.clear();
+                it
+            })
+            .collect();
+        phone.store = Store::repaired(false, items).0;
+        let sent = phone.send();
+        assert!(
+            sent.changes
+                .iter()
+                .any(|c| c.path == format!("{id}/waiting_since") && c.value.is_null()),
+            "the loss is reported as a deletion: {sent:?}"
+        );
+    }
+
     #[test]
     fn a_joining_device_gets_everything() {
         let (desk, phone) = desk_and_phone();

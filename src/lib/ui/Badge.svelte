@@ -8,6 +8,7 @@
     done = 0,
     total = 0,
     accent = false,
+    started = false,
     size = 26,
   }: {
     num: number;
@@ -15,6 +16,8 @@
     done?: number;
     total?: number;
     accent?: boolean;
+    /** Begun earlier (D58): the left half of the disc is filled, nothing else changes. */
+    started?: boolean;
     size?: number;
   } = $props();
 
@@ -23,7 +26,7 @@
   const length = $derived(2 * Math.PI * r);
 </script>
 
-<span class="badge" class:accent class:icon={!!icon} style="--size:{size}px" aria-hidden="true">
+<span class="badge" class:accent class:icon={!!icon} class:started style="--size:{size}px" aria-hidden="true">
   {icon ?? num}
   {#if total > 0}
     <svg class="ring" viewBox="0 0 {box} {box}" width={box} height={box}>
@@ -61,6 +64,13 @@
   .badge.icon {
     font-size: calc(var(--size) * 0.55);
     font-weight: 400;
+  }
+  .badge.started:not(.accent) {
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--sx-accent) 30%, var(--sx-surface)) 50%,
+      var(--sx-surface) 50%
+    );
   }
   .badge.accent {
     background: var(--sx-accent-fill);

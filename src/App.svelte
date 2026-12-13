@@ -64,9 +64,12 @@
   const items = $derived(snapshot?.items ?? []);
   const doneToday = $derived(snapshot?.done_today ?? 0);
   const focus = $derived(items.filter((i) => i.state === "focus").sort((a, b) => a.order - b.order));
+  /** What the numbers count: a waiting task is not in them (D58); the number informs, it is no goal. */
+  const counted = (list: Item[]) => list.filter((i) => !i.waiting_since).length;
+  const parkedCount = $derived(items.filter((i) => i.state === "idea" && i.parked_at).length);
   const tabs = $derived([
-    { id: "focus", label: t("In view"), count: focus.length, icon: icons.view },
-    { id: "idea", label: t("Ideas"), icon: icons.idea },
+    { id: "focus", label: t("In view"), count: counted(focus), icon: icons.view },
+    { id: "idea", label: t("Ideas"), count: parkedCount || undefined, icon: icons.idea },
   ]);
 
   let quick: QuickEntry;
@@ -494,7 +497,7 @@
           </div>
         {/if}
         {#if focus.length > (holding ? 0 : 1)}
-          <div class="head">{t("Then")}<span class="n">{holding ? focus.length : focus.length - 1}</span></div>
+          <div class="head">{t("Then")}<span class="n">{counted(holding ? focus : focus.slice(1))}</span></div>
           <Queue
             bind:this={queue}
             items={holding ? focus : focus.slice(1)}
@@ -503,7 +506,7 @@
             onup={() => quick.focus()}
             onelaborate={openElab}
           />
-          {#if focus.length >= MANY_IN_FOCUS}
+          {#if counted(focus) >= MANY_IN_FOCUS}
             <p class="quiet">{t("Is all of this urgent?")}</p>
           {/if}
         {/if}

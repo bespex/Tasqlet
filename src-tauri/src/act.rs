@@ -29,6 +29,15 @@ pub enum Act {
     SplitRest {
         id: Id,
     },
+    /// Mark a task as waiting, or lift the mark (D58).
+    SetWaiting {
+        id: Id,
+        waiting: bool,
+    },
+    /// "Ist noch eine Idee": a set-aside task becomes an ordinary idea (D58).
+    Unpark {
+        id: Id,
+    },
     Pause,
     Resume,
     SendTo {
@@ -112,6 +121,8 @@ impl Act {
             Act::Start { id } => Action::Start(id),
             Act::Finish { id } => Action::Finish(id),
             Act::SplitRest { id } => Action::SplitRest(id),
+            Act::SetWaiting { id, waiting } => Action::SetWaiting { id, waiting },
+            Act::Unpark { id } => Action::Unpark(id),
             Act::Pause => Action::Pause,
             Act::Resume => Action::Resume,
             Act::SendTo { id, to } => Action::SendTo { id, list: list(to) },

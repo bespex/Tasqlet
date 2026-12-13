@@ -35,3 +35,7 @@ export function doneTitle(item: Item): string {
   const n = openSteps(item);
   return n === 0 ? t("Done") : n === 1 ? t("Done (1 step open)") : t("Done ({n} steps open)", { n });
 }
+
+/** The message after "To ideas": a task set aside from focus says so; anything else just moved (R10). */
+export const toIdeasMessage = (item: Item): string =>
+  item.state === "focus" ? t("Set aside: {title}", { title: short(item.title) }) : t("Moved to ideas");

@@ -314,6 +314,10 @@ export async function act(change: Act): Promise<void> {
   const before = structuredClone(snap);
   const now = new Date().toISOString();
   const move = (item: Item, state: Item["state"]) => {
+    // The marks of D58, as the core keeps them.
+    item.waiting_since = null;
+    item.parked_at = state === "idea" && item.state === "focus" ? now : null;
+    if (state === "idea") item.started_at = null;
     item.state = state;
     item.active = false;
     item.last_active = false;
@@ -328,6 +332,9 @@ export async function act(change: Act): Promise<void> {
       item.state = "focus";
       item.active = true;
       item.last_active = false;
+      item.waiting_since = null;
+      item.parked_at = null;
+      item.started_at ??= now;
       item.order = -1;
       snap.on_break = false;
       break;
@@ -371,6 +378,27 @@ export async function act(change: Act): Promise<void> {
     case "send_to":
       move(find(change.id), change.to);
       break;
+    case "set_waiting": {
+      const item = find(change.id);
+      if (item.state !== "focus") throw new Error("not applicable");
+      if (!!item.waiting_since === change.waiting) return;
+      if (!change.waiting) {
+        item.waiting_since = null;
+        break;
+      }
+      snap.on_break = snap.on_break && !item.active;
+      item.active = false;
+      item.last_active = false;
+      item.waiting_since = now;
+      item.order = 9999;
+      break;
+    }
+    case "unpark": {
+      const item = find(change.id);
+      if (item.state !== "idea") throw new Error("not applicable");
+      item.parked_at = null;
+      break;
+    }
     case "to_back": {
       const item = find(change.id);
       const last = Math.max(...items.filter((i) => i.state === "focus").map((i) => i.order));
@@ -387,6 +415,7 @@ export async function act(change: Act): Promise<void> {
       if (item.state === "focus" && item.order === 1) return;
       const queue = items.filter((i) => i.state === "focus" && i !== item).sort((a, b) => a.order - b.order);
       item.state = "focus";
+      item.parked_at = null;
       item.active = false;
       item.last_active = false;
       queue.splice(Math.min(1, queue.length), 0, item);

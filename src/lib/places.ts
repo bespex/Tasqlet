@@ -5,13 +5,15 @@ import { t } from "./i18n";
 import type { Item } from "./types";
 
 /** "now" is the task in focus (#1), "then" the list behind it; both are on the page "In view". */
-export type Place = "now" | "then" | "idea" | "done";
+export type Place = "now" | "then" | "parked" | "idea" | "done";
 type Icon = typeof CircleDot;
 
 export const icons: Record<Place, Icon> & { view: Icon; next: Icon; end: Icon } = {
   now: CircleDot,
   then: ListOrdered,
   idea: Lightbulb,
+  /** A task set aside with "To ideas" (D58): the ideas' symbol, it stands above them. */
+  parked: Lightbulb,
   done: CircleCheckBig,
   /** The page "In view": #1 and the list behind it. */
   view: Focus,
@@ -27,6 +29,8 @@ export function placeName(place: Place): string {
       return t("In focus");
     case "then":
       return t("Then");
+    case "parked":
+      return t("Set aside");
     case "idea":
       return t("Ideas");
     case "done":
@@ -35,4 +39,10 @@ export function placeName(place: Place): string {
 }
 
 export const placeOf = (item: Item): Place =>
-  item.state === "focus" ? (item.order === 0 ? "now" : "then") : item.state;
+  item.state === "focus"
+    ? item.order === 0
+      ? "now"
+      : "then"
+    : item.state === "idea" && item.parked_at
+      ? "parked"
+      : item.state;

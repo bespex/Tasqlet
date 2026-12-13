@@ -7,7 +7,7 @@
   import { search } from "../backend";
   import { dateLabel } from "../format";
   import { t } from "../i18n";
-  import { openSteps, restFollow, restLabel, type Follow } from "../finish";
+  import { openSteps, restFollow, restLabel, toIdeasMessage, type Follow } from "../finish";
   import { icons, placeName, placeOf } from "../places";
   import { searchTerms } from "../mock-search";
   import type { Act, Item, SearchResult, SearchScope } from "../types";
@@ -193,7 +193,7 @@
               {#if item.state !== "idea"}
                 <button
                   title={t("Into the ideas, without urgency")}
-                  onclick={() => sendTo(item, "idea", t("Moved to ideas"))}
+                  onclick={() => sendTo(item, "idea", toIdeasMessage(item))}
                 >
                   <icons.idea size={14} />{t("To ideas")}
                 </button>

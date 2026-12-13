@@ -3,8 +3,8 @@
   // three bullets of the note and "+n more", its resources and the checklist progress. A line at the
   // bottom adds a brainstorm thought with Enter (a link becomes a resource); the buttons send the idea
   // on: into focus or to the end of "Then"; the bin deletes it.
-  import { Link, Maximize2, Trash2 } from "@lucide/svelte";
-  import { ageLabel, bullets } from "../format";
+  import { Lightbulb, Link, Maximize2, Trash2 } from "@lucide/svelte";
+  import { ageLabel, bullets, sinceLabel } from "../format";
   import { t } from "../i18n";
   import { icons } from "../places";
   import { withKey } from "../keys";
@@ -23,8 +23,14 @@
     onelaborate: (id: string) => void;
   } = $props();
 
+  /** Tasks set aside from focus: the longest set aside first, so nothing goes stale (D58). */
+  const parked = $derived(
+    items
+      .filter((i) => i.state === "idea" && i.parked_at)
+      .sort((a, b) => (a.parked_at ?? "").localeCompare(b.parked_at ?? "")),
+  );
   const ideas = $derived(
-    items.filter((i) => i.state === "idea").sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    items.filter((i) => i.state === "idea" && !i.parked_at).sort((a, b) => b.created_at.localeCompare(a.created_at)),
   );
   let drafts = $state<Record<string, string>>({});
 
@@ -41,11 +47,59 @@
   }
 </script>
 
-{#if ideas.length === 0}
+{#if parked.length}
+  <section class="parked" aria-label={t("Set aside")}>
+    <h2>{t("Set aside")}<span class="n">{parked.length}</span></h2>
+    <ul role="list">
+      {#each parked as item (item.id)}
+        <li class="prow" data-drop={item.id}>
+          <span class="pt" title={item.title}>{item.title}</span>
+          <span class="pm">
+            {#if item.resources.length}<Link size={12} />{item.resources.length}{/if}
+            {#if item.checklist.length}
+              <span>{item.checklist.filter((c) => c.done).length}/{item.checklist.length}</span>
+            {/if}
+            <span class="age">{sinceLabel(item.parked_at ?? item.updated_at)}</span>
+          </span>
+          <span class="ptools">
+            <button class="pb" title={t("Elaborate")} aria-label={t("Elaborate")} onclick={() => onelaborate(item.id)}>
+              <Maximize2 size={14} />
+            </button>
+            <button
+              class="pb"
+              title={t("It is still an idea")}
+              aria-label={t("It is still an idea")}
+              onclick={() => run({ kind: "unpark", id: item.id }, t("Now an ordinary idea"))}
+            >
+              <Lightbulb size={14} />
+            </button>
+            <button
+              class="pb"
+              title={t("To the end of “Then”")}
+              aria-label={t("To the end of “Then”")}
+              onclick={() => run({ kind: "send_to", id: item.id, to: "focus" }, t("Put at the end of “Then”"))}
+            >
+              <icons.end size={14} />
+            </button>
+            <button
+              class="pb run"
+              title={t("Take into focus")}
+              aria-label={t("Take into focus")}
+              onclick={() => run({ kind: "start", id: item.id }, t("In focus"))}
+            >
+              <icons.now size={14} />
+            </button>
+          </span>
+        </li>
+      {/each}
+    </ul>
+  </section>
+{/if}
+{#if ideas.length === 0 && parked.length === 0}
   <div class="empty">
     <p><b>{t("No ideas yet.")}</b><br />{t("Alt ⏎ in the quick entry saves a thought as idea.")}</p>
   </div>
-{:else}
+{:else if ideas.length}
   <ul role="list">
     {#each ideas as item (item.id)}
       {@const p = parts(item)}
@@ -113,6 +167,72 @@
 {/if}
 
 <style>
+  .parked h2 {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    margin: 12px 16px 2px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--sx-ink-2);
+  }
+  .parked .n {
+    color: var(--sx-accent-ink);
+  }
+  .prow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 44px;
+    padding: 0 10px 0 16px;
+    border-bottom: 1px solid var(--sx-line);
+  }
+  .prow:hover {
+    background: var(--sx-hover);
+  }
+  .pt {
+    flex: 1;
+    font-family: var(--tq-words);
+    font-size: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pm {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 12px;
+    color: var(--sx-ink-3);
+    white-space: nowrap;
+  }
+  .ptools {
+    display: flex;
+    opacity: 0;
+  }
+  .prow:hover .ptools,
+  .prow:has(:focus-visible) .ptools {
+    opacity: 1;
+  }
+  .pb {
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: none;
+    color: var(--sx-ink-2);
+    border-radius: var(--sx-radius-m);
+  }
+  .pb:hover {
+    background: var(--sx-hover);
+    color: var(--sx-ink);
+  }
+  .pb.run {
+    color: var(--sx-accent-ink);
+  }
   ul {
     list-style: none;
     margin: 0;

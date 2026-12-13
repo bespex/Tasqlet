@@ -133,16 +133,16 @@ Voraussetzung: 2.13
 Prüfung: Ein Klick legt die Aufgabe mit genau den offenen Schritten ans Ende von „Danach“, zweimal Rückgängig stellt den alten Stand her.
 
 ## 2.15: Wartet, Zurückgestellt, Angefangen
-Status: offen
+Status: erledigt
 Ziel: Die Übersicht der offenen Aufgaben ist vollständig und sagt, was hängt (`docs/Review.md` R1, R2, R4, R11).
 Voraussetzung: 2.13; zusammen mit Tasqlet-Android T47, weil sich das Datenformat ändert
 
-- [ ] Vorab klären: Verliert ein Gerät mit älterem Stand die neuen Felder beim Schreiben? Falls ja, Vorgehen wie bei D53.
-- [ ] Core: `waiting_since`, `parked_at`, `started_at` mit Invarianten, Abgleich, Rückgängig und Tests.
-- [ ] „wartet“ an Karte und Zeile setzen und aufheben (R2).
-- [ ] Abschnitt „Zurückgestellt“ oben im Reiter „Ideen“, auch in Suche und CLI (R1).
-- [ ] Marke „angefangen“ als halb gefüllter Ring, ohne Hinweis (R4, Variante A).
-- [ ] Zahl an Tray und Reiter ohne Wartendes, Tooltip nennt es; die Zahl ist Auskunft, kein Ziel (R11).
+- [x] Vorab klären: Verliert ein Gerät mit älterem Stand die neuen Felder beim Schreiben? Falls ja, Vorgehen wie bei D53.
+- [x] Core: `waiting_since`, `parked_at`, `started_at` mit Invarianten, Abgleich, Rückgängig und Tests.
+- [x] „wartet“ an Karte und Zeile setzen und aufheben (R2).
+- [x] Abschnitt „Zurückgestellt“ oben im Reiter „Ideen“, auch in Suche und CLI (R1).
+- [x] Marke „angefangen“ als halb gefüllter Ring, ohne Hinweis (R4, Variante A).
+- [x] Zahl an Tray und Reiter ohne Wartendes, Tooltip nennt es; die Zahl ist Auskunft, kein Ziel (R11).
 
 Prüfung: Zwei Geräte zeigen nach dem Synchronisieren dieselben Kennzeichen; Wartendes zählt nicht; eine frisch erfasste Idee steht nie unter „Zurückgestellt“.
 

@@ -96,6 +96,20 @@ pub struct Item {
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub done_at: Option<DateTime<Utc>>,
+    /// The task hangs on someone else ("wartet", D58). Only in focus, never active; a mark, not a state.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub waiting_since: Option<DateTime<Utc>>,
+    /// Set aside from focus with "Zu Ideen" ("Zurückgestellt", D58). Only in the ideas; an idea captured
+    /// as such never has it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parked_at: Option<DateTime<Utc>>,
+    /// First activated ("angefangen", D58); cleared when the item goes to the ideas.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub started_at: Option<DateTime<Utc>>,
+    /// Fields of a newer version that this one does not know. Kept and written back, so a device
+    /// never deletes what it cannot read (D58): the sync would pass the loss on to every device.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
 impl Item {

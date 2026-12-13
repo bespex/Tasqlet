@@ -3,12 +3,13 @@
   // a round button at the top right (✓ done, ▶ when "ready"), small round tools below that show on hover or
   // keyboard focus, then resources, checklist and note, and a footer bar with steps and date.
   import { onDestroy, tick, untrack } from "svelte";
-  import { Check, Coffee, File, Link, Mail, Maximize2, Play, Plus } from "@lucide/svelte";
-  import { dateLabel } from "../format";
+  import { Check, Coffee, File, Hourglass, Link, Mail, Maximize2, Play, Plus } from "@lucide/svelte";
+  import { dateLabel, sinceLabel } from "../format";
   import { t } from "../i18n";
   import { mergeNote } from "../note";
   import { icons } from "../places";
-  import { doneTitle, finishOutcome, type Follow } from "../finish";
+  import { doneTitle, finishOutcome, toIdeasMessage, type Follow } from "../finish";
+  import { short } from "../text";
   import type { Act, Item } from "../types";
   import Chip from "./Chip.svelte";
   import Section from "./Section.svelte";
@@ -199,7 +200,12 @@
     class:ready
     data-drop={item.id}
   >
-    <div class="mark">{ready ? t("Ready") : t("In focus")}</div>
+    <div class="mark">
+      {ready ? t("Ready") : t("In focus")}
+      {#if item.waiting_since}
+        <span class="wait"><i aria-hidden="true"></i>{t("waiting")} {sinceLabel(item.waiting_since)}</span>
+      {/if}
+    </div>
     <div class="top">
       {#if !renaming}
         <Badge num={1} icon={item.icon} done={steps} total={item.checklist.length} accent={item.active} size={30} />
@@ -254,9 +260,23 @@
       {/if}
       <button
         class="rb"
+        class:on={!!item.waiting_since}
+        title={item.waiting_since ? t("Stop waiting") : t("Waiting, I cannot go on")}
+        aria-label={item.waiting_since ? t("Stop waiting") : t("Waiting")}
+        aria-pressed={!!item.waiting_since}
+        onclick={() =>
+          run(
+            { kind: "set_waiting", id: item.id, waiting: !item.waiting_since },
+            item.waiting_since ? undefined : t("Waiting: {title}", { title: short(item.title) }),
+          )}
+      >
+        <Hourglass size={14} />
+      </button>
+      <button
+        class="rb"
         title={t("To ideas")}
         aria-label={t("To ideas")}
-        onclick={() => run({ kind: "send_to", id: item.id, to: "idea" }, t("Moved to ideas"))}
+        onclick={() => run({ kind: "send_to", id: item.id, to: "idea" }, toIdeasMessage(item))}
       >
         <icons.idea size={14} />
       </button>
@@ -420,10 +440,10 @@
     border-radius: var(--sx-radius-l);
     box-shadow: var(--sx-emph-shadow);
   }
-  /* The card is never lower than its tools: they start 72 px from the top and are three 28 px
-     buttons with two 9 px gaps (174 px), plus room for halo and glow below. */
+  /* The card is never lower than its tools: they start 72 px from the top and are four 28 px
+     buttons with three 9 px gaps (211 px), plus room for halo and glow below. */
   .card:not(.pause) {
-    min-height: 190px;
+    min-height: 226px;
   }
   /* The task in progress (D52): lit along its top edge in the accent, with a warm glow below,
      instead of a full accent frame; the emphasis axis still tints its surface and lines. */
@@ -541,6 +561,25 @@
     from {
       stroke-dashoffset: 24;
     }
+  }
+  .mark .wait {
+    margin-left: 8px;
+    letter-spacing: 0;
+    text-transform: none;
+    font-weight: 500;
+    color: var(--sx-ink-2);
+  }
+  .mark .wait i {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 5px;
+    border-radius: 50%;
+    background: var(--sx-warn);
+  }
+  .rb.on {
+    color: var(--sx-warn);
+    border-color: var(--sx-warn);
   }
   .rb.full {
     background: var(--sx-accent-fill);

@@ -27,6 +27,19 @@ export function ageLabel(iso: string, now: Date = new Date()): string {
   return t("{n} d ago", { n: Math.floor(hours / 24) });
 }
 
+/**
+ * How long something has waited or been set aside, in steps and without a verdict (D58): "since today",
+ * "since yesterday", "since 5 days", from eight weeks "since 9 weeks". Never a colour, never a deadline.
+ */
+export function sinceLabel(iso: string, now: Date = new Date()): string {
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.max(0, Math.round((day(now) - day(new Date(iso))) / 86_400_000));
+  if (days === 0) return t("since today");
+  if (days === 1) return t("since yesterday");
+  if (days < 56) return t("since {n} days", { n: days });
+  return t("since {n} weeks", { n: Math.floor(days / 7) });
+}
+
 /** The bullets of a note: its non-blank lines without a leading list marker. */
 export function bullets(note: string): string[] {
   return note

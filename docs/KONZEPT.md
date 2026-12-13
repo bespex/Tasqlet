@@ -71,6 +71,15 @@ Innerhalb von `focus`:
 - **`last_active`**: Wer eine andere Aufgabe übernimmt, findet die verlassene auf #2 mit
   **„↩ zuletzt dran“**. Es gibt höchstens einen solchen Eintrag. Die Markierung verschwindet, sobald
   man die Aufgabe wieder aufnimmt oder eine andere verlässt.
+- **`waiting_since`** („wartet“, D58): ein Kennzeichen, kein Zustand. „Diese Aufgabe hängt an jemand
+  anderem.“ Die Zeile tritt zurück (leisere Schrift, bernsteinfarbener Punkt, das Wort „wartet“, dahinter
+  leise „seit 3 Tagen“). Wartendes zählt nicht in der Zahl am Tray und am Reiter und nicht für den Hinweis
+  ab acht Aufgaben; der Tooltip nennt es am Ende („· 2 warten“). Anders als die Pause gilt es für eine Aufgabe.
+- **`parked_at`** („Zurückgestellt“, D58): wer eine Aufgabe aus dem Fokus „Zu Ideen“ legt, findet sie
+  oben im Reiter Ideen unter **Zurückgestellt**, als Zeile mit Alter, das Längste zuerst; der Reiter zeigt
+  dafür eine leise Zahl. Eine als Idee erfasste Idee hat es nie.
+- **`started_at`** („angefangen“, D58): gesetzt beim ersten In-den-Fokus-Nehmen, ein halb gefüllter
+  Kreis in der Plakette der Zeile. Nur eine Marke, kein Hinweis.
 - **Pause (Kaffeetasse)**: ein globaler Zustand `on_break`. Die Arbeitskarte tritt zurück, das Popover
   zeigt „Pause. Danach weiter mit …“, das Tray-Symbol eine Tasse. „Weiter“ nimmt dieselbe Aufgabe
   wieder auf. Wer eine andere Aufgabe startet, beendet die Pause.
@@ -97,6 +106,7 @@ Innerhalb von `focus`:
     "date": "2026-11-27",            // nur notiert, keine Auswertung
     "tags": [],                      // später: Kontext für HatRack
     "created_at": "…", "updated_at": "…", "done_at": null
+    // optional, nur wenn gesetzt: "waiting_since", "parked_at", "started_at" (D58)
   }]
 }
 ```
@@ -113,6 +123,10 @@ Innerhalb von `focus`:
 - `order` ist im Fokus lückenlos ab 0. Ein `active` Eintrag hat `order = 0`.
 - Ein Wechsel aus `focus` heraus setzt `active` und `last_active` zurück.
 - `on_break = true` nur, wenn es ein `active` gibt.
+- `waiting_since` nur bei `focus` und nie zusammen mit `active`; `parked_at` nur bei `idea`; `started_at`
+  nie bei `idea` (D58). Beim Laden und Zusammenführen werden Widersprüche bereinigt (`Store::repaired`).
+- Felder, die diese Version nicht kennt, bleiben am Eintrag erhalten und werden zurückgeschrieben: Ein Gerät
+  löscht nie, was es nicht lesen kann, denn der Abgleich gäbe den Verlust an alle weiter.
 
 ### 2.4 Übergänge
 
@@ -124,7 +138,9 @@ Innerhalb von `focus`:
 | **Erledigt** (`✓`, nur an der Fokus-Karte und in der Ausarbeitung) | `done`, `done_at`. Steht er auf #1, rückt #2 als „Bereit“ nach. |
 | **Rest als neue Aufgabe** (Meldung nach `✓` oder Treffer unter „Zuletzt erledigt“, nur wenn Schritte offen waren) | Eine neue Aufgabe „‹Titel› (Rest)“ am Ende von „Danach“: die offenen Schritte (kopiert, nicht verschoben), alle Arbeitsmittel als Kopie, in der Notiz „Rest von ‹Titel›“. Der erledigte Eintrag bleibt unverändert (D56). |
 | **Danach** / „Ans Ende von „Danach““ | ans Ende der Fokus-Liste. |
-| **Zu Ideen** (Karte, Zeile, Suche, Ausarbeitung) | `idea`, `active` und `last_active` fallen weg. |
+| **Zu Ideen** (Karte, Zeile, Suche, Ausarbeitung) | `idea`, `active`, `last_active`, `waiting_since` und `started_at` fallen weg; kam der Eintrag aus `focus`, gilt er als zurückgestellt (`parked_at`). Meldung „Zurückgestellt: ‹Titel›“. |
+| **Wartet** (Sanduhr an Karte und Zeile) | `waiting_since`; der Eintrag geht ans Ende von „Danach“, ist nicht mehr `active`, die nächste Aufgabe steht „Bereit“. Nochmal klicken oder „In den Fokus nehmen“ hebt die Marke auf. |
+| **Ist noch eine Idee** (Zeile unter „Zurückgestellt“) | `parked_at` fällt weg, der Eintrag ist eine gewöhnliche Idee. |
 | **Pause / Weiter** | `on_break` an oder aus. |
 
 **Jeder Zustandswechsel ist rückgängig zu machen**: Die Rückmeldung (Toast) bietet „Rückgängig“, dazu

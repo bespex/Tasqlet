@@ -13,6 +13,14 @@ const BEHIND: u32 = 1 << 30;
 
 /// Turn an item of an older version into one of today. Returns whether it was one.
 pub(crate) fn convert(item: &mut Map<String, Value>) -> bool {
+    let was_one = convert_state(item);
+    // Fields only the earlier versions had. Unknown fields are kept (D58), these must not be.
+    item.remove("delegated_to");
+    item.remove("delegated_at");
+    was_one
+}
+
+fn convert_state(item: &mut Map<String, Value>) -> bool {
     let order = item.get("order").and_then(Value::as_u64).unwrap_or(0);
     let order = u32::try_from(order).unwrap_or(u32::MAX).min(BEHIND - 1);
     let order = match item.get("state").and_then(Value::as_str) {
@@ -101,10 +109,14 @@ mod tests {
     }
 
     #[test]
-    fn items_of_today_stay_as_they_are() {
+    fn items_of_today_stay_as_they_are_without_the_fields_of_earlier_versions() {
         for state in ["focus", "idea", "done"] {
             let item = json!({ "state": state, "order": 2, "delegated_to": "Jonas" });
-            assert_eq!(converted(item.clone()), item);
+            assert_eq!(
+                converted(item),
+                json!({ "state": state, "order": 2 }),
+                "unknown fields are kept (D58), these are not unknown"
+            );
         }
     }
 

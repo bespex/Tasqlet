@@ -43,6 +43,12 @@ export interface Item {
   created_at: string;
   updated_at: string;
   done_at: string | null;
+  /** Marked as waiting (D58): only in focus, never the active task. */
+  waiting_since?: string | null;
+  /** Set aside from focus with "To ideas" (D58): only an idea. */
+  parked_at?: string | null;
+  /** First taken into focus (D58): the mark "started". */
+  started_at?: string | null;
 }
 
 export interface Snapshot {
@@ -91,6 +97,8 @@ export type Act =
   | { kind: "start"; id: string }
   | { kind: "finish"; id: string }
   | { kind: "split_rest"; id: string }
+  | { kind: "set_waiting"; id: string; waiting: boolean }
+  | { kind: "unpark"; id: string }
   | { kind: "pause" }
   | { kind: "resume" }
   | { kind: "send_to"; id: string; to: "focus" | "idea" }

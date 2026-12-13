@@ -28,6 +28,11 @@ pub enum Action {
     MoveBy { id: Id, delta: i32 },
     /// "Erledigt".
     Finish(Id),
+    /// Mark a focus task as waiting ("wartet"), or lift the mark (D58). Marking sends it to the end of
+    /// "Danach"; the next task stands as "Bereit".
+    SetWaiting { id: Id, waiting: bool },
+    /// "Ist noch eine Idee": a set-aside task becomes an ordinary idea (D58).
+    Unpark(Id),
     /// The open steps of a finished item become a new task at the end of "Danach" (D56).
     SplitRest(Id),
     /// "Ans Ende von Danach", "Zu Ideen": to the end of the given list.
@@ -181,6 +186,14 @@ impl Store {
             if !it.state.is_ordered() {
                 it.order = 0;
             }
+            if it.state != State::Focus {
+                it.waiting_since = None;
+            }
+            if it.state != State::Idea {
+                it.parked_at = None;
+            } else {
+                it.started_at = None;
+            }
         }
         let active = items
             .iter()
@@ -194,6 +207,9 @@ impl Store {
         for it in &mut items {
             it.active = Some(it.id) == active;
             it.last_active = Some(it.id) == last_active;
+            if it.active {
+                it.waiting_since = None;
+            }
         }
         let changed_items = items != original;
         let mut store = Self {
@@ -261,6 +277,8 @@ impl Store {
             Action::MoveBy { id, delta } => self.move_by(id, delta),
             Action::Finish(id) => self.finish(id, now),
             Action::SplitRest(id) => self.split_rest(id, now),
+            Action::SetWaiting { id, waiting } => self.set_waiting(id, waiting, now),
+            Action::Unpark(id) => self.unpark(id, now),
             Action::SendTo { id, list } => self.send_to(id, list, now),
             Action::Pause => self.pause(),
             Action::Resume => self.resume(),
@@ -595,6 +613,10 @@ impl Store {
             created_at: now,
             updated_at: now,
             done_at: None,
+            waiting_since: None,
+            parked_at: None,
+            started_at: None,
+            extra: Default::default(),
         }));
         self.renumber();
         if target == Target::Now {
@@ -638,6 +660,8 @@ impl Store {
         let it = self.at(i);
         it.active = true;
         it.last_active = false;
+        it.waiting_since = None;
+        it.started_at.get_or_insert(now);
         it.updated_at = now;
         let order: Vec<Id> = std::iter::once(id).chain(queue).collect();
         self.set_order(&order);
@@ -701,6 +725,53 @@ impl Store {
         self.change_state(i, State::Done, now);
         self.at(i).done_at = Some(now);
         self.renumber();
+        Ok(())
+    }
+
+    /// "Wartet" (D58): a mark on a focus task, not a state. Marking sends the task to the end of the
+    /// list, no longer active (like "Zurück in die Queue"), and the next one stands as "Bereit".
+    /// Lifting only removes the mark; the task stays where it is.
+    pub fn set_waiting(&mut self, id: Id, waiting: bool, now: DateTime<Utc>) -> Result<(), Error> {
+        let i = self.index(id)?;
+        if self.items[i].state != State::Focus {
+            return Err(Error::NotApplicable);
+        }
+        if self.items[i].waiting_since.is_some() == waiting {
+            return Err(Error::Unchanged);
+        }
+        if !waiting {
+            let it = self.at(i);
+            it.waiting_since = None;
+            it.updated_at = now;
+            return Ok(());
+        }
+        let mut ids = self.ordered_ids(State::Focus);
+        ids.retain(|&x| x != id);
+        ids.push(id);
+        if self.items[i].active {
+            self.on_break = false;
+        }
+        let it = self.at(i);
+        it.active = false;
+        it.last_active = false;
+        it.waiting_since = Some(now);
+        it.updated_at = now;
+        self.set_order(&ids);
+        Ok(())
+    }
+
+    /// "Ist noch eine Idee": takes the "set aside" mark off an idea.
+    pub fn unpark(&mut self, id: Id, now: DateTime<Utc>) -> Result<(), Error> {
+        let i = self.index(id)?;
+        if self.items[i].state != State::Idea {
+            return Err(Error::NotApplicable);
+        }
+        if self.items[i].parked_at.is_none() {
+            return Err(Error::Unchanged);
+        }
+        let it = self.at(i);
+        it.parked_at = None;
+        it.updated_at = now;
         Ok(())
     }
 
@@ -782,6 +853,15 @@ impl Store {
             if (it.active || it.last_active) && it.state != State::Focus {
                 return fail(format!("{} is active or last active outside focus", it.id));
             }
+            if it.waiting_since.is_some() && (it.state != State::Focus || it.active) {
+                return fail(format!("{} waits outside focus or while active", it.id));
+            }
+            if it.parked_at.is_some() && it.state != State::Idea {
+                return fail(format!("{} is set aside outside the ideas", it.id));
+            }
+            if it.started_at.is_some() && it.state == State::Idea {
+                return fail(format!("idea {} has a start", it.id));
+            }
             if it.active && it.order != 0 {
                 return fail(format!("active item {} has order {}", it.id, it.order));
             }
@@ -859,9 +939,15 @@ impl Store {
             State::Focus => {
                 it.active = false;
                 it.last_active = false;
+                it.waiting_since = None;
             }
             State::Done => it.done_at = None,
-            State::Idea => {}
+            State::Idea => it.parked_at = None,
+        }
+        // Set aside from focus: remembered with its age (D58). Into the ideas, nothing has begun.
+        if state == State::Idea {
+            it.parked_at = (it.state == State::Focus).then_some(now);
+            it.started_at = None;
         }
         it.state = state;
         it.order = if state.is_ordered() { u32::MAX } else { 0 };
@@ -1137,6 +1223,119 @@ mod tests {
         assert_eq!(s.split_rest(b, t(3)), Err(Error::Unchanged));
         assert_eq!(focus(&s), ["c"]);
         ok(&s);
+    }
+
+    // --- Wartet, Zurückgestellt, Angefangen (D58) ---
+
+    #[test]
+    fn waiting_is_a_mark_that_sends_the_task_to_the_end_and_goes_with_start() {
+        let (mut s, [a, b, _, z, _]) = sample();
+        s.set_waiting(a, true, t(1)).unwrap();
+        assert_eq!(focus(&s), ["b", "c", "a"]);
+        assert_eq!(s.item(a).waiting_since, Some(t(1)));
+        assert!(s.active().is_none(), "the next one stands as Bereit");
+        assert_eq!(s.set_waiting(a, true, t(2)), Err(Error::Unchanged));
+        assert_eq!(s.set_waiting(z, true, t(2)), Err(Error::NotApplicable));
+        // A task in the queue goes to the end as well; lifting keeps its place.
+        s.set_waiting(b, true, t(3)).unwrap();
+        assert_eq!(focus(&s), ["c", "a", "b"]);
+        s.set_waiting(a, false, t(4)).unwrap();
+        assert_eq!(focus(&s), ["c", "a", "b"]);
+        assert_eq!(s.item(a).waiting_since, None);
+        assert_eq!(s.set_waiting(a, false, t(5)), Err(Error::Unchanged));
+        // Taking it into focus lifts the mark.
+        s.start(b, t(6)).unwrap();
+        assert_eq!(s.item(b).waiting_since, None);
+        ok(&s);
+    }
+
+    #[test]
+    fn the_only_active_task_can_wait_and_leaving_focus_lifts_the_mark() {
+        let mut s = Store::new();
+        let a = add(&mut s, "a", Target::Now);
+        s.set_waiting(a, true, t(1)).unwrap();
+        assert!(!s.item(a).active && s.item(a).waiting_since.is_some());
+        ok(&s);
+        s.finish(a, t(2)).unwrap();
+        assert_eq!(s.item(a).waiting_since, None);
+        let b = add(&mut s, "b", Target::Focus);
+        s.set_waiting(b, true, t(3)).unwrap();
+        s.send_to(b, List::Idea, t(4)).unwrap();
+        assert_eq!(s.item(b).waiting_since, None);
+        ok(&s);
+    }
+
+    #[test]
+    fn set_aside_tasks_are_remembered_and_fresh_ideas_are_not() {
+        let (mut s, [a, b, _, z, _]) = sample();
+        s.send_to(b, List::Idea, t(1)).unwrap();
+        assert_eq!(s.item(b).parked_at, Some(t(1)));
+        assert_eq!(s.item(z).parked_at, None, "captured as an idea");
+        // The active task too; the break ends.
+        s.send_to(a, List::Idea, t(2)).unwrap();
+        assert_eq!(s.item(a).parked_at, Some(t(2)));
+        // Leaving the ideas clears it, so does "Ist noch eine Idee".
+        s.to_next(b, t(3)).unwrap();
+        assert_eq!(s.item(b).parked_at, None);
+        assert_eq!(s.unpark(a, t(4)), Ok(()));
+        assert_eq!(s.item(a).parked_at, None);
+        assert_eq!(s.unpark(a, t(5)), Err(Error::Unchanged));
+        assert_eq!(s.unpark(b, t(5)), Err(Error::NotApplicable));
+        // A finished item that is sent to the ideas was not set aside.
+        s.finish(b, t(6)).unwrap();
+        s.send_to(b, List::Idea, t(7)).unwrap();
+        assert_eq!(s.item(b).parked_at, None);
+        ok(&s);
+    }
+
+    #[test]
+    fn started_is_set_once_and_cleared_by_the_ideas() {
+        let (mut s, [a, b, ..]) = sample();
+        assert_eq!(s.item(a).started_at, Some(t(0)));
+        assert_eq!(s.item(b).started_at, None);
+        s.start(b, t(5)).unwrap();
+        s.start(a, t(9)).unwrap();
+        assert_eq!(s.item(a).started_at, Some(t(0)), "the first time counts");
+        assert_eq!(s.item(b).started_at, Some(t(5)));
+        s.send_to(b, List::Idea, t(10)).unwrap();
+        assert_eq!(s.item(b).started_at, None);
+        ok(&s);
+    }
+
+    #[test]
+    fn repair_clears_marks_that_contradict_the_state() {
+        let (s, [a, b, _, z, _]) = sample();
+        let mut items: Vec<Item> = s.items().iter().map(|it| (**it).clone()).collect();
+        for it in &mut items {
+            if it.id == a {
+                it.waiting_since = Some(t(1)); // active
+            } else if it.id == b {
+                it.parked_at = Some(t(1)); // in focus
+            } else if it.id == z {
+                it.waiting_since = Some(t(1));
+                it.started_at = Some(t(1));
+            }
+        }
+        let (fixed, changed) = Store::repaired(false, items);
+        assert!(changed);
+        fixed.check_invariants().unwrap();
+        assert_eq!(fixed.item(a).waiting_since, None);
+        assert_eq!(fixed.item(b).parked_at, None);
+        assert_eq!(fixed.item(z).waiting_since, None);
+        assert_eq!(fixed.item(z).started_at, None);
+    }
+
+    #[test]
+    fn unknown_fields_of_a_newer_version_survive_a_round_trip() {
+        let (s, [a, ..]) = sample();
+        let mut json =
+            serde_json::to_value(&**s.items().iter().find(|it| it.id == a).unwrap()).unwrap();
+        json["from_the_future"] = serde_json::json!({ "x": [1, 2] });
+        let it: Item = serde_json::from_value(json).unwrap();
+        assert_eq!(it.extra["from_the_future"]["x"][1], 2);
+        let back = serde_json::to_value(&it).unwrap();
+        assert_eq!(back["from_the_future"]["x"][0], 1);
+        assert!(back.get("waiting_since").is_none(), "left out when empty");
     }
 
     // --- Ans Ende von Danach, Zu Ideen ---

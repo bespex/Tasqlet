@@ -54,6 +54,7 @@ pub enum Key {
     Idle,
     Ready,
     After,
+    Waiting,
     BreakThen,
     ClickHint,
     OpenAll,
@@ -82,6 +83,8 @@ fn text(lang: Lang, key: Key) -> &'static str {
         (Lang::En, Ready) => "Ready",
         (Lang::De, After) => "Danach",
         (Lang::En, After) => "Then",
+        (Lang::De, Waiting) => "warten",
+        (Lang::En, Waiting) => "waiting",
         (Lang::De, BreakThen) => "Pause. Danach weiter mit",
         (Lang::En, BreakThen) => "Break. Then back to",
         (Lang::De, Settings) => "Einstellungen",
@@ -103,8 +106,8 @@ mod tests {
     fn every_key_has_both_languages() {
         use Key::*;
         for key in [
-            Open, Capture, Pause, Resume, Finish, Quit, Idle, Ready, After, BreakThen, ClickHint,
-            OpenAll, Settings, SyncFailed,
+            Open, Capture, Pause, Resume, Finish, Quit, Idle, Ready, After, Waiting, BreakThen,
+            ClickHint, OpenAll, Settings, SyncFailed,
         ] {
             assert!(!text(Lang::De, key).is_empty());
             assert!(!text(Lang::En, key).is_empty());

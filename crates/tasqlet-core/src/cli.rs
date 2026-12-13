@@ -358,7 +358,9 @@ pub fn run(
             } else {
                 let mut out = String::new();
                 for s in &states {
-                    let items = store.list(*s);
+                    let mut items = store.list(*s);
+                    // Set-aside tasks come first, the longest set aside first (D58).
+                    items.sort_by_key(|it| (it.parked_at.is_none(), it.parked_at));
                     if state.is_none() && items.is_empty() {
                         continue;
                     }
@@ -370,7 +372,14 @@ pub fn run(
                             State::Focus => format!("#{}", n + 1),
                             _ => "-".into(),
                         };
-                        out += &format!("  {mark}  {}\n", title(it));
+                        let note = if it.waiting_since.is_some() {
+                            " (waiting)"
+                        } else if it.parked_at.is_some() {
+                            " (set aside)"
+                        } else {
+                            ""
+                        };
+                        out += &format!("  {mark}  {}{note}\n", title(it));
                     }
                 }
                 out
@@ -543,5 +552,33 @@ mod tests {
         );
         let json: Value = serde_json::from_str(&exec(&mut s, "list --json").unwrap().out).unwrap();
         assert_eq!(json.as_array().unwrap().len(), 3);
+
+        // Waiting and set-aside entries say so; set-aside ones come first among the ideas.
+        let ids: Vec<_> = s
+            .store()
+            .list(State::Focus)
+            .iter()
+            .map(|it| it.id)
+            .collect();
+        s.apply(
+            Action::SetWaiting {
+                id: ids[1],
+                waiting: true,
+            },
+            now(),
+        )
+        .unwrap();
+        s.apply(
+            Action::SendTo {
+                id: ids[0],
+                list: crate::List::Idea,
+            },
+            now(),
+        )
+        .unwrap();
+        assert_eq!(
+            exec(&mut s, "list").unwrap().out,
+            "focus:\n  #1  Second (waiting)\nidea:\n  -  Review (set aside)\n  -  Small\n"
+        );
     }
 }
