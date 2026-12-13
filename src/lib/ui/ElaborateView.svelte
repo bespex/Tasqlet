@@ -3,7 +3,7 @@
   // items grouped by list, on the right the editor of the chosen one. Ctrl+E, Esc or the × close it.
   import { X } from "@lucide/svelte";
   import { t } from "../i18n";
-  import { icons, type Place } from "../places";
+  import { icons } from "../places";
   import { withKey } from "../keys";
   import type { Act, Item, State } from "../types";
   import ElabEditor from "./ElabEditor.svelte";
@@ -11,7 +11,6 @@
   let {
     items,
     id,
-    people,
     run,
     open,
     onpick,
@@ -19,7 +18,6 @@
   }: {
     items: Item[];
     id: string;
-    people: string[];
     run: (change: Act, message?: string) => Promise<boolean>;
     open: (itemId: string, resource: string) => void;
     onpick: (id: string) => void;
@@ -27,11 +25,9 @@
   } = $props();
 
   const item = $derived(items.find((i) => i.id === id));
-  const lists: { state: State; place: Place; label: () => string }[] = [
-    { state: "focus", place: "tasks", label: () => t("Tasks") },
-    { state: "intermezzo", place: "intermezzo", label: () => t("In between") },
+  const lists: { state: State; place: keyof typeof icons; label: () => string }[] = [
+    { state: "focus", place: "view", label: () => t("In view") },
     { state: "idea", place: "idea", label: () => t("Ideas") },
-    { state: "delegated", place: "delegated", label: () => t("Delegated") },
   ];
   /** Open items by list; the chosen item stays on the left even after it became done. */
   const groups = $derived(
@@ -88,7 +84,7 @@
     </div>
     {#if item}
       {#key item.id}
-        <ElabEditor {item} {people} {run} open={(resource) => open(item.id, resource)} ondelete={() => remove(item)} />
+        <ElabEditor {item} {run} open={(resource) => open(item.id, resource)} ondelete={() => remove(item)} />
       {/key}
     {/if}
   </section>

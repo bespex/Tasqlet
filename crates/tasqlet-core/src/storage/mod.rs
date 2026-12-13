@@ -33,6 +33,7 @@ use chrono::{Datelike, Local};
 use serde::{Deserialize, Serialize};
 
 use crate::SCHEMA_VERSION;
+use crate::legacy;
 use crate::model::{Id, Item, State};
 use crate::store::Store;
 
@@ -200,7 +201,8 @@ impl Storage {
 
         let items_path = self.items_path();
         if let Some(bytes) = read_optional(&items_path)? {
-            let (value, m) = parse(&items_path, &bytes)?;
+            let (mut value, m) = parse(&items_path, &bytes)?;
+            migrated |= legacy::convert_file(&mut value);
             let file: ItemsFile = from_value(&items_path, value)?;
             migrated |= m;
             on_break = file.on_break;
@@ -214,7 +216,8 @@ impl Storage {
             let Some(bytes) = read_optional(&path)? else {
                 continue;
             };
-            let (value, m) = parse(&path, &bytes)?;
+            let (mut value, m) = parse(&path, &bytes)?;
+            migrated |= legacy::convert_file(&mut value);
             let file: ItemsFile = from_value(&path, value)?;
             migrated |= m;
             found.insert(path, known_of(&bytes, &file.items));
@@ -421,10 +424,8 @@ fn worth_backing_up(path: &Path, known: Option<&Known>) -> bool {
 fn file_order(it: &Item) -> (u8, u32, chrono::DateTime<chrono::Utc>, Id) {
     let rank = match it.state {
         State::Focus => 0,
-        State::Intermezzo => 1,
-        State::Idea => 2,
-        State::Delegated => 3,
-        State::Done => 4,
+        State::Idea => 1,
+        State::Done => 2,
     };
     let when = if it.state == State::Done {
         it.done_at.unwrap_or(it.updated_at)

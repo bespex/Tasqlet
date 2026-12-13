@@ -13,6 +13,7 @@ pub use tasqlet_sync::{
     VaultKey,
 };
 
+use crate::legacy;
 use crate::{Id, Item, State, Store};
 
 /// Record holding the fields of the store itself.
@@ -141,7 +142,11 @@ pub fn merge_into(store: &Store, state: &mut SyncState, batches: &[Batch]) -> St
     let mut items: Vec<Item> = records
         .iter()
         .filter(|(name, _)| name.as_str() != STORE_RECORD)
-        .filter_map(|(_, fields)| serde_json::from_value(Value::Object(fields.clone())).ok())
+        .filter_map(|(_, fields)| {
+            let mut fields = fields.clone();
+            legacy::convert(&mut fields); // a device with an older version may have sent it
+            serde_json::from_value(Value::Object(fields)).ok()
+        })
         .collect();
     let in_doc = |id: Id| doc.contains_key(&format!("{id}/{}", tasqlet_sync::doc::EXISTS));
     items.extend(
@@ -177,18 +182,16 @@ pub fn merge_into(store: &Store, state: &mut SyncState, batches: &[Batch]) -> St
             }
         }
     }
-    // Gap-free order per list, the same on every device.
-    for list in [State::Focus, State::Intermezzo] {
-        let mut ordered: Vec<(bool, u32, Option<Hlc>, Id)> = items
-            .iter()
-            .filter(|it| it.state == list)
-            .map(|it| (!it.active, it.order, stamp(it.id, "order"), it.id))
-            .collect();
-        ordered.sort();
-        for (pos, (_, _, _, id)) in ordered.into_iter().enumerate() {
-            if let Some(it) = items.iter_mut().find(|it| it.id == id) {
-                it.order = u32::try_from(pos).unwrap_or(u32::MAX);
-            }
+    // Gap-free order in focus, the same on every device.
+    let mut ordered: Vec<(bool, u32, Option<Hlc>, Id)> = items
+        .iter()
+        .filter(|it| it.state == State::Focus)
+        .map(|it| (!it.active, it.order, stamp(it.id, "order"), it.id))
+        .collect();
+    ordered.sort();
+    for (pos, (_, _, _, id)) in ordered.into_iter().enumerate() {
+        if let Some(it) = items.iter_mut().find(|it| it.id == id) {
+            it.order = u32::try_from(pos).unwrap_or(u32::MAX);
         }
     }
     items.sort_by_key(|it| (it.created_at, it.id));
@@ -242,6 +245,7 @@ impl Round {
             vault.push(state, &local)?;
         }
         let batches = vault.pull(state)?.batches;
+        readable(&batches)?;
         Ok(Self {
             batches,
             joining,
@@ -290,6 +294,24 @@ impl Round {
     }
 }
 
+/// Refuse changes with an item state this version does not know (a newer Tasqlet wrote it): the
+/// item could not be read, would be dropped here and reported to all devices as deleted.
+fn readable(batches: &[Batch]) -> Result<(), SyncError> {
+    let states = batches
+        .iter()
+        .flat_map(|b| &b.changes)
+        .filter(|c| c.path.split('/').count() == 2 && c.path.ends_with("/state"))
+        .filter_map(|c| c.value.as_str());
+    for state in states {
+        if !legacy::is_known_state(state) {
+            return Err(SyncError::Format(format!(
+                "item state {state:?} of a newer Tasqlet; update this device"
+            )));
+        }
+    }
+    Ok(())
+}
+
 /// A state that has observed, sent and read nothing yet belongs to a device that joins.
 fn joins(state: &SyncState) -> bool {
     state.fields.is_empty() && state.seen.is_empty() && state.read.is_empty() && state.sent == 0
@@ -310,7 +332,7 @@ mod tests {
         s.add(first, Target::Focus, now).unwrap();
         s.add(NewItem::new("Call Anna"), Target::Focus, now)
             .unwrap();
-        s.add(NewItem::new("Water plants"), Target::Intermezzo, now)
+        s.add(NewItem::new("Water plants"), Target::Focus, now)
             .unwrap();
         s.add(NewItem::new("Garden idea"), Target::Idea, now)
             .unwrap();
@@ -363,9 +385,9 @@ mod tests {
             },
             Action::Pause,
             Action::Finish(ids[2]),
-            Action::Delegate {
+            Action::SendTo {
                 id: ids[3],
-                to: "Ben".into(),
+                list: List::Focus,
             },
         ];
         for (n, action) in steps.into_iter().enumerate() {
@@ -517,7 +539,7 @@ mod tests {
         desk.act(Action::Finish(id));
         phone.act(Action::SendTo {
             id,
-            list: List::Intermezzo,
+            list: List::Idea,
         });
         exchange(&mut desk, &mut phone);
         assert_same(&desk, &phone);
@@ -557,7 +579,7 @@ mod tests {
         let reopened = phone.send();
         desk.act(Action::SendTo {
             id,
-            list: List::Intermezzo,
+            list: List::Idea,
         });
         let moved = desk.send();
         desk.receive(&[finished]); // desk sees the intermediate "done" first
@@ -568,10 +590,7 @@ mod tests {
         // The reopening knew the finish and replaced it; the move is concurrent to the reopening,
         // so the later of the two wins and the item is not done.
         let state = desk.item(id).unwrap().state;
-        assert!(
-            matches!(state, State::Focus | State::Intermezzo),
-            "{state:?}"
-        );
+        assert!(matches!(state, State::Focus | State::Idea), "{state:?}");
     }
 
     #[test]
@@ -634,7 +653,7 @@ mod tests {
         exchange(&mut desk, &mut phone);
         assert_same(&desk, &phone);
         assert_eq!(desk.store.items().len(), 8);
-        assert_eq!(desk.store.list(State::Focus).len(), 5);
+        assert_eq!(desk.store.list(State::Focus).len(), 6);
     }
 
     #[test]
@@ -832,5 +851,87 @@ mod tests {
         phone.store = sync_round(&phone.store, &mut phone.state, &vault).unwrap();
         assert_eq!(phone.item(id).unwrap().title, "Renamed meanwhile");
         assert_same(&desk, &phone);
+    }
+
+    // ---- devices with a version up to 0.6 (D53) -------------------------------------------
+
+    /// What an old device sends: the fields of the item `id` in one of the states now gone.
+    fn old_fields(id: Id, title: &str, state: &str, order: u32, person: Option<&str>) -> Doc {
+        let mut doc = Doc::new();
+        let now = Utc::now();
+        let fields = serde_json::json!({
+            "id": id, "title": title, "state": state, "active": false, "last_active": false,
+            "order": order, "note": "", "checklist": [], "resources": [], "date": null,
+            "delegated_to": person, "delegated_at": person.map(|_| now), "tags": [],
+            "created_at": now, "updated_at": now, "done_at": null,
+        });
+        let fields = fields.as_object().unwrap();
+        tasqlet_sync::doc::add_record(&mut doc, &id.to_string(), fields, &COLLECTIONS);
+        doc
+    }
+
+    fn focus_titles(d: &Device) -> Vec<String> {
+        let list = d.store.list(State::Focus);
+        list.iter().map(|it| it.title.clone()).collect()
+    }
+
+    #[test]
+    fn entries_of_an_old_device_join_the_end_of_focus_and_are_never_deleted() {
+        let (mut desk, mut phone) = desk_and_phone();
+        let (small, handed) = (Id::generate(), Id::generate());
+        // The old device knows everything so far and adds two entries.
+        let mut old = SyncState::new("old");
+        let mut old_doc = Doc::new();
+        let all = Batch {
+            changes: SyncState::new("desk").observe(&doc_of(&desk.store, 0)),
+            ..desk.send()
+        };
+        old.merge(&mut old_doc, &all, &TasqletPolicy);
+        old.observe(&old_doc);
+        old_doc.extend(old_fields(small, "Small", "intermezzo", 0, None));
+        old_doc.extend(old_fields(handed, "Handed", "delegated", 0, Some("Jonas")));
+        let batch = old.observe_batch(&old_doc);
+
+        desk.receive(std::slice::from_ref(&batch));
+        phone.receive(&[batch]);
+        let before = ["Write report", "Call Anna", "Water plants", "Book train"];
+        let mut expected: Vec<String> = before.map(String::from).to_vec();
+        expected.extend(["Small".to_string(), "Handed".to_string()]);
+        assert_eq!(focus_titles(&desk), expected);
+        assert_eq!(desk.item(handed).unwrap().note, "Delegiert an Jonas");
+
+        // Both converted it on their own: that settles without conflict or endless changes.
+        let sent = desk.send();
+        assert!(
+            sent.changes
+                .iter()
+                .all(|c| !c.path.ends_with("/@") || !c.value.is_null()),
+            "nothing reported as deleted: {sent:?}"
+        );
+        phone.receive(std::slice::from_ref(&sent));
+        exchange(&mut desk, &mut phone);
+        assert_same(&desk, &phone);
+        assert_eq!(focus_titles(&phone), expected);
+        assert_eq!(phone.item(handed).unwrap().note, "Delegiert an Jonas");
+        assert!(desk.send().changes.is_empty() && phone.send().changes.is_empty());
+
+        // The old device gets states it knows.
+        old.merge(&mut old_doc, &sent, &TasqletPolicy);
+        assert_eq!(old_doc[&format!("{small}/state")], "focus");
+        assert_eq!(old_doc[&format!("{handed}/state")], "focus");
+        assert!(!old_doc.contains_key(&format!("{handed}/delegated_to")));
+    }
+
+    #[test]
+    fn a_state_of_a_newer_version_stops_the_round_instead_of_deleting() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = folder_vaults(dir.path());
+        let vault = Vault::create(&folder, "passphrase", fast()).unwrap();
+        let mut newer = SyncState::new("newer");
+        let batch = newer.observe_batch(&old_fields(Id::generate(), "X", "someday", 0, None));
+        vault.push(&mut newer, &batch).unwrap();
+        let mut desk = Device::new("desk", store_with_tasks());
+        let result = sync_round(&desk.store, &mut desk.state, &vault);
+        assert!(matches!(result, Err(SyncError::Format(_))), "{result:?}");
     }
 }

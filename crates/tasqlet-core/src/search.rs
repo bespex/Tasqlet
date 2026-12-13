@@ -2,7 +2,7 @@
 //!
 //! All items, also the archive, are loaded at start (D21), so searching is a scan over the store.
 //! Every word of the query has to occur somewhere in an item (title, note, checklist, label or target
-//! of a resource, the person it is delegated to, tags); case does not matter. Better places weigh
+//! of a resource, tags); case does not matter. Better places weigh
 //! more, so a title hit comes before a note hit; open items come before finished ones.
 
 use std::cmp::Reverse;
@@ -18,7 +18,6 @@ pub fn terms(query: &str) -> Vec<String> {
 }
 
 const TITLE: u32 = 100;
-const PERSON: u32 = 60;
 const TAG: u32 = 50;
 const RESOURCE: u32 = 40;
 const STEP: u32 = 30;
@@ -47,7 +46,6 @@ impl Scope {
 /// How well `item` matches `terms` (all of them), `None` if one is missing.
 fn score(item: &Item, terms: &[String]) -> Option<u32> {
     let title = item.effective_title().to_lowercase();
-    let person = item.delegated_to.as_deref().unwrap_or("").to_lowercase();
     let note = item.note.to_lowercase();
     let mut total = 0;
     for term in terms {
@@ -57,7 +55,6 @@ fn score(item: &Item, terms: &[String]) -> Option<u32> {
         }
         let best = [
             (title.contains(term), TITLE),
-            (person.contains(term), PERSON),
             (
                 item.tags.iter().any(|t| t.to_lowercase().contains(term)),
                 TAG,
@@ -200,19 +197,13 @@ mod tests {
     }
 
     #[test]
-    fn it_looks_into_steps_resources_and_the_delegate_and_finds_finished_items() {
+    fn it_looks_into_steps_resources_and_names_and_finds_finished_items() {
         let mut s = Store::new();
         let a = add(&mut s, "Aufgabe", "", Target::Focus, 1);
         s.add_check(a, "Staging prüfen", at(2)).unwrap();
         s.add_resource(a, "https://jira.example.com/browse/CORE-418", at(2))
             .unwrap();
-        let d = add(
-            &mut s,
-            "Übergeben",
-            "",
-            Target::Delegated("@Jonas".into()),
-            3,
-        );
+        let d = add(&mut s, "Fragen", "mit @Jonas klären", Target::Focus, 3);
         let old = add(&mut s, "Altes", "", Target::Focus, 4);
         s.finish(old, at(5)).unwrap();
         assert_eq!(search(&s, "staging", Scope::All, 10)[0].id, a);

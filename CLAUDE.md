@@ -2,7 +2,7 @@
 
 Persönliches Fokus- und Notiz-Werkzeug im Linux-Tray: einfach erfassen, schnell überblicken, kurze
 Wege zu den Arbeitsmitteln. Tauri 2 (Rust, `src-tauri/`), Domäne in `crates/tasqlet-core/`, Frontend
-Svelte 5 + TypeScript (`src/`). Stand: Phase 0 und Schritte 1.1–1.10, 2.1 bis 2.5, schlanke Einstellungen, Release 0.2.0 und 0.3.0 (Rahmen der Familie, Popover oder Seitenleiste, D41, D42) fertig, 2.7 (MCP für die Aufgabe im Fokus) fertig, 2.6 Themenwahl über das Kit gebaut, Alltagstest läuft, bei 1.4 steht die Abnahme am Desktop noch aus.
+Svelte 5 + TypeScript (`src/`). Stand: Phase 0 und Schritte 1.1–1.10, 2.1 bis 2.5, schlanke Einstellungen, Release 0.2.0 und 0.3.0 (Rahmen der Familie, Popover oder Seitenleiste, D41, D42) fertig, 2.7 (MCP für die Aufgabe im Fokus) fertig, 2.6 Themenwahl über das Kit gebaut, Alltagstest läuft, gemeinsames Bedienkonzept (2.10, 2.11, D53) gebaut, 2.12 (Android, Webseite, Release 0.7.0) offen, bei 1.4 steht die Abnahme am Desktop noch aus.
 
 ## Lesen, bevor gearbeitet wird
 
@@ -10,6 +10,7 @@ Svelte 5 + TypeScript (`src/`). Stand: Phase 0 und Schritte 1.1–1.10, 2.1 bis 
   „So läuft jeder Schritt“ unten. Offene Fragen und kleinere Aufgaben in `TODO.md`, Ideen in `IDEAS.md`.
 - `docs/KONZEPT.md`: die Vorgabe. Nur die Abschnitte lesen, die der Schritt nennt.
 - `docs/click-dummy/`: das Zielbild. Es ist Vorlage, kein Bauplan. Abweichungen nur nach Rückfrage.
+  Begriffe und Wege gibt das gemeinsame Bedienkonzept vor (`../kit/docs/bedienkonzept/KONZEPT.md`, D53), es geht dem Dummy vor.
 - `docs/ENTSCHEIDUNGEN.md`: was schon entschieden ist. Neue Entscheidungen dort eintragen.
 - `docs/archiv/`: Entwurf und Review, nur zur Nachvollziehbarkeit, nicht maßgeblich.
 
@@ -106,7 +107,8 @@ Browser-Vorschau prüfen.
 | `crates/tasqlet-core/src/store.rs` | `Store`: Übergänge (`Action`), Invarianten (`check_invariants`) |
 | `crates/tasqlet-core/src/session.rs` | `Session`: Store mit Undo-Verlauf (50 Schritte) |
 | `crates/tasqlet-core/src/storage/` | `Storage` (Laden, Speichern in zwei Phasen, Archiv je Jahr, `.bak`), `Saver` (300 ms gebündelt), `watch` (Änderungen von außen), `migrate` (`schema`) |
-| `crates/tasqlet-core/src/quick.rs` | Schnelleingabe-Parser (`@Name`, `!Datum`, Links und Pfade) |
+| `crates/tasqlet-core/src/legacy.rs` | Frühere Zustände (`intermezzo`, `delegated`) aus Dateien und von älteren Geräten als Aufgaben am Ende des Fokus (D53); muss bleiben, solange ältere Geräte synchronisieren |
+| `crates/tasqlet-core/src/quick.rs` | Schnelleingabe-Parser (`!Datum`, Links und Pfade) |
 | `crates/tasqlet-core/src/jira.rs` | Jira-Projekte aus Links lernen, Keys verlinken, vergessen (`~/.config/tasqlet/jira.json`) |
 | `crates/tasqlet-core/src/resources.rs` | Arbeitsmittel erkennen, Smart-Labels, Rang mit fester `Alt+n`-Ziffer |
 | `crates/tasqlet-core/tests/crash.rs` | Abnahme 1.2: `kill -9` mitten im Schreiben, Daten bleiben ladbar und vollständig |
@@ -128,8 +130,8 @@ Browser-Vorschau prüfen.
 | `src-tauri/src/capture.rs` | Befehle `parse_quick`, `capture`, `undo` für die Schnelleingabe |
 | `src-tauri/src/data.rs` | `Session` der App, Speichern im Hintergrund, Neuladen bei Änderung von außen, Ereignis `store-changed` |
 | `src-tauri/src/tray.rs` | Tray (`ksni`): Symbol mit Zahl, Punkt, Tasse und Warnmarke bei fehlgeschlagenem Abgleich; Tooltip; Menü |
-| `src-tauri/src/sync_setup.rs`, `src/lib/ui/SyncView.svelte`, `src/lib/sync.ts` | Bereich „Abgleich“ der Einstellungen (Tasqlet-Android T19): Anbieterliste, bestätigter Endpunkt, Verbindungstest, Passphrase, Kopplung per QR-Code (`sync_pair`, `qrcode`); Geheimnisse im Schlüsselbund (`keyring`, Secret Service), Meldungen je Fehlerart |
-| `src-tauri/src/sync_run.rs` | Abgleich im Hintergrund (Tasqlet-Android T34): eigener Thread, Runde kurz nach jeder Änderung, beim Öffnen des Popovers (höchstens alle 30 s), alle 5 Minuten, beim Start und nach der Einrichtung; Neubeitritt bei fehlenden Paketen; Stand für die Statusanzeige im Bereich „Abgleich“ (`sync_activity` mit Einträgen mit Konfliktkopie, `sync_now`, Ereignis `sync-activity`) |
+| `src-tauri/src/sync_setup.rs`, `src/lib/ui/SyncView.svelte`, `src/lib/sync.ts` | Bereich „Synchronisieren“ der Einstellungen (Tasqlet-Android T19): Anbieterliste, bestätigter Endpunkt, Verbindungstest, Passphrase, Kopplung per QR-Code (`sync_pair`, `qrcode`); Geheimnisse im Schlüsselbund (`keyring`, Secret Service), Meldungen je Fehlerart |
+| `src-tauri/src/sync_run.rs` | Abgleich im Hintergrund (Tasqlet-Android T34): eigener Thread, Runde kurz nach jeder Änderung, beim Öffnen des Popovers (höchstens alle 30 s), alle 5 Minuten, beim Start und nach der Einrichtung; Neubeitritt bei fehlenden Paketen; Stand für die Statusanzeige im Bereich „Synchronisieren“ (`sync_activity` mit Einträgen mit Konfliktkopie, `sync_now`, Ereignis `sync-activity`) |
 | `src-tauri/src/settings_window.rs` | Einstellungen als eigenes Fenster (`?view=settings`, D40): öffnen (`open_settings`, Tray-Menü), `is_open` hält das Popover offen, beim Schließen `popover::refocus` |
 | `src-tauri/src/popover.rs` | Popover oder Seitenleiste (D41) zeigen/verstecken, Position am Symbol (X11), in der Ecke oder am Rand, Schließen bei Fokusverlust, Anheften |
 | `src-tauri/src/instance.rs` | Einzelinstanz: Sperrdatei und Socket je Datenordner, Befehle der CLI mit Antwort |
@@ -141,17 +143,17 @@ Browser-Vorschau prüfen.
 | `src/lib/backend.ts` | alle Aufrufe an Rust, mit Mock (`inTauri`, `mock`) |
 | `src/lib/types.ts`, `src/lib/mock-data.ts` | Datenmodell aus Sicht der UI, Beispieldaten aus dem Dummy |
 | `src/app.css` | bindet `@bespex/themes/sx.css` ein (Rollen `--sx-*`, Zonen `.sx-emphasis` und `.sx-chrome`), Basis-Stile |
-| `src/lib/places.ts` | Symbol und Name je Ort (Im Fokus, Aufgaben, Zwischendurch, Ideen, Delegiert, Erledigt; D45) |
+| `src/lib/places.ts` | Symbol und Name je Ort (Im Blick, Im Fokus, Danach, Ideen, Erledigt; D45, D53) |
 | `src/lib/theme.ts` | Erscheinungsbild: Vorgabe (Leitstand), angebotene Achsen, `appearanceOf`, `applyAppearance` |
 | `src/lib/i18n.ts`, `src/lib/i18n.de.ts` | `t("English text")`, deutsches Wörterbuch |
 | `src/lib/toast.svelte.ts`, `src/lib/ai.ts`, `src/lib/ui/` | Rückmeldung mit „Rückgängig“ (Marke „KI“ für Änderungen des Assistenten); Bausteine: Tabs, Chip, Row, Section, Notice, Toast |
 | `src/lib/ui/WorkCard.svelte` | Arbeitskarte #1 nach K2 (D20): runder Knopf, Hover-Knöpfe, Arbeitsmittel, Checkliste, Notiz, Fußleiste, Pausenansicht |
 | `src/lib/ui/SearchView.svelte`, `Mark.svelte`, `src/lib/mock-search.ts` | Suchansicht mit Markierung; vereinfachte Suche nur für die Vorschau |
-| `src/lib/ui/IdeasView.svelte`, `DelegatedView.svelte` | Reiter „Ideen“ (Karten, Brainstorm) und „Delegiert“ (nach Person gruppiert) |
+| `src/lib/ui/IdeasView.svelte` | Reiter „Ideen“ (Karten, Brainstorm) |
 | `src/lib/ui/ElaborateView.svelte`, `ElabEditor.svelte` | Ausarbeitung: breites Fenster, links Listen, rechts Editor (`Strg+E`) |
-| `src/lib/ui/IntermezzoBar.svelte`, `SettingsView.svelte` | Zwischendurch-Leiste unten (Pillen); Einstellungen in Reitern (Allgemein, Theme mit `<sx-appearance>`, Jira-Projekte), als Fenster (D40), in der Vorschau im Popover |
+| `src/lib/ui/SettingsView.svelte` | Einstellungen in Reitern (Allgemein, Theme mit `<sx-appearance>`, Jira-Projekte), als Fenster (D40), in der Vorschau im Popover |
 | `src/lib/ui/Queue.svelte`, `src/lib/queue.ts` | Queue #2 … n: Tastatur, Sortieren per Zeiger am Griff, reine Hilfen dazu |
-| `src/lib/ui/QuickEntry.svelte`, `src/lib/mock-quick.ts` | Schnelleingabe mit Live-Erkennung und vier Tasten; vereinfachter Parser nur für die Vorschau |
+| `src/lib/ui/QuickEntry.svelte`, `src/lib/mock-quick.ts` | Schnelleingabe mit Live-Erkennung und drei Tasten; vereinfachter Parser nur für die Vorschau |
 | `src/Gallery.svelte` | Bausteinseite, `http://localhost:1430/#bausteine` |
 
 ## Aufgaben, Ideen, Roadmap

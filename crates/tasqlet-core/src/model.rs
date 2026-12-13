@@ -17,20 +17,16 @@ pub type Id = Ulid;
 pub enum State {
     /// Raw thought, a growing note. Tab "Ideen", newest first.
     Idea,
-    /// Urgent, in a fixed order (#1, #2, …). Tab "Fokus", main list.
+    /// Urgent, in a fixed order (#1, #2, …). Tab "Im Blick": the card "Im Fokus" and "Danach".
     Focus,
-    /// Small, no hurry. Tab "Fokus", bar at the bottom.
-    Intermezzo,
-    /// Handed to someone, kept in view. Tab "Delegiert".
-    Delegated,
     /// Finished, stays searchable.
     Done,
 }
 
 impl State {
-    /// Whether items in this state form a list with a gap-free `order` (focus and intermezzo).
+    /// Whether items in this state form a list with a gap-free `order` (only focus).
     pub fn is_ordered(self) -> bool {
-        matches!(self, State::Focus | State::Intermezzo)
+        self == State::Focus
     }
 }
 
@@ -84,7 +80,7 @@ pub struct Item {
     /// Only in focus, at most one: the task left when another one was taken over.
     #[serde(default)]
     pub last_active: bool,
-    /// Gap-free from 0 within focus and within intermezzo; 0 in the other states.
+    /// Gap-free from 0 within focus; 0 in the other states.
     #[serde(default)]
     pub order: u32,
     #[serde(default)]
@@ -95,8 +91,6 @@ pub struct Item {
     pub resources: Vec<Resource>,
     /// Only noted, never evaluated (D2).
     pub date: Option<NaiveDate>,
-    pub delegated_to: Option<String>,
-    pub delegated_at: Option<DateTime<Utc>>,
     #[serde(default)]
     pub tags: Vec<String>,
     pub created_at: DateTime<Utc>,
@@ -187,18 +181,14 @@ fn is_pictographic(c: char) -> bool {
 }
 
 /// Where a newly captured item goes (`docs/KONZEPT.md` 3.1).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Target {
     /// Active on #1 right away; the previous #1 moves to #2.
     Now,
     /// End of the focus list; the current work stays.
     Focus,
-    /// End of the intermezzo bar.
-    Intermezzo,
     /// Into the ideas.
     Idea,
-    /// Delegated to the given person.
-    Delegated(String),
 }
 
 /// Content of an item to be added. The id is chosen up front, so adding is deterministic and the
@@ -293,10 +283,7 @@ mod tests {
 
     #[test]
     fn state_and_resource_type_serialize_lowercase() {
-        assert_eq!(
-            serde_json::to_string(&State::Intermezzo).unwrap(),
-            "\"intermezzo\""
-        );
+        assert_eq!(serde_json::to_string(&State::Focus).unwrap(), "\"focus\"");
         assert_eq!(
             serde_json::to_string(&ResourceType::Mail).unwrap(),
             "\"mail\""

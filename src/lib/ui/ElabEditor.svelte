@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The right side of the elaboration (docs/KONZEPT.md 6.5, plan 2.4): title, status, date, delegate,
+  // The right side of the elaboration (docs/KONZEPT.md 6.5, plan 2.4): title, status, date,
   // then resources, checklist and note with "+" at the headings. Any item from any list can be edited
   // completely here. One editor per item (the view keys it by id), so drafts never leak into the next.
   // No native <select> or date picker: their pop-ups are windows of their own and would close the popover.
@@ -8,14 +8,13 @@
   import { dateLabel, parseDay } from "../format";
   import { t } from "../i18n";
   import { mergeNote } from "../note";
-  import { icons, type Place } from "../places";
+  import { icons } from "../places";
   import { dropIndex, moveDelta } from "../queue";
   import type { Act, Item, State } from "../types";
   import Chip from "./Chip.svelte";
 
   let {
     item,
-    people,
     run,
     open,
     ondelete,
@@ -23,16 +22,13 @@
     item: Item;
     /** Throw the item away (undo brings it back). */
     ondelete: () => void;
-    people: string[];
     run: (change: Act, message?: string) => Promise<boolean>;
     open: (resource: string) => void;
   } = $props();
 
-  const states: { id: State; place: Place; label: () => string }[] = [
+  const states: { id: State; place: keyof typeof icons; label: () => string }[] = [
     { id: "idea", place: "idea", label: () => t("Idea") },
-    { id: "focus", place: "tasks", label: () => t("Task") },
-    { id: "intermezzo", place: "intermezzo", label: () => t("In between") },
-    { id: "delegated", place: "delegated", label: () => t("Delegated") },
+    { id: "focus", place: "view", label: () => t("In view") },
     { id: "done", place: "done", label: () => t("Done") },
   ];
 
@@ -48,29 +44,12 @@
     else title = item.title;
   }
 
-  // --- status: delegating needs a name ---
-  let delegating = $state(false);
-  let delegateTo = $state("");
+  // --- status ---
   const changeState = (to: State) => {
     if (to === item.state) return;
-    if (to === "delegated") {
-      delegating = true;
-      delegateTo = "";
-      return;
-    }
-    delegating = false;
     if (to === "done") void run({ kind: "finish", id: item.id }, t("Marked as done"));
     else void run({ kind: "send_to", id: item.id, to });
   };
-  async function delegate() {
-    const to = delegateTo.trim();
-    if (!to) return;
-    if (await run({ kind: "delegate", id: item.id, to }, t("Delegated to @{name}", { name: to.replace(/^@/, "") }))) {
-      delegating = false;
-      delegateTo = "";
-    }
-  }
-
   // --- date: typed, no native picker ---
   let day = $state("");
   let dayFocused = $state(false);
@@ -258,36 +237,6 @@
     {/each}
   </div>
 </div>
-
-{#if delegating || item.state === "delegated"}
-  <div class="row">
-    <span class="k">{t("To")}</span>
-    {#if delegating}
-      <!-- svelte-ignore a11y_autofocus -->
-      <input
-        class="field"
-        autofocus
-        list="tq-elab-people"
-        bind:value={delegateTo}
-        placeholder={t("Delegate to @Name …")}
-        aria-label={t("Delegate to @Name …")}
-        onkeydown={(e) => {
-          onEnter(e, delegate);
-          stop(e, () => (delegating = false));
-        }}
-      />
-      <datalist id="tq-elab-people">
-        {#each people as name (name)}<option value={name}></option>{/each}
-      </datalist>
-      <button class="btn" onclick={delegate}>{t("Delegate")}</button>
-    {:else}
-      <b>@{item.delegated_to}</b>
-      <button class="btn" onclick={() => ((delegating = true), (delegateTo = item.delegated_to ?? ""))}>
-        {t("Change")}
-      </button>
-    {/if}
-  </div>
-{/if}
 
 <div class="row">
   <span class="k">{t("Date")}</span>

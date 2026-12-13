@@ -20,15 +20,15 @@ fn add(store: &mut Store, title: &str, target: Target, when: DateTime<Utc>) -> I
     id
 }
 
-/// Focus `a* b`, intermezzo `z`, idea `i`, delegated `d`, done `x` (2025) and `y` (2026).
+/// Focus `a* b z`, ideas `i` and `d`, done `x` (2025) and `y` (2026).
 fn sample() -> (Store, [Id; 7]) {
     let mut s = Store::new();
     let t = at(2026, 11, 20);
     let a = add(&mut s, "a", Target::Now, t);
     let b = add(&mut s, "b", Target::Focus, t);
-    let z = add(&mut s, "z", Target::Intermezzo, t);
+    let z = add(&mut s, "z", Target::Focus, t);
     let i = add(&mut s, "i", Target::Idea, t);
-    let d = add(&mut s, "d", Target::Delegated("Jonas".into()), t);
+    let d = add(&mut s, "d", Target::Idea, t);
     let x = add(&mut s, "x", Target::Idea, t);
     let y = add(&mut s, "y", Target::Idea, t);
     s.finish(x, at(2025, 6, 1)).unwrap();
@@ -392,4 +392,40 @@ fn data_file_names() {
     assert!(!is_data_file(dir, Path::new("/d/items.json.bak")));
     assert!(!is_data_file(dir, Path::new("/d/archive/2026.json.bak")));
     assert!(!is_data_file(dir, Path::new("/d/archive/notes.json")));
+}
+
+/// Files of versions up to 0.6 (D53): nothing is lost, the former intermezzo and delegated items
+/// stand at the end of focus, and the next save writes the new states.
+#[test]
+fn old_intermezzo_and_delegated_items_move_to_the_end_of_focus() {
+    let (_dir, storage) = open();
+    let t = "2026-12-01T10:00:00Z";
+    let item = |title: &str, state: &str, order: u32, person: Option<&str>| {
+        serde_json::json!({
+            "id": Id::generate(), "title": title, "state": state, "order": order,
+            "active": title == "a", "date": null, "note": "", "delegated_to": person,
+            "delegated_at": person.map(|_| t), "created_at": t, "updated_at": t, "done_at": null,
+        })
+    };
+    let file = serde_json::json!({ "schema": 1, "on_break": false, "items": [
+        item("d", "delegated", 0, Some("Jonas")),
+        item("y", "intermezzo", 1, None),
+        item("z", "intermezzo", 0, None),
+        item("b", "focus", 1, None),
+        item("a", "focus", 0, None),
+        item("i", "idea", 0, None),
+    ]});
+    fs::write(storage.items_path(), file.to_string()).unwrap();
+    let loaded = storage.load().unwrap();
+    assert!(loaded.migrated);
+    loaded.store.check_invariants().unwrap();
+    let focus = loaded.store.list(State::Focus);
+    let titles: Vec<&str> = focus.iter().map(|it| it.title.as_str()).collect();
+    assert_eq!(titles, ["a", "b", "z", "y", "d"]);
+    assert_eq!(focus[4].note, "Delegiert an Jonas");
+    assert_eq!(loaded.store.items().len(), 6);
+    storage.save(&loaded.store).unwrap();
+    let again = storage.load().unwrap();
+    assert!(!again.migrated && !again.repaired);
+    assert_eq!(sorted(&again.store), sorted(&loaded.store));
 }

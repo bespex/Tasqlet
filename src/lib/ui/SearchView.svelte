@@ -70,7 +70,6 @@
 
   /** Where a hit stands, in words; the symbol comes from `placeOf`. */
   function where(item: Item): string {
-    if (item.state === "delegated") return `${placeName("delegated")} @${item.delegated_to ?? ""}`;
     if (item.state === "done") return `${t("Done")} ${dayOf(item.done_at)}`;
     return placeName(placeOf(item));
   }
@@ -84,8 +83,8 @@
     return line ? (line.length > 110 ? `${line.slice(0, 110)} …` : line.trim()) : "";
   }
 
-  const takeOver = (item: Item) => run({ kind: "start", id: item.id }, t("Now in progress"));
-  const sendTo = (item: Item, to: "focus" | "intermezzo" | "idea", message: string) =>
+  const takeOver = (item: Item) => run({ kind: "start", id: item.id }, t("In focus"));
+  const sendTo = (item: Item, to: "focus" | "idea", message: string) =>
     run({ kind: "send_to", id: item.id, to }, message);
 </script>
 
@@ -163,32 +162,24 @@
             {/if}
             <div class="acts">
               {#if !item.active}
-                <button class="primary" title={t("Take over now")} onclick={() => takeOver(item)}>
-                  <icons.now size={14} />{t("Take over")}
+                <button class="primary" onclick={() => takeOver(item)}>
+                  <icons.now size={14} />{t("Take into focus")}
                 </button>
               {/if}
               {#if item.state !== "focus"}
                 <button
-                  title={t("To the end of the tasks")}
-                  onclick={() => sendTo(item, "focus", t("Back in the tasks"))}
+                  title={t("To the end of “Then”")}
+                  onclick={() => sendTo(item, "focus", t("Put at the end of “Then”"))}
                 >
-                  <icons.end size={14} />{t("Tasks")}
-                </button>
-              {/if}
-              {#if item.state !== "intermezzo"}
-                <button
-                  title={t("Into the bar for small things in between")}
-                  onclick={() => sendTo(item, "intermezzo", t("Put into “In between”"))}
-                >
-                  <icons.intermezzo size={14} />{t("In between")}
+                  <icons.end size={14} />{t("Then")}
                 </button>
               {/if}
               {#if item.state !== "idea"}
                 <button
                   title={t("Into the ideas, without urgency")}
-                  onclick={() => sendTo(item, "idea", t("Saved as idea"))}
+                  onclick={() => sendTo(item, "idea", t("Moved to ideas"))}
                 >
-                  <icons.idea size={14} />{t("To the ideas")}
+                  <icons.idea size={14} />{t("To ideas")}
                 </button>
               {/if}
             </div>

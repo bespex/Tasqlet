@@ -4,7 +4,7 @@
   // styles from @bespex/themes, light and dark, to compare with the click dummy. All themes in all
   // styles are on the kit's own gallery (../kit/themes/gallery). Open with
   // http://localhost:1430/#bausteine.
-  import { ArrowUpToLine, Play } from "@lucide/svelte";
+  import { ArrowUpToLine } from "@lucide/svelte";
   import { t } from "./lib/i18n";
   import { mockSnapshot } from "./lib/mock-data";
   import { resolveStyle, type Appearance } from "@bespex/themes";
@@ -20,9 +20,8 @@
   const top = items.find((i) => i.active)!;
   const queue = items.filter((i) => i.state === "focus" && !i.active).sort((a, b) => a.order - b.order);
   const tabs = [
-    { id: "focus", label: t("Tasks"), count: 6, icon: icons.tasks },
-    { id: "idea", label: t("Ideas"), count: 4, icon: icons.idea },
-    { id: "delegated", label: t("Delegated"), count: 2, icon: icons.delegated },
+    { id: "focus", label: t("In view"), count: 6, icon: icons.view },
+    { id: "idea", label: t("Ideas"), icon: icons.idea },
   ];
 
   const variants: { label: string; look: Appearance }[] = [
@@ -77,7 +76,7 @@
               </ul>
             </Section>
           </article>
-          <div role="listbox" aria-label={t("Tasks")}>
+          <div role="listbox" aria-label={t("Then")}>
             {#each queue.slice(0, 3) as item, i (item.id)}
               <Row
                 id={item.id}
@@ -94,7 +93,7 @@
                 {/snippet}
                 {#snippet tools()}
                   <button class="ib" title={t("Up next (Alt+Home)")}><ArrowUpToLine size={16} /></button>
-                  <button class="ib run" title={t("Take over now (Enter)")}><Play size={16} /></button>
+                  <button class="ib run" title={t("Take into focus (Enter)")}><icons.now size={16} /></button>
                 {/snippet}
               </Row>
             {/each}

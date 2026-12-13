@@ -81,15 +81,13 @@ fn yes() -> bool {
     true
 }
 
-/// Where `add_task` puts a new entry: never on #1, never delegated (D4, D50).
+/// Where `add_task` puts a new entry: never on #1 (D4, D50).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Place {
     /// End of the focus list.
     #[default]
     Focus,
-    /// End of the intermezzo bar: small, no hurry.
-    Intermezzo,
     /// Into the ideas.
     Idea,
 }
@@ -542,10 +540,9 @@ pub fn run(session: &mut Session, tool: &Tool, now: DateTime<Utc>) -> Result<Ans
                 });
             }
             let new = item.id;
-            // Never on #1 and never delegated: what comes next is the user's choice (D4, D50).
+            // Never on #1: what comes next is the user's choice (D4, D50).
             let target = match place {
                 Place::Focus => Target::Focus,
-                Place::Intermezzo => Target::Intermezzo,
                 Place::Idea => Target::Idea,
             };
             session
@@ -710,14 +707,13 @@ pub fn tools() -> Vec<Value> {
         tool(
             "add_task",
             format!(
-                "Capture a new entry: a task at the end of the user's focus list (default), a \
-                 small task for in between (intermezzo), or an idea. It is not started and does \
-                 not replace the task in focus. For an idea the checklist becomes bullets of its \
+                "Capture a new entry: a task at the end of the user's focus list (default) or an \
+                 idea. It is not started and does not replace the task in focus. For an idea the checklist becomes bullets of its \
                  note. {ON_REQUEST}"
             ),
             json!({
                 "title": { "type": "string" },
-                "place": { "type": "string", "enum": ["focus", "intermezzo", "idea"],
+                "place": { "type": "string", "enum": ["focus", "idea"],
                            "default": "focus" },
                 "note": { "type": "string" },
                 "checklist": { "type": "array", "items": { "type": "string" } },
@@ -983,7 +979,7 @@ mod tests {
         assert_eq!(r.result["focus_position"], 3);
         let focus = s.store().list(State::Focus);
         assert_eq!(focus[0].id, id, "the task in focus stays #1");
-        assert_eq!(focus[2].title, "Ask @Anna", "never delegated");
+        assert_eq!(focus[2].title, "Ask @Anna", "a name is just text");
         assert!(!focus[2].active);
     }
 
@@ -1041,24 +1037,24 @@ mod tests {
     }
 
     #[test]
-    fn new_entries_as_intermezzo_or_idea() {
+    fn new_entries_as_task_or_idea() {
         let (mut s, id) = session();
         let r = call(
             &mut s,
             "add_task",
-            json!({ "title": "Rename folder", "place": "intermezzo", "checklist": ["one"] }),
+            json!({ "title": "Rename folder", "place": "focus", "checklist": ["one"] }),
         )
         .unwrap();
         assert_eq!(
             r.change,
             Some(Change::TaskAdded {
                 title: "Rename folder".into(),
-                place: Place::Intermezzo
+                place: Place::Focus
             })
         );
-        assert!(r.result.get("focus_position").is_none());
-        let inter = s.store().list(State::Intermezzo);
-        assert_eq!(inter[0].checklist[0].text, "one");
+        assert_eq!(r.result["focus_position"], 3);
+        let focus = s.store().list(State::Focus);
+        assert_eq!(focus[2].checklist[0].text, "one");
         call(
             &mut s,
             "add_task",
@@ -1069,7 +1065,7 @@ mod tests {
         assert_eq!(idea.note, "Why\n- a\n- b");
         assert!(idea.checklist.is_empty());
         assert_eq!(s.store().list(State::Focus)[0].id, id);
-        for refused in ["now", "delegated"] {
+        for refused in ["now", "intermezzo", "delegated"] {
             assert!(
                 call(
                     &mut s,

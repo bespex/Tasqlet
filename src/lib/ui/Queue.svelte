@@ -1,6 +1,6 @@
 <script lang="ts">
   // The queue #2 … n (docs/KONZEPT.md 6.1, 6.6): one line per task. Keys: ↑/↓ select (↑ on the first
-  // line back to the quick entry), Enter takes over, Alt+↑/↓ move, Alt+Home next. Sorting by pointer
+  // line back to the quick entry), Enter takes into focus, Alt+↑/↓ move, Alt+Home next. Sorting by pointer
   // goes through the grip (no HTML5 drag and drop, which WebKitGTK handles badly).
   import { tick } from "svelte";
   import { Link, Maximize2 } from "@lucide/svelte";
@@ -141,7 +141,7 @@
   const marked = $derived(drag && moveDelta(drag.from, drag.drop) !== 0 ? drag.y : null);
 </script>
 
-<div class="list" role="listbox" tabindex="-1" aria-label={t("Tasks")} bind:this={list} {onkeydown}>
+<div class="list" role="listbox" tabindex="-1" aria-label={t("Then")} bind:this={list} {onkeydown}>
   {#each items as item, i (item.id)}
     <Row
       id={item.id}
@@ -190,9 +190,20 @@
           </button>
         {/if}
         <button
+          class="ib"
+          title={t("To ideas")}
+          aria-label={t("To ideas")}
+          onclick={(e) => (
+            e.stopPropagation(),
+            void run({ kind: "send_to", id: item.id, to: "idea" }, t("Moved to ideas"))
+          )}
+        >
+          <icons.idea size={16} />
+        </button>
+        <button
           class="ib run"
-          title={t("Take over now (Enter)")}
-          aria-label={t("Take over now")}
+          title={t("Take into focus (Enter)")}
+          aria-label={t("Take into focus")}
           onclick={(e) => (e.stopPropagation(), void start(item))}
         >
           <icons.now size={16} />

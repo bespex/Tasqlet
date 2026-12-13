@@ -18,7 +18,7 @@ use crate::model::{ChecklistItem, Id, Item, NewItem, Resource, State, Target, ti
 pub enum Action {
     /// Capture a new item.
     Add { item: NewItem, target: Target },
-    /// "Übernehmen": make the item active on #1.
+    /// "In den Fokus nehmen": make the item active on #1.
     Start(Id),
     /// "Als Nächstes": put the item on #2, the current work stays.
     ToNext(Id),
@@ -26,9 +26,7 @@ pub enum Action {
     MoveBy { id: Id, delta: i32 },
     /// "Erledigt".
     Finish(Id),
-    /// "Delegieren" to a person (`@Name` or `Name`).
-    Delegate { id: Id, to: String },
-    /// "Zurück in Fokus", "→ Fokus", "⚡ Zw.", "→ Idee": to the end of the given list.
+    /// "Ans Ende von Danach", "Zu Ideen": to the end of the given list.
     SendTo { id: Id, list: List },
     /// Start the coffee break.
     Pause,
@@ -79,7 +77,6 @@ fn moved_to(from: usize, delta: i32, len: usize) -> Result<usize, Error> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum List {
     Focus,
-    Intermezzo,
     Idea,
 }
 
@@ -87,7 +84,6 @@ impl From<List> for State {
     fn from(list: List) -> Self {
         match list {
             List::Focus => State::Focus,
-            List::Intermezzo => State::Intermezzo,
             List::Idea => State::Idea,
         }
     }
@@ -106,7 +102,7 @@ pub enum Error {
     NotApplicable,
     /// A break needs an active task.
     NoActiveItem,
-    /// Delegating needs a name.
+    /// A title or a step needs a text.
     EmptyName,
     /// The undo history is empty.
     NothingToUndo,
@@ -120,7 +116,7 @@ impl fmt::Display for Error {
             Error::Unchanged => f.write_str("nothing to change"),
             Error::NotApplicable => f.write_str("action does not apply to this item"),
             Error::NoActiveItem => f.write_str("there is no active task"),
-            Error::EmptyName => f.write_str("a name is needed to delegate"),
+            Error::EmptyName => f.write_str("a text is needed"),
             Error::NothingToUndo => f.write_str("nothing to undo"),
         }
     }
@@ -236,8 +232,7 @@ impl Store {
         self.iter().find(|it| it.id == id)
     }
 
-    /// Items of one state; focus and intermezzo sorted by `order`, ideas newest first, delegated
-    /// and done in no particular order.
+    /// Items of one state; focus sorted by `order`, ideas newest first, done in no particular order.
     pub fn list(&self, state: State) -> Vec<&Item> {
         let mut list: Vec<&Item> = self.iter().filter(|it| it.state == state).collect();
         if state.is_ordered() {
@@ -261,7 +256,6 @@ impl Store {
             Action::ToNext(id) => self.to_next(id, now),
             Action::MoveBy { id, delta } => self.move_by(id, delta),
             Action::Finish(id) => self.finish(id, now),
-            Action::Delegate { id, to } => self.delegate(id, &to, now),
             Action::SendTo { id, list } => self.send_to(id, list, now),
             Action::Pause => self.pause(),
             Action::Resume => self.resume(),
@@ -554,16 +548,10 @@ impl Store {
         if self.get(new.id).is_some() {
             return Err(Error::DuplicateId(new.id));
         }
-        let delegate_to = match &target {
-            Target::Delegated(name) => Some(person_name(name)?),
-            _ => None,
-        };
         let id = new.id;
         let state = match target {
             Target::Now | Target::Focus => State::Focus,
-            Target::Intermezzo => State::Intermezzo,
             Target::Idea => State::Idea,
-            Target::Delegated(_) => State::Delegated,
         };
         let mut title = new.title;
         if title.trim().is_empty() && state != State::Idea {
@@ -598,8 +586,6 @@ impl Store {
                 })
                 .collect(),
             date: new.date,
-            delegated_at: delegate_to.as_ref().map(|_| now),
-            delegated_to: delegate_to,
             tags: Vec::new(),
             created_at: now,
             updated_at: now,
@@ -612,8 +598,8 @@ impl Store {
         Ok(())
     }
 
-    /// "Übernehmen": the item becomes active on #1, the previous #1 moves to #2. If that one was
-    /// active, it is marked `last_active`. Ideas and intermezzo items become focus items. Starting
+    /// "In den Fokus nehmen": the item becomes active on #1, the previous #1 moves to #2. If that one was
+    /// active, it is marked `last_active`. Ideas become focus items. Starting
     /// any task ends the break; starting the active task during a break resumes it.
     pub fn start(&mut self, id: Id, now: DateTime<Utc>) -> Result<(), Error> {
         let i = self.index(id)?;
@@ -713,25 +699,7 @@ impl Store {
         Ok(())
     }
 
-    /// "Delegieren": `delegated` with `delegated_to` and `delegated_at`. Delegating a delegated
-    /// item to someone else updates both.
-    pub fn delegate(&mut self, id: Id, to: &str, now: DateTime<Utc>) -> Result<(), Error> {
-        let i = self.index(id)?;
-        let name = person_name(to)?;
-        let it = &self.items[i];
-        if it.state == State::Delegated && it.delegated_to.as_deref() == Some(name.as_str()) {
-            return Err(Error::Unchanged);
-        }
-        self.change_state(i, State::Delegated, now);
-        let it = self.at(i);
-        it.delegated_to = Some(name);
-        it.delegated_at = Some(now);
-        it.updated_at = now;
-        self.renumber();
-        Ok(())
-    }
-
-    /// "Zurück in Fokus", "→ Fokus", "⚡ Zw.", "→ Idee": to the end of the given list.
+    /// "Ans Ende von Danach", "Zu Ideen": to the end of the given list.
     pub fn send_to(&mut self, id: Id, list: List, now: DateTime<Utc>) -> Result<(), Error> {
         let i = self.index(id)?;
         let state = State::from(list);
@@ -791,19 +759,14 @@ impl Store {
         if last_active > 1 {
             return fail(format!("{last_active} last active items"));
         }
-        for state in [State::Focus, State::Intermezzo] {
-            let mut orders: Vec<u32> = self
-                .items
-                .iter()
-                .filter(|it| it.state == state)
-                .map(|it| it.order)
-                .collect();
-            orders.sort_unstable();
-            if orders.iter().enumerate().any(|(i, &o)| o as usize != i) {
-                return fail(format!(
-                    "order of {state:?} is not gap-free from 0: {orders:?}"
-                ));
-            }
+        let mut orders: Vec<u32> = self
+            .iter()
+            .filter(|it| it.state == State::Focus)
+            .map(|it| it.order)
+            .collect();
+        orders.sort_unstable();
+        if orders.iter().enumerate().any(|(i, &o)| o as usize != i) {
+            return fail(format!("order of focus is not gap-free from 0: {orders:?}"));
         }
         if self.on_break && active == 0 {
             return fail("on break without an active item".into());
@@ -837,12 +800,10 @@ impl Store {
         }
     }
 
-    /// Close the gaps in focus and intermezzo, keeping their order.
+    /// Close the gaps in focus, keeping the order.
     fn renumber(&mut self) {
-        for state in [State::Focus, State::Intermezzo] {
-            let ids = self.ordered_ids(state);
-            self.set_order(&ids);
-        }
+        let ids = self.ordered_ids(State::Focus);
+        self.set_order(&ids);
     }
 
     /// Move an item into another state and clean up what belonged to the old one. A new place in
@@ -861,12 +822,8 @@ impl Store {
                 it.active = false;
                 it.last_active = false;
             }
-            State::Delegated => {
-                it.delegated_to = None;
-                it.delegated_at = None;
-            }
             State::Done => it.done_at = None,
-            State::Idea | State::Intermezzo => {}
+            State::Idea => {}
         }
         it.state = state;
         it.order = if state.is_ordered() { u32::MAX } else { 0 };
@@ -874,16 +831,6 @@ impl Store {
         if was_active {
             self.on_break = false;
         }
-    }
-}
-
-/// A person's name from `@Name` or `Name`, refused if empty.
-fn person_name(raw: &str) -> Result<String, Error> {
-    let name = raw.trim().trim_start_matches('@').trim();
-    if name.is_empty() {
-        Err(Error::EmptyName)
-    } else {
-        Ok(name.to_string())
     }
 }
 
@@ -921,13 +868,13 @@ mod tests {
             .collect()
     }
 
-    /// A store with focus `a* b c`, intermezzo `z`, idea `i`.
+    /// A store with focus `a* b c`, ideas `z` and `i`.
     fn sample() -> (Store, [Id; 5]) {
         let mut s = Store::new();
         let a = add(&mut s, "a", Target::Now);
         let b = add(&mut s, "b", Target::Focus);
         let c = add(&mut s, "c", Target::Focus);
-        let z = add(&mut s, "z", Target::Intermezzo);
+        let z = add(&mut s, "z", Target::Idea);
         let i = add(&mut s, "i", Target::Idea);
         assert_eq!(focus(&s), ["a*", "b", "c"]);
         (s, [a, b, c, z, i])
@@ -948,31 +895,16 @@ mod tests {
     }
 
     #[test]
-    fn add_to_intermezzo_and_delegated() {
-        let (mut s, _) = sample();
-        let y = add(&mut s, "y", Target::Intermezzo);
-        assert_eq!(s.item(y).order, 1);
-        let d = add(&mut s, "d", Target::Delegated(" @Jonas ".into()));
-        assert_eq!(s.item(d).delegated_to.as_deref(), Some("Jonas"));
-        assert_eq!(s.item(d).delegated_at, Some(t(0)));
-        ok(&s);
-    }
-
-    #[test]
-    fn add_refuses_duplicate_id_and_empty_delegate() {
+    fn add_refuses_a_duplicate_id() {
         let (mut s, [a, ..]) = sample();
         let before = s.clone();
         let mut dup = NewItem::new("x");
         dup.id = a;
         assert_eq!(s.add(dup, Target::Idea, t(1)), Err(Error::DuplicateId(a)));
-        assert_eq!(
-            s.add(NewItem::new("x"), Target::Delegated("@ ".into()), t(1)),
-            Err(Error::EmptyName)
-        );
         assert_eq!(s, before);
     }
 
-    // --- Übernehmen ---
+    // --- In den Fokus nehmen ---
 
     #[test]
     fn start_from_queue_moves_old_top_to_second_with_last_active() {
@@ -992,11 +924,10 @@ mod tests {
     }
 
     #[test]
-    fn start_from_intermezzo_and_idea_makes_focus() {
+    fn start_from_the_ideas_makes_focus() {
         let (mut s, [_, _, _, z, i]) = sample();
         s.start(z, t(1)).unwrap();
         assert_eq!(focus(&s), ["z*", "a↩", "b", "c"]);
-        assert!(s.list(State::Intermezzo).is_empty());
         s.start(i, t(2)).unwrap();
         assert_eq!(focus(&s), ["i*", "z↩", "a", "b", "c"]);
         ok(&s);
@@ -1059,18 +990,6 @@ mod tests {
     }
 
     #[test]
-    fn taking_from_intermezzo_closes_the_gap_there() {
-        let (mut s, [.., z, _]) = sample();
-        let y = add(&mut s, "y", Target::Intermezzo);
-        let x = add(&mut s, "x", Target::Intermezzo);
-        s.to_next(z, t(1)).unwrap();
-        ok(&s);
-        s.start(y, t(2)).unwrap();
-        ok(&s);
-        assert_eq!(s.item(x).order, 0);
-    }
-
-    #[test]
     fn to_next_on_first_or_second_does_not_apply() {
         let (mut s, [a, b, ..]) = sample();
         assert_eq!(s.to_next(a, t(1)), Err(Error::NotApplicable));
@@ -1126,7 +1045,7 @@ mod tests {
     }
 
     #[test]
-    fn finish_from_queue_intermezzo_idea_and_twice() {
+    fn finish_from_queue_idea_and_twice() {
         let (mut s, [_, b, _, z, i]) = sample();
         s.finish(b, t(1)).unwrap();
         s.finish(z, t(1)).unwrap();
@@ -1136,52 +1055,14 @@ mod tests {
         ok(&s);
     }
 
-    // --- Delegieren ---
+    // --- Ans Ende von Danach, Zu Ideen ---
 
     #[test]
-    fn delegate_sets_person_and_time() {
-        let (mut s, [a, ..]) = sample();
-        s.delegate(a, "@Jonas", t(3)).unwrap();
-        let it = s.item(a);
-        assert_eq!(it.state, State::Delegated);
-        assert_eq!(it.delegated_to.as_deref(), Some("Jonas"));
-        assert_eq!(it.delegated_at, Some(t(3)));
-        assert_eq!(focus(&s), ["b", "c"]);
-        assert_eq!(s.delegate(a, "Jonas", t(4)), Err(Error::Unchanged));
-        s.delegate(a, "Buchhaltung", t(5)).unwrap();
-        assert_eq!(s.item(a).delegated_to.as_deref(), Some("Buchhaltung"));
-        assert_eq!(s.item(a).delegated_at, Some(t(5)));
-        assert_eq!(s.delegate(a, "  @ ", t(6)), Err(Error::EmptyName));
-        ok(&s);
-    }
-
-    // --- Zurück in Fokus, → Fokus, ⚡ Zw. ---
-
-    #[test]
-    fn back_to_focus_goes_to_the_end_and_forgets_the_delegation() {
-        let (mut s, [_, b, ..]) = sample();
-        s.delegate(b, "Jonas", t(1)).unwrap();
-        s.send_to(b, List::Focus, t(2)).unwrap();
-        assert_eq!(focus(&s), ["a*", "c", "b"]);
-        assert_eq!(s.item(b).delegated_to, None);
-        assert_eq!(s.item(b).delegated_at, None);
-        ok(&s);
-    }
-
-    #[test]
-    fn promote_idea_to_the_end_of_focus_or_intermezzo() {
+    fn promote_idea_to_the_end_of_focus() {
         let (mut s, [.., i]) = sample();
-        let j = add(&mut s, "j", Target::Idea);
         s.send_to(i, List::Focus, t(1)).unwrap();
         assert_eq!(focus(&s), ["a*", "b", "c", "i"]);
-        s.send_to(j, List::Intermezzo, t(1)).unwrap();
-        let inter: Vec<_> = s
-            .list(State::Intermezzo)
-            .iter()
-            .map(|it| it.title.as_str())
-            .collect();
-        assert_eq!(inter, ["z", "j"]);
-        assert_eq!(s.send_to(j, List::Intermezzo, t(2)), Err(Error::Unchanged));
+        assert_eq!(s.send_to(i, List::Focus, t(2)), Err(Error::Unchanged));
         ok(&s);
     }
 
@@ -1205,7 +1086,7 @@ mod tests {
         s.send_to(b, List::Idea, t(2)).unwrap();
         assert!(!s.on_break());
         assert_eq!(focus(&s), ["a↩", "c"]);
-        s.send_to(a, List::Intermezzo, t(3)).unwrap();
+        s.send_to(a, List::Idea, t(3)).unwrap();
         assert_eq!(focus(&s), ["c"]);
         assert!(!s.item(a).last_active);
         ok(&s);

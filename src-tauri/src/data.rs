@@ -180,8 +180,7 @@ impl Data {
     /// The snapshot the webview renders: the open items in the data file's shape, each resource with
     /// the label to show (`shown`, own or smart label from the core), plus the load problem. Done
     /// items stay out – they grow with every year and the interface reaches them through the
-    /// search – except `include`, the one the elaboration shows. (Done items carry no recipient:
-    /// finishing ends the delegation, so the suggestions lose nothing.) An emoji at the start of a
+    /// search – except `include`, the one the elaboration shows. An emoji at the start of a
     /// title comes apart as `icon` and `icon_title` (the rest) for the round badge of a line.
     pub fn snapshot(&self, include: Option<Id>) -> Value {
         let session = self.session();

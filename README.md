@@ -3,8 +3,8 @@
 Focus and notes in your Linux tray: capture a thought or a link in seconds, see what is next at a
 glance, and open the ticket, mail or file of the current task with one click.
 
-One task is in focus. Everything else stays calm: a short queue of what is urgent, small things for
-in between, and ideas that grow over days. Local data, no cloud, and no time tracking. An AI assistant
+One task is in focus. Everything else stays calm: a short queue of what comes then, and ideas
+that grow over days. Local data, no cloud, and no time tracking. An AI assistant
 such as Claude can work on the task in focus when you ask it to ([MCP](#ai-assistants-mcp)).
 
 ## Install
@@ -28,10 +28,9 @@ Pin the popover (pin icon) so it stays open while you drag.
 
 ```sh
 tasqlet add "Check the build !fri" --link https://ci.example.com/42   # end of the focus list
-tasqlet add "Ask about the invoice @Anna"                             # delegated
-tasqlet add "Rename the folder" --inter                               # also --now, --idea
+tasqlet add "Simplify the onboarding" --idea                          # also --now
 tasqlet current [--json]          # the current task and its resources
-tasqlet list [--state focus|intermezzo|idea|delegated|done] [--json]
+tasqlet list [--state focus|idea|done] [--json]
 tasqlet open [N]                  # resource N of the current task, or all
 ```
 
@@ -43,8 +42,8 @@ data files directly.
 `tasqlet mcp` serves the task in focus (#1) to an AI assistant over MCP (stdio). The assistant sees
 only that task: take a task into focus first, then refer to it ("review my task", "split it into
 steps"). On request it can add, remove, reorder, reword and tick checklist items, sharpen the title,
-add to the note, attach links and files, and add a new task (end of the focus list), a small task
-for in between, or an idea. It cannot start, finish, reorder, delegate or delete tasks. Each change
+add to the note, attach links and files, and add a new task (end of the focus list) or an
+idea. It cannot start, finish, reorder or delete tasks. Each change
 shows in the popover marked "AI", with undo.
 
 The server runs locally as a program the assistant starts itself: no network port, no token. Set it

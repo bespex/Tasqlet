@@ -1,7 +1,7 @@
 // Data model as seen by the UI. Mirrors docs/KONZEPT.md 2.2; the Rust types in tasqlet-core
 // (plan step 1.1) are the source of truth and serialize to exactly these shapes.
 
-export type State = "idea" | "focus" | "intermezzo" | "delegated" | "done";
+export type State = "idea" | "focus" | "done";
 export type ResourceType = "url" | "file" | "mail";
 
 export interface Resource {
@@ -35,8 +35,6 @@ export interface Item {
   resources: Resource[];
   /** only noted, never evaluated (D2) */
   date: string | null;
-  delegated_to: string | null;
-  delegated_at: string | null;
   tags: string[];
   /** An emoji the title starts with (`title_icon` in the core), shown in the line's badge … */
   icon?: string;
@@ -68,24 +66,22 @@ export interface QuickEntry {
   title: string;
   /** Noted date, "YYYY-MM-DD" */
   date: string | null;
-  delegate_to: string | null;
   resources: { type: ResourceType; target: string; label: string | null; shown: string }[];
   /** The lines below the first: description; `step` lines become checklist items (bullets for ideas). */
   body: { text: string; step: boolean }[];
 }
 
 /** The key the quick entry was saved with (docs/KONZEPT.md 3.1). */
-export type CaptureKey = "now" | "focus" | "intermezzo" | "idea";
+export type CaptureKey = "now" | "focus" | "idea";
 
 /** What was saved, for the feedback line. */
 export interface Captured {
   title: string;
-  placed: CaptureKey | "delegated";
+  placed: CaptureKey;
   /** Position in the focus list (1-based) for "now" and "focus" */
   position: number | null;
   /** "now": another task was active and moved to #2 */
   replaced: boolean;
-  delegated_to: string | null;
 }
 
 /** A change to one item (core: `Action`; shell: `act::Act`). */
@@ -94,8 +90,7 @@ export type Act =
   | { kind: "finish"; id: string }
   | { kind: "pause" }
   | { kind: "resume" }
-  | { kind: "delegate"; id: string; to: string }
-  | { kind: "send_to"; id: string; to: "focus" | "intermezzo" | "idea" }
+  | { kind: "send_to"; id: string; to: "focus" | "idea" }
   | { kind: "to_back"; id: string }
   | { kind: "to_next"; id: string }
   | { kind: "move_by"; id: string; delta: number }
@@ -161,7 +156,7 @@ export type AiChange =
   | { kind: "resource_added"; label: string }
   | { kind: "item_renamed" }
   | { kind: "task_renamed"; title: string }
-  | { kind: "task_added"; title: string; place: "focus" | "intermezzo" | "idea" };
+  | { kind: "task_added"; title: string; place: "focus" | "idea" };
 
 /** A text of the provider list in both languages (Tasqlet-Android A7, A15). */
 export interface ProviderText {

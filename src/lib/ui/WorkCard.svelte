@@ -1,9 +1,9 @@
 <script lang="ts">
-  // The work card (#1), draft K2 (D20, docs/KONZEPT.md 6.1): no header row, the title on top, a round
-  // button at the top right (✓ done, ▶ when "ready"), small round tools below that show on hover or
-  // keyboard focus, then resources, checklist and note, and a footer bar with status and date.
+  // The work card (#1), draft K2 (D20, docs/KONZEPT.md 6.1): a small mark ("In focus", "Ready"), the title,
+  // a round button at the top right (✓ done, ▶ when "ready"), small round tools below that show on hover or
+  // keyboard focus, then resources, checklist and note, and a footer bar with steps and date.
   import { onDestroy, tick, untrack } from "svelte";
-  import { Check, Coffee, Ellipsis, File, Link, Mail, Maximize2, Play, Plus } from "@lucide/svelte";
+  import { Check, Coffee, File, Link, Mail, Maximize2, Play, Plus } from "@lucide/svelte";
   import { dateLabel } from "../format";
   import { t } from "../i18n";
   import { mergeNote } from "../note";
@@ -20,7 +20,6 @@
     run,
     open,
     openAll,
-    people = [],
     onelaborate,
   }: {
     item: Item;
@@ -29,8 +28,6 @@
     open: (resource: string) => void;
     /** Opens all resources, most important first. */
     openAll: () => void;
-    /** Names of earlier recipients, offered when delegating. */
-    people?: string[];
     /** Opens the elaboration of this task. */
     onelaborate: () => void;
     /** Carries out a change; `message` is the feedback line (with "Undo") on success. Resolves to success. */
@@ -59,26 +56,6 @@
     if (save && titleDraft.trim() !== item.title) await run({ kind: "rename", id: item.id, title: titleDraft });
   }
 
-  // --- delegate and the "…" menu ---
-  let delegating = $state(false);
-  let delegateTo = $state("");
-  let delegateInput = $state<HTMLInputElement>();
-  let menu = $state(false);
-  async function openDelegate() {
-    menu = false;
-    delegating = true;
-    await tick();
-    delegateInput?.focus();
-  }
-  async function delegate() {
-    const to = delegateTo.trim();
-    if (!to) return;
-    const name = to.replace(/^@/, "");
-    if (await run({ kind: "delegate", id: item.id, to }, t("Delegated to @{name}", { name }))) {
-      delegating = false;
-      delegateTo = "";
-    }
-  }
   /** Escape closes what is open on the card, and only that: the popover stays. */
   function closeOnEscape(e: KeyboardEvent, close: () => void) {
     if (e.key !== "Escape") return;
@@ -176,10 +153,6 @@
   const go = () =>
     ready ? run({ kind: "start", id: item.id }) : run({ kind: "finish", id: item.id }, t("Marked as done"));
   const finish = () => run({ kind: "finish", id: item.id }, t("Marked as done"));
-  async function sendBack(change: Act, message: string) {
-    menu = false;
-    await run(change, message);
-  }
 </script>
 
 {#if onbreak}
@@ -202,6 +175,7 @@
     class:ready
     data-drop={item.id}
   >
+    <div class="mark">{ready ? t("Ready") : t("In focus")}</div>
     <div class="top">
       {#if !renaming}
         <Badge num={1} icon={item.icon} done={steps} total={item.checklist.length} accent={item.active} size={30} />
@@ -236,81 +210,35 @@
       </button>
     </div>
 
-    <div class="tools" class:open={delegating || menu} class:wide={delegating}>
-      {#if delegating}
-        <datalist id="tq-people">
-          {#each people as name (name)}<option value={name}></option>{/each}
-        </datalist>
-        <!-- svelte-ignore a11y_autofocus -->
-        <input
-          class="delegate"
-          bind:this={delegateInput}
-          bind:value={delegateTo}
-          list="tq-people"
-          placeholder={t("Delegate to @Name …")}
-          aria-label={t("Delegate to")}
-          onkeydown={(e) => {
-            if (e.key === "Enter") void delegate();
-            closeOnEscape(e, () => (delegating = false));
-          }}
-        />
+    <div class="tools">
+      {#if ready}
+        <button class="rb" title={t("Done")} aria-label={t("Done")} onclick={finish}><Check size={14} /></button>
       {:else}
-        {#if ready}
-          <button class="rb" title={t("Done")} aria-label={t("Done")} onclick={finish}><Check size={14} /></button>
-        {:else}
-          <button
-            class="rb"
-            title={withKey(t("Coffee break"), "Ctrl+P")}
-            aria-label={t("Coffee break")}
-            onclick={() => run({ kind: "pause" })}
-          >
-            <Coffee size={14} />
-          </button>
-        {/if}
-        <button class="rb" title={t("Delegate")} aria-label={t("Delegate")} onclick={openDelegate}>
-          <icons.delegated size={14} />
+        <button
+          class="rb"
+          title={withKey(t("Coffee break"), "Ctrl+P")}
+          aria-label={t("Coffee break")}
+          onclick={() => run({ kind: "pause" })}
+        >
+          <Coffee size={14} />
         </button>
-        <span class="menuwrap">
-          <button
-            class="rb"
-            title={t("More")}
-            aria-label={t("More")}
-            aria-haspopup="menu"
-            aria-expanded={menu}
-            onclick={() => (menu = !menu)}
-          >
-            <Ellipsis size={14} />
-          </button>
-          {#if menu}
-            <div
-              class="menu"
-              role="menu"
-              tabindex="-1"
-              onkeydown={(e) => closeOnEscape(e, () => (menu = false))}
-              onmouseleave={() => (menu = false)}
-            >
-              <button
-                role="menuitem"
-                onclick={() => sendBack({ kind: "to_back", id: item.id }, t("Back in the tasks"))}
-              >
-                <icons.end size={14} />{t("Back to the tasks")}
-              </button>
-              <button
-                role="menuitem"
-                onclick={() => sendBack({ kind: "send_to", id: item.id, to: "intermezzo" }, t("Put into “In between”"))}
-              >
-                <icons.intermezzo size={14} />{t("In between")}
-              </button>
-              <button
-                role="menuitem"
-                onclick={() => sendBack({ kind: "send_to", id: item.id, to: "idea" }, t("Saved as idea"))}
-              >
-                <icons.idea size={14} />{t("To the ideas")}
-              </button>
-            </div>
-          {/if}
-        </span>
       {/if}
+      <button
+        class="rb"
+        title={t("To ideas")}
+        aria-label={t("To ideas")}
+        onclick={() => run({ kind: "send_to", id: item.id, to: "idea" }, t("Moved to ideas"))}
+      >
+        <icons.idea size={14} />
+      </button>
+      <button
+        class="rb"
+        title={t("To the end of “Then”")}
+        aria-label={t("To the end of “Then”")}
+        onclick={() => run({ kind: "to_back", id: item.id }, t("Put at the end of “Then”"))}
+      >
+        <icons.end size={14} />
+      </button>
     </div>
 
     <Section label={t("Resources")} onadd={openAdd} empty={!item.resources.length && !addingResource}>
@@ -427,7 +355,6 @@
     </Section>
 
     <footer class="bar">
-      <span class="status" class:ready>{ready ? t("Ready") : t("In progress")}</span>
       {#if item.checklist.length}<span title={t("Steps done")}>{steps}/{item.checklist.length}</span>{/if}
       {#if item.date}<span title={t("Only noted, no reminder")}>{dateLabel(item.date)}</span>{/if}
       <span class="sp"></span>
@@ -439,6 +366,18 @@
 {/if}
 
 <style>
+  /* Which card this is, in a word (D53): the page is "In view", only this card is "In focus". */
+  .mark {
+    margin: 0 0 7px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 1.3px;
+    text-transform: uppercase;
+    color: var(--sx-ink-2);
+  }
+  .card.active .mark {
+    color: var(--sx-accent-ink);
+  }
   .card {
     position: relative;
     margin: 14px;
@@ -448,10 +387,10 @@
     border-radius: var(--sx-radius-l);
     box-shadow: var(--sx-emph-shadow);
   }
-  /* The card is never lower than its tools: they start 54 px from the top and are three 28 px
-     buttons with two 9 px gaps (156 px), plus room for halo and glow below. */
+  /* The card is never lower than its tools: they start 72 px from the top and are three 28 px
+     buttons with two 9 px gaps (174 px), plus room for halo and glow below. */
   .card:not(.pause) {
-    min-height: 172px;
+    min-height: 190px;
   }
   /* The task in progress (D52): lit along its top edge in the accent, with a warm glow below,
      instead of a full accent frame; the emphasis axis still tints its surface and lines. */
@@ -552,7 +491,7 @@
      chips lie beneath. The round button is 34 px wide, the tools 28 px: 3 px more on the right. */
   .tools {
     position: absolute;
-    top: 54px;
+    top: 72px;
     right: 17px;
     z-index: 3;
     display: flex;
@@ -563,13 +502,8 @@
     pointer-events: none;
     transition: opacity 0.12s;
   }
-  .tools.wide {
-    right: 14px;
-    align-items: flex-end;
-  }
   .card:hover .tools,
-  .card:has(:focus-visible) .tools,
-  .tools.open {
+  .card:has(:focus-visible) .tools {
     opacity: 1;
     pointer-events: auto;
   }
@@ -596,7 +530,6 @@
       0 0 11px 1px color-mix(in srgb, var(--sx-accent) 50%, transparent),
       0 3px 10px rgba(0, 0, 0, 0.4);
   }
-  .delegate,
   .add {
     width: 100%;
     box-sizing: border-box;
@@ -608,16 +541,6 @@
     border-radius: var(--sx-radius-l);
     padding: 5px 8px;
   }
-  .delegate {
-    width: 250px;
-    background: var(--sx-surface);
-    border-color: var(--sx-line-strong);
-    box-shadow:
-      0 0 0 3px var(--sx-surface),
-      0 0 7px 0 color-mix(in srgb, var(--sx-accent) 28%, transparent),
-      0 3px 10px rgba(0, 0, 0, 0.4);
-  }
-  .delegate:focus,
   .add:focus,
   .note:focus {
     outline: 0;
@@ -752,15 +675,6 @@
     border-top: 1px solid var(--sx-line);
     font-size: 12px;
     color: var(--sx-ink-2);
-  }
-  .status {
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    font-size: 11px;
-  }
-  .status.ready {
-    color: var(--sx-accent-ink);
   }
   .sp {
     flex: 1;

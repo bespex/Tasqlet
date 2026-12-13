@@ -27,7 +27,6 @@ export function aiText(change: AiChange): string {
       return t("Renamed the task: {title}", { title: change.title });
     case "task_added":
       if (change.place === "idea") return t("Added an idea: {title}", { title: change.title });
-      if (change.place === "intermezzo") return t("Added for in between: {title}", { title: change.title });
       return t("Added a task: {title}", { title: change.title });
   }
 }

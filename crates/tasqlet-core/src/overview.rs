@@ -78,7 +78,7 @@ mod tests {
 
         let a = add(&mut s, "a", Target::Now, 3);
         add(&mut s, "b", Target::Focus, 0);
-        add(&mut s, "z", Target::Intermezzo, 0);
+        add(&mut s, "z", Target::Idea, 0);
         let o = s.overview();
         assert_eq!(o.mode, Mode::Working);
         assert_eq!(o.focus_count, 2);

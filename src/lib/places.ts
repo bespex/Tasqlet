@@ -1,23 +1,23 @@
-// Where an item can be (D45): every place has one symbol. It marks the place and sits on every action
+// Where an item can be (D45, names D53): every place has one symbol. It marks the place and sits on every action
 // that moves an item there, so the same thing always looks the same. Components take icons from here.
-import { CircleCheckBig, Forward, Lightbulb, ListEnd, ListOrdered, ListStart, Target, Zap } from "@lucide/svelte";
+import { CircleCheckBig, CircleDot, Focus, Lightbulb, ListEnd, ListOrdered, ListStart } from "@lucide/svelte";
 import { t } from "./i18n";
 import type { Item } from "./types";
 
-/** "now" is the task in focus (#1), "tasks" the list behind it. */
-export type Place = "now" | "tasks" | "intermezzo" | "idea" | "delegated" | "done";
-type Icon = typeof Target;
+/** "now" is the task in focus (#1), "then" the list behind it; both are on the page "In view". */
+export type Place = "now" | "then" | "idea" | "done";
+type Icon = typeof CircleDot;
 
-export const icons: Record<Place, Icon> & { next: Icon; end: Icon } = {
-  now: Target,
-  tasks: ListOrdered,
-  intermezzo: Zap,
+export const icons: Record<Place, Icon> & { view: Icon; next: Icon; end: Icon } = {
+  now: CircleDot,
+  then: ListOrdered,
   idea: Lightbulb,
-  delegated: Forward,
   done: CircleCheckBig,
-  /** "As next": to #2 of the tasks. */
+  /** The page "In view": #1 and the list behind it. */
+  view: Focus,
+  /** "As next": to #2. */
   next: ListStart,
-  /** To the end of the tasks. */
+  /** To the end of "Then". */
   end: ListEnd,
 };
 
@@ -25,17 +25,14 @@ export function placeName(place: Place): string {
   switch (place) {
     case "now":
       return t("In focus");
-    case "tasks":
-      return t("Tasks");
-    case "intermezzo":
-      return t("In between");
+    case "then":
+      return t("Then");
     case "idea":
       return t("Ideas");
-    case "delegated":
-      return t("Delegated");
     case "done":
       return t("Done");
   }
 }
 
-export const placeOf = (item: Item): Place => (item.state === "focus" ? (item.active ? "now" : "tasks") : item.state);
+export const placeOf = (item: Item): Place =>
+  item.state === "focus" ? (item.order === 0 ? "now" : "then") : item.state;

@@ -20,7 +20,6 @@ pub enum Place {
     Now,
     #[default]
     Focus,
-    Inter,
     Idea,
 }
 
@@ -28,7 +27,7 @@ pub enum Place {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase", tag = "do")]
 pub enum Command {
-    /// Capture an entry; the text is read like the quick entry (`@Name`, `!date`, links).
+    /// Capture an entry; the text is read like the quick entry (`!date`, links).
     Add {
         text: String,
         place: Place,
@@ -60,23 +59,24 @@ pub const USAGE: &str = "\
 Usage:
   tasqlet                       start Tasqlet in the tray, or show its popover
   tasqlet --toggle              show or hide the popover (for a desktop key)
-  tasqlet add TEXT… [--now|--focus|--inter|--idea] [--link URL|PATH]…
+  tasqlet add TEXT… [--now|--focus|--idea] [--link URL|PATH]…
                                 capture an entry (default: end of the focus list);
-                                TEXT is read like the quick entry: @Name, !date, links
+                                TEXT is read like the quick entry: !date, links
   tasqlet open [N]              open resource N (Alt+N) of the current task, or all
   tasqlet current [--json]      the current task and its resources
   tasqlet list [--state S] [--json]
-                                open entries; S: focus, intermezzo, idea, delegated, done
+                                open entries; S: focus, idea, done
   tasqlet mcp                   serve the task in focus to an AI assistant (MCP over stdio)
   tasqlet --help | --version
 ";
 
+/// Scripts may still use the option of versions up to 0.6 (D53).
+const INTER_GONE: &str = "--inter is gone; use --focus (end of the list) or --idea instead";
+
 fn state_from(word: &str) -> Option<State> {
     Some(match word {
         "focus" => State::Focus,
-        "intermezzo" | "inter" => State::Intermezzo,
         "idea" | "ideas" => State::Idea,
-        "delegated" => State::Delegated,
         "done" => State::Done,
         _ => return None,
     })
@@ -125,7 +125,7 @@ pub fn parse_args(args: &[String]) -> Result<Parsed, String> {
                 let p = match flag {
                     "--now" => Place::Now,
                     "--focus" => Place::Focus,
-                    "--inter" => Place::Inter,
+                    "--inter" => return Err(INTER_GONE.into()),
                     "--idea" => Place::Idea,
                     "--link" => {
                         links.push(value.unwrap_or_default().to_string());
@@ -134,7 +134,7 @@ pub fn parse_args(args: &[String]) -> Result<Parsed, String> {
                     f => return unknown(f),
                 };
                 if place.replace(p).is_some_and(|q| q != p) {
-                    return Err("only one of --now, --focus, --inter, --idea".into());
+                    return Err("only one of --now, --focus, --idea".into());
                 }
             }
             if json {
@@ -177,6 +177,11 @@ pub fn parse_args(args: &[String]) -> Result<Parsed, String> {
                 match flag {
                     "--state" => {
                         let v = value.unwrap_or_default();
+                        if matches!(v, "intermezzo" | "inter" | "delegated") {
+                            return Err(format!(
+                                "the state {v} is gone; its entries are in focus now: --state focus"
+                            ));
+                        }
                         state = Some(state_from(v).ok_or(format!("unknown state {v}"))?);
                     }
                     f => return unknown(f),
@@ -227,9 +232,7 @@ fn title(it: &Item) -> &str {
 fn state_name(state: State) -> &'static str {
     match state {
         State::Focus => "focus",
-        State::Intermezzo => "intermezzo",
         State::Idea => "idea",
-        State::Delegated => "delegated",
         State::Done => "done",
     }
 }
@@ -267,23 +270,15 @@ pub fn run(
                 .filter(|r| r.kind == crate::ResourceType::Url)
                 .map(|r| r.target.clone())
                 .collect();
-            let chosen = match place {
+            let target = match place {
                 Place::Now => Target::Now,
                 Place::Focus => Target::Focus,
-                Place::Inter => Target::Intermezzo,
                 Place::Idea => Target::Idea,
             };
-            let target = entry.target(chosen);
-            let item = entry.into_new_item(&target);
+            let item = entry.into_new_item(target);
             let id = item.id;
             session
-                .apply(
-                    Action::Add {
-                        item,
-                        target: target.clone(),
-                    },
-                    now,
-                )
+                .apply(Action::Add { item, target }, now)
                 .map_err(|e| e.to_string())?;
             let store = session.store();
             let it = store.get(id).ok_or("lost the new entry")?;
@@ -293,9 +288,7 @@ pub fn run(
                     let n = store.list(State::Focus).iter().position(|x| x.id == id);
                     format!("Added to focus #{}", n.map_or(0, |n| n + 1))
                 }
-                Target::Intermezzo => "Added to intermezzo".into(),
                 Target::Idea => "Added to ideas".into(),
-                Target::Delegated(name) => format!("Delegated to {name}"),
             };
             Ok(Outcome {
                 out: format!("{what}: {}\n", title(it)),
@@ -353,12 +346,7 @@ pub fn run(
         Command::List { state, json } => {
             let states = match state {
                 Some(s) => vec![*s],
-                None => vec![
-                    State::Focus,
-                    State::Intermezzo,
-                    State::Delegated,
-                    State::Idea,
-                ],
+                None => vec![State::Focus, State::Idea],
             };
             let out = if *json {
                 let items: Vec<Value> = states
@@ -380,9 +368,6 @@ pub fn run(
                     for (n, it) in items.iter().enumerate() {
                         let mark = match s {
                             State::Focus => format!("#{}", n + 1),
-                            State::Delegated => {
-                                format!("@{}", it.delegated_to.as_deref().unwrap_or("?"))
-                            }
                             _ => "-".into(),
                         };
                         out += &format!("  {mark}  {}\n", title(it));
@@ -450,9 +435,9 @@ mod tests {
             })
         );
         assert_eq!(
-            parse_args(&args("list --state=delegated --json")).unwrap(),
+            parse_args(&args("list --state=idea --json")).unwrap(),
             Parsed::Run(Command::List {
-                state: Some(State::Delegated),
+                state: Some(State::Idea),
                 json: true
             })
         );
@@ -464,6 +449,14 @@ mod tests {
         assert!(parse_args(&args("add x --now --idea")).is_err());
         assert!(parse_args(&args("add")).is_err());
         assert!(parse_args(&args("list --state soon")).is_err());
+        for gone in [
+            "add x --inter",
+            "list --state intermezzo",
+            "list --state delegated",
+        ] {
+            let hint = parse_args(&args(gone)).unwrap_err();
+            assert!(hint.contains("focus"), "{gone}: {hint}");
+        }
         assert!(parse_args(&args("frobnicate")).is_err());
         assert_eq!(parse_args(&args("mcp")).unwrap(), Parsed::Mcp);
         assert!(parse_args(&args("mcp --now")).is_err());
@@ -479,7 +472,7 @@ mod tests {
         assert_eq!(out.out, "Added to focus #2: Second\n");
         assert_eq!(out.learn, vec!["https://jira.example.com/browse/NMS-1"]);
         let out = exec(&mut s, "add Ask about it @Anna").unwrap();
-        assert_eq!(out.out, "Delegated to Anna: Ask about it\n");
+        assert_eq!(out.out, "Added to focus #3: Ask about it @Anna\n");
         exec(&mut s, "add Later --idea").unwrap();
         let focus = s.store().list(State::Focus);
         assert_eq!(focus[1].resources.len(), 1);
@@ -519,7 +512,7 @@ mod tests {
         )
         .unwrap();
         exec(&mut s, "add Second").unwrap();
-        exec(&mut s, "add Small --inter").unwrap();
+        exec(&mut s, "add Small --idea").unwrap();
         let out = exec(&mut s, "current").unwrap().out;
         assert!(out.starts_with("Review\n"), "{out}");
         assert!(
@@ -541,10 +534,10 @@ mod tests {
         let out = exec(&mut s, "list").unwrap().out;
         assert_eq!(
             out,
-            "focus:\n  #1  Review\n  #2  Second\nintermezzo:\n  -  Small\n"
+            "focus:\n  #1  Review\n  #2  Second\nidea:\n  -  Small\n"
         );
         assert_eq!(
-            exec(&mut s, "list --state idea").unwrap().out,
+            exec(&mut s, "list --state done").unwrap().out,
             "",
             "an empty list prints nothing"
         );

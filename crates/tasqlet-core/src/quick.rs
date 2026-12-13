@@ -2,7 +2,6 @@
 //!
 //! | typed | meaning |
 //! |---|---|
-//! | `@Name` | delegate to Name (the first one counts) |
 //! | `!heute`, `!morgen`, `!übermorgen`, `!fr`, `!freitag`, `!28.11.`, `!28.11.2026`, `!2026-11-28` | note a date (the first one counts); English `!today`, `!tomorrow`, `!fri` work too |
 //! | a link, path or mail target | becomes a resource and leaves the title |
 //! | `NMS-19470` of a learned Jira project | becomes a resource and stays in the title (D26) |
@@ -18,7 +17,6 @@ use crate::jira::JiraProjects;
 use crate::model::{NewItem, NewResource, ResourceType, Target};
 use crate::resources::{classify, smart_label};
 
-/// What the quick entry recognised.
 /// A line of the description below the title. One that starts with `- ` or `* ` is a step: a
 /// checklist item for a task, a bullet of the note for an idea.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -27,12 +25,11 @@ pub struct BodyLine {
     pub step: bool,
 }
 
+/// What the quick entry recognised.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
 pub struct QuickEntry {
     pub title: String,
     pub date: Option<NaiveDate>,
-    /// Person from `@Name`, without the `@`.
-    pub delegate_to: Option<String>,
     pub resources: Vec<NewResource>,
     /// The lines below the first one: the description (D46).
     pub body: Vec<BodyLine>,
@@ -44,18 +41,9 @@ impl QuickEntry {
         self.title.is_empty() && self.resources.is_empty() && self.body.is_empty()
     }
 
-    /// Where the entry goes when saved with the key for `chosen`: with `@Name` always to
-    /// "Delegiert", else to `chosen`.
-    pub fn target(&self, chosen: Target) -> Target {
-        match &self.delegate_to {
-            Some(name) => Target::Delegated(name.clone()),
-            None => chosen,
-        }
-    }
-
     /// The new item for [`crate::Store::add`].
-    pub fn into_new_item(self, target: &Target) -> NewItem {
-        let idea = *target == Target::Idea;
+    pub fn into_new_item(self, target: Target) -> NewItem {
+        let idea = target == Target::Idea;
         let mut item = NewItem::new(self.title);
         item.date = self.date;
         item.resources = self.resources;
@@ -80,16 +68,6 @@ pub fn parse(input: &str, today: NaiveDate) -> QuickEntry {
 /// Parse with the learned Jira projects: a bare key of a known project becomes a resource and
 /// stays in the title. Jira links in the same input count as learned already.
 pub fn parse_with(input: &str, today: NaiveDate, jira: &JiraProjects) -> QuickEntry {
-    parse_inner(input, today, jira, true)
-}
-
-/// Parse on a device that does not delegate (the phone, Tasqlet-Android A12): `@Name` is no
-/// shortcut there and stays in the title, so nothing captured vanishes into "Delegiert".
-pub fn parse_undelegated(input: &str, today: NaiveDate) -> QuickEntry {
-    parse_inner(input, today, &JiraProjects::default(), false)
-}
-
-fn parse_inner(input: &str, today: NaiveDate, jira: &JiraProjects, delegate: bool) -> QuickEntry {
     let (input, rest) = input.split_once('\n').unwrap_or((input, ""));
     let all_words = || input.split_whitespace().chain(rest.split_whitespace());
     let mut jira = jira.clone();
@@ -102,15 +80,7 @@ fn parse_inner(input: &str, today: NaiveDate, jira: &JiraProjects, delegate: boo
     // from a bare Jira key.
     let mut found: Vec<(NewResource, bool)> = Vec::new();
     for word in input.split_whitespace() {
-        if let Some(rest) = word.strip_prefix('@')
-            && delegate
-        {
-            let name = person(rest);
-            if entry.delegate_to.is_none() && !name.is_empty() {
-                entry.delegate_to = Some(name.to_string());
-                continue;
-            }
-        } else if let Some(rest) = word.strip_prefix('!') {
+        if let Some(rest) = word.strip_prefix('!') {
             if entry.date.is_none()
                 && let Some(date) = date(rest.trim_end_matches([',', ';']), today)
             {
@@ -163,7 +133,7 @@ fn parse_inner(input: &str, today: NaiveDate, jira: &JiraProjects, delegate: boo
     entry
 }
 
-/// The description: every line below the first. `@Name` and `!Datum` count only in the title line;
+/// The description: every line below the first. `!Datum` counts only in the title line;
 /// links, paths and mails become resources in every line and leave the text. Blank lines at the
 /// start and the end are dropped.
 fn body(rest: &str, resources: &mut Vec<NewResource>) -> Vec<BodyLine> {
@@ -218,15 +188,6 @@ fn body(rest: &str, resources: &mut Vec<NewResource>) -> Vec<BodyLine> {
 fn trim_punctuation(word: &str) -> &str {
     word.trim_start_matches(['<', '(', '"'])
         .trim_end_matches(['.', ',', ';', ':', '!', '?', ')', '>', '"'])
-}
-
-/// The name in `@Name,`: letters, digits, `.`, `_`, `-`, without trailing punctuation.
-fn person(rest: &str) -> &str {
-    let end = rest
-        .char_indices()
-        .find(|(_, c)| !(c.is_alphanumeric() || matches!(c, '.' | '_' | '-')))
-        .map_or(rest.len(), |(i, _)| i);
-    rest[..end].trim_end_matches(['.', '_', '-'])
 }
 
 const WEEKDAYS: [[&str; 2]; 7] = [
@@ -292,17 +253,6 @@ fn numeric_date(w: &str, today: NaiveDate) -> Option<NaiveDate> {
 mod tests {
     use super::*;
     use crate::model::ResourceType;
-
-    #[test]
-    fn without_delegation_a_name_stays_in_the_title() {
-        let today = NaiveDate::from_ymd_opt(2026, 12, 10).unwrap();
-        let e = parse_undelegated("Vertrag @Ben schicken !morgen https://example.org", today);
-        assert_eq!(e.title, "Vertrag @Ben schicken");
-        assert_eq!(e.delegate_to, None);
-        assert_eq!(e.target(Target::Focus), Target::Focus);
-        assert_eq!(e.date, NaiveDate::from_ymd_opt(2026, 12, 11));
-        assert_eq!(e.resources.len(), 1);
-    }
 
     /// Tuesday, 24 November 2026.
     fn today() -> NaiveDate {
@@ -372,10 +322,9 @@ mod tests {
                 },
             ),
             (
-                "Load-Test-Umgebung aufsetzen @Jonas",
+                "Load-Test-Umgebung mit @Jonas aufsetzen",
                 QuickEntry {
-                    title: "Load-Test-Umgebung aufsetzen".into(),
-                    delegate_to: Some("Jonas".into()),
+                    title: "Load-Test-Umgebung mit @Jonas aufsetzen".into(),
                     ..Default::default()
                 },
             ),
@@ -388,11 +337,10 @@ mod tests {
                 },
             ),
             (
-                "Rechnung Q3 klären !28.11. @Buchhaltung",
+                "Rechnung Q3 klären !28.11. mit Anna",
                 QuickEntry {
-                    title: "Rechnung Q3 klären".into(),
+                    title: "Rechnung Q3 klären mit Anna".into(),
                     date: d(11, 28),
-                    delegate_to: Some("Buchhaltung".into()),
                     ..Default::default()
                 },
             ),
@@ -444,23 +392,17 @@ mod tests {
     }
 
     #[test]
-    fn first_person_and_date_count_the_rest_stays() {
+    fn the_first_date_counts_and_names_stay() {
         let e = parse("Abstimmen mit @Frank und @Jonas !mo !fr", today());
-        assert_eq!(e.delegate_to.as_deref(), Some("Frank"));
         assert_eq!(e.date, d(11, 30));
-        assert_eq!(e.title, "Abstimmen mit und @Jonas !fr");
+        assert_eq!(e.title, "Abstimmen mit @Frank und @Jonas !fr");
     }
 
     #[test]
     fn punctuation_around_shortcuts() {
         let e = parse("Frag @Jonas, siehe (https://x.example.com/a).", today());
-        assert_eq!(e.delegate_to.as_deref(), Some("Jonas"));
-        assert_eq!(e.title, "Frag siehe");
+        assert_eq!(e.title, "Frag @Jonas, siehe");
         assert_eq!(e.resources[0].target, "https://x.example.com/a");
-        assert_eq!(
-            parse("an @frank.mueller.", today()).delegate_to.as_deref(),
-            Some("frank.mueller")
-        );
     }
 
     #[test]
@@ -474,15 +416,9 @@ mod tests {
     }
 
     #[test]
-    fn target_follows_the_person() {
-        let e = parse("x @Jonas", today());
-        assert_eq!(e.target(Target::Now), Target::Delegated("Jonas".into()));
-        assert_eq!(parse("x", today()).target(Target::Focus), Target::Focus);
+    fn blank_input_is_empty_and_a_name_is_text() {
         assert!(parse("   ", today()).is_empty());
-        assert!(
-            parse("@Jonas", today()).is_empty(),
-            "a person alone is nothing to save"
-        );
+        assert_eq!(parse("@Jonas", today()).title, "@Jonas");
     }
 
     fn jira() -> JiraProjects {
@@ -561,7 +497,7 @@ mod tests {
             "Review https://github.com/example/core/pull/42 !fr",
             today(),
         )
-        .into_new_item(&Target::Focus);
+        .into_new_item(Target::Focus);
         assert_eq!(item.title, "Review");
         assert_eq!(item.date, d(11, 27));
         assert_eq!(item.resources.len(), 1);
@@ -576,12 +512,11 @@ mod tests {
         );
         assert_eq!(e.title, "Release vorbereiten");
         assert!(e.date.is_some());
-        assert_eq!(e.delegate_to, None, "@Name counts only in the title line");
         assert_eq!(e.resources.len(), 1);
-        let task = e.clone().into_new_item(&Target::Focus);
+        let task = e.clone().into_new_item(Target::Focus);
         assert_eq!(task.checklist, ["Changelog", "Tag setzen"]);
         assert_eq!(task.note, "mit @Jonas besprochen\n-kein Schritt");
-        let idea = e.into_new_item(&Target::Idea);
+        let idea = e.into_new_item(Target::Idea);
         assert!(idea.checklist.is_empty());
         assert_eq!(
             idea.note,

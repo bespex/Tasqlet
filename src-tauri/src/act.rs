@@ -12,7 +12,6 @@ use crate::data;
 #[serde(rename_all = "lowercase")]
 pub enum Dest {
     Focus,
-    Intermezzo,
     Idea,
 }
 
@@ -28,10 +27,6 @@ pub enum Act {
     },
     Pause,
     Resume,
-    Delegate {
-        id: Id,
-        to: String,
-    },
     SendTo {
         id: Id,
         to: Dest,
@@ -107,7 +102,6 @@ impl Act {
     pub fn into_action(self) -> Action {
         let list = |d: Dest| match d {
             Dest::Focus => List::Focus,
-            Dest::Intermezzo => List::Intermezzo,
             Dest::Idea => List::Idea,
         };
         match self {
@@ -115,7 +109,6 @@ impl Act {
             Act::Finish { id } => Action::Finish(id),
             Act::Pause => Action::Pause,
             Act::Resume => Action::Resume,
-            Act::Delegate { id, to } => Action::Delegate { id, to },
             Act::SendTo { id, to } => Action::SendTo { id, list: list(to) },
             Act::ToBack { id } => Action::ToBack(id),
             Act::ToNext { id } => Action::ToNext(id),

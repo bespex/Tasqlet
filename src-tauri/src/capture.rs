@@ -1,5 +1,5 @@
 //! Quick entry (docs/KONZEPT.md 3.1, plan 1.6): recognise shortcuts while typing, save with one of
-//! the four keys, undo. Parsing and placing happen in the core; this is only the bridge.
+//! the three keys, undo. Parsing and placing happen in the core; this is only the bridge.
 
 use chrono::Local;
 use serde::{Deserialize, Serialize};
@@ -19,9 +19,7 @@ pub enum Key {
     Now,
     /// `Ctrl Enter`: end of the focus list.
     Focus,
-    /// `Alt Enter`: intermezzo bar.
-    Intermezzo,
-    /// `Enter`: ideas.
+    /// `Alt Enter`: ideas.
     Idea,
 }
 
@@ -29,13 +27,12 @@ pub enum Key {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Captured {
     pub title: String,
-    /// Where it went: `now`, `focus`, `intermezzo`, `idea` or `delegated`.
+    /// Where it went: `now`, `focus` or `idea`.
     pub placed: &'static str,
     /// Position in the focus list (1-based) for `now` and `focus`.
     pub position: Option<usize>,
     /// Whether another task was active before (`now`: it moved to #2).
     pub replaced: bool,
-    pub delegated_to: Option<String>,
 }
 
 fn today() -> chrono::NaiveDate {
@@ -75,26 +72,16 @@ pub fn capture(app: AppHandle, text: String, key: Key) -> Result<Captured, Strin
             .filter(|r| r.kind == ResourceType::Url)
             .map(|r| r.target.as_str()),
     );
-    let chosen = match key {
+    let target = match key {
         Key::Now => Target::Now,
         Key::Focus => Target::Focus,
-        Key::Intermezzo => Target::Intermezzo,
         Key::Idea => Target::Idea,
     };
-    let target = entry.target(chosen);
     let replaced = target == Target::Now && data.store().active().is_some();
     let title = entry.title.clone();
-    let delegated_to = entry.delegate_to.clone();
-    let item = entry.into_new_item(&target);
+    let item = entry.into_new_item(target);
     let id = item.id;
-    data::apply(
-        &app,
-        Action::Add {
-            item,
-            target: target.clone(),
-        },
-    )
-    .map_err(|e| e.to_string())?;
+    data::apply(&app, Action::Add { item, target }).map_err(|e| e.to_string())?;
 
     let store = data.store();
     let position = store
@@ -105,16 +92,13 @@ pub fn capture(app: AppHandle, text: String, key: Key) -> Result<Captured, Strin
     let placed = match target {
         Target::Now => "now",
         Target::Focus => "focus",
-        Target::Intermezzo => "intermezzo",
         Target::Idea => "idea",
-        Target::Delegated(_) => "delegated",
     };
     Ok(Captured {
         title,
         placed,
         position,
         replaced,
-        delegated_to,
     })
 }
 

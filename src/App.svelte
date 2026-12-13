@@ -37,9 +37,7 @@
   import { runText } from "./lib/sync";
   import Notice from "./lib/ui/Notice.svelte";
   import ElaborateView from "./lib/ui/ElaborateView.svelte";
-  import DelegatedView from "./lib/ui/DelegatedView.svelte";
   import IdeasView from "./lib/ui/IdeasView.svelte";
-  import IntermezzoBar from "./lib/ui/IntermezzoBar.svelte";
   import QuickEntry from "./lib/ui/QuickEntry.svelte";
   import SettingsView from "./lib/ui/SettingsView.svelte";
   import SearchView from "./lib/ui/SearchView.svelte";
@@ -64,15 +62,10 @@
 
   const items = $derived(snapshot?.items ?? []);
   const focus = $derived(items.filter((i) => i.state === "focus").sort((a, b) => a.order - b.order));
-  const count = (state: Item["state"]) => items.filter((i) => i.state === state).length;
   const tabs = $derived([
-    { id: "focus", label: t("Tasks"), count: count("focus"), icon: icons.tasks },
-    { id: "idea", label: t("Ideas"), count: count("idea"), icon: icons.idea },
-    { id: "delegated", label: t("Delegated"), count: count("delegated"), icon: icons.delegated },
+    { id: "focus", label: t("In view"), count: focus.length, icon: icons.view },
+    { id: "idea", label: t("Ideas"), icon: icons.idea },
   ]);
-
-  /** Everyone a task was handed to so far, for the suggestions when delegating (plan 2.3). */
-  const people = $derived([...new Set(items.map((i) => i.delegated_to).filter((n): n is string => !!n))].sort());
 
   let quick: QuickEntry;
   let queue = $state<Queue>();
@@ -287,7 +280,6 @@
   /** What went wrong, in words for the user. */
   function failure(change: Act, e: unknown): string {
     if (change.kind === "add_resource") return t("That is no link, file or mail");
-    if (change.kind === "delegate") return t("Delegating needs a name");
     return t("Not possible: {error}", { error: String(e) });
   }
 
@@ -311,8 +303,8 @@
       return;
     }
     const ctrl = e.ctrlKey && !e.altKey && !e.metaKey;
-    // Ctrl+1 … Ctrl+3: the tabs; Ctrl+Tab and Ctrl+Shift+Tab go round them.
-    if (ctrl && !e.shiftKey && /^Digit[1-3]$/.test(e.code)) {
+    // Ctrl+1, Ctrl+2: the tabs; Ctrl+Tab and Ctrl+Shift+Tab go round them.
+    if (ctrl && !e.shiftKey && /^Digit[1-2]$/.test(e.code)) {
       e.preventDefault();
       selectTab(tabs[Number(e.code.slice(5)) - 1].id);
       return;
@@ -412,24 +404,21 @@
         />
       {:else if view === "idea"}
         <IdeasView {items} {run} open={(id, resource) => void openFor(id, resource)} onelaborate={openElab} />
-      {:else if view === "delegated"}
-        <DelegatedView {items} {run} open={(id, resource) => void openFor(id, resource)} onelaborate={openElab} />
       {:else if focus.length === 0}
         <div class="empty">
-          <p><b>{t("Nothing urgent.")}</b><br />{t("Ctrl ⏎ in the quick entry puts a task into focus.")}</p>
+          <p><b>{t("Nothing pressing today.")}</b><br />{t("Ctrl ⏎ in the quick entry puts a task into focus.")}</p>
         </div>
       {:else}
         <WorkCard
           item={focus[0]}
           onbreak={snapshot?.on_break ?? false}
           {run}
-          {people}
           open={(resource) => void openFor(focus[0].id, resource)}
           openAll={() => void openFor(focus[0].id, null)}
           onelaborate={() => openElab(focus[0].id)}
         />
         {#if focus.length > 1}
-          <div class="head">{t("Next")}<span class="n">{focus.length - 1}</span></div>
+          <div class="head">{t("Then")}<span class="n">{focus.length - 1}</span></div>
         {/if}
         <Queue
           bind:this={queue}
@@ -445,14 +434,11 @@
       {/if}
     </div>
 
-    <IntermezzoBar {items} {run} />
-
     {#if elab}
       <div class="overlay elab">
         <ElaborateView
           {items}
           id={elab}
-          {people}
           {run}
           open={(id, resource) => void openFor(id, resource)}
           onpick={(id) => (elab = id)}
@@ -558,6 +544,7 @@
   .empty b {
     color: var(--sx-ink);
   }
+  /* Floats over the content like the head, with Qiew's shadow turned upwards (D52). */
   footer {
     display: flex;
     align-items: center;
@@ -569,6 +556,8 @@
     color: var(--sx-ink-3);
     position: relative;
     z-index: 4;
+    background: var(--sx-bg);
+    box-shadow: var(--tq-foot-shadow);
   }
   footer .state {
     display: flex;

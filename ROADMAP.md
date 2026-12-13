@@ -3,7 +3,7 @@
 <!-- Status: [ ] offen, [~] in Arbeit, [x] erledigt. Etappen in Reihenfolge der Umsetzung. -->
 
 Ziel: Tasqlet ist ein alltagstaugliches Fokus- und Notiz-Werkzeug im Linux-Tray mit drei Geschwindigkeiten, Delegation, Themen und Linux-Feinschliff (Vorgabe `docs/KONZEPT.md`, Zielbild `docs/click-dummy/`).
-Stand: 2026-12-03
+Stand: 2026-12-13
 
 Arbeitsweise je Schritt und Testdesktops stehen in `CLAUDE.md`. Entscheidungen (D…) in `docs/ENTSCHEIDUNGEN.md`.
 
@@ -89,6 +89,26 @@ Voraussetzung: 2.7
 - [ ] Werkzeuge `list_tasks` (nach Ort, auch Ideen) und `search` (auch Erledigtes), nur lesend.
 
 Prüfung: Claude findet eine Idee über die Suche und fasst die Aufgabenliste zusammen, ohne etwas zu ändern.
+
+## 2.10: Bedienkonzept, Core ohne Zwischendurch und Delegiert
+Status: erledigt
+Ergebnis: Der Core kennt nur noch Fokus, Ideen und Erledigt; alte Einträge stehen am Ende von „Danach“, auch wenn ein älteres Gerät sie sendet (D53).
+
+## 2.11: Bedienkonzept, Oberfläche
+Status: erledigt
+Ergebnis: Reiter „Im Blick“ und „Ideen“, Begriffe, Symbole und Wege wie am Handy und in Maillet (D53).
+
+## 2.12: Bedienkonzept, Doku, Release und Android
+Status: in Arbeit (freigegeben 2026-12-13)
+Ziel: Desktop 0.7.0 und Android bauen auf demselben Core.
+Voraussetzung: 2.10, 2.11
+
+- [x] Entscheidung D53 (Zwischendurch und Delegieren entfallen; ersetzt D5 für `@`, D32 und D33 in diesen Teilen, Teile von D18, D22, D44, D45, D48, D51), `KONZEPT.md`, `README.md`, Karte in `CLAUDE.md`; Hinweis am Click-Dummy, dass das Bedienkonzept vorgeht.
+- [ ] Tasqlet-Android T42 gleich nach dem Core-Commit: Zwischendurch und die Sonderfälle für Delegiertes aus `ffi` und Oberfläche, `tasqlet.rev` nachziehen (bis dahin baut Android lokal nicht, weil es `../Tasqlet` als Pfad einbindet).
+- [ ] Texte und Bilder auf der Webseite (`../bespex.github.io`).
+- [ ] Release 0.7.0, nur auf ausdrücklichen Wunsch.
+
+Prüfung: Desktop und Handy gleichen echte Daten ab und zeigen dieselben Einträge in derselben Reihenfolge unter denselben Namen.
 
 ## 3.1: `tasqlet capture`
 Status: offen

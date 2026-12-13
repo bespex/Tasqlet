@@ -17,7 +17,6 @@ enum Step {
     ToNext(usize),
     MoveBy(usize, i32),
     Finish(usize),
-    Delegate(usize, String),
     SendTo(usize, u8),
     Pause,
     Resume,
@@ -28,14 +27,13 @@ enum Step {
 fn step() -> impl Strategy<Value = Step> {
     let idx = any::<usize>();
     prop_oneof![
-        3 => ("[a-c]{0,2}", "(- )?[a-c ]{0,4}", 0u8..6)
+        3 => ("[a-c]{0,2}", "(- )?[a-c ]{0,4}", 0u8..3)
             .prop_map(|(title, note, target)| Step::Add { title, note, target }),
         3 => idx.prop_map(Step::Start),
         2 => idx.prop_map(Step::ToNext),
         2 => (idx, -3i32..=3).prop_map(|(i, d)| Step::MoveBy(i, d)),
         2 => idx.prop_map(Step::Finish),
-        1 => (idx, "@?[A-C ]{0,3}").prop_map(|(i, n)| Step::Delegate(i, n)),
-        2 => (idx, 0u8..3).prop_map(|(i, l)| Step::SendTo(i, l)),
+        2 => (idx, 0u8..2).prop_map(|(i, l)| Step::SendTo(i, l)),
         1 => Just(Step::Pause),
         1 => Just(Step::Resume),
         1 => Just(Step::Undo),
@@ -56,10 +54,7 @@ fn resolve(step: Step, ids: &[Id]) -> Option<Action> {
             let target = match target {
                 0 => Target::Now,
                 1 => Target::Focus,
-                2 => Target::Intermezzo,
-                3 => Target::Idea,
-                4 => Target::Delegated("Jonas".into()),
-                _ => Target::Delegated("@".into()),
+                _ => Target::Idea,
             };
             Action::Add { item, target }
         }
@@ -70,9 +65,8 @@ fn resolve(step: Step, ids: &[Id]) -> Option<Action> {
             delta,
         },
         Step::Finish(i) => Action::Finish(pick(i)?),
-        Step::Delegate(i, to) => Action::Delegate { id: pick(i)?, to },
         Step::SendTo(i, l) => {
-            let list = [List::Focus, List::Intermezzo, List::Idea][l as usize];
+            let list = [List::Focus, List::Idea][l as usize];
             Action::SendTo { id: pick(i)?, list }
         }
         Step::Pause => Action::Pause,

@@ -1,12 +1,11 @@
 <script lang="ts">
   // Quick entry (docs/KONZEPT.md 3.1): focused when the popover opens. Shortcuts are recognised live
-  // by the core and shown below the field; the legend lists the four keys from urgent to later.
+  // by the core and shown below the field; the legend lists the three keys from urgent to later.
   import { Calendar, File, Link, ListChecks, Mail, Plus, Text } from "@lucide/svelte";
   import { capture, parseQuick, undo } from "../backend";
   import { dateLabel } from "../format";
   import { t } from "../i18n";
   import { keyLabel } from "../keys";
-  import { icons } from "../places";
   import { showToast } from "../toast.svelte";
   import type { CaptureKey, Captured, QuickEntry } from "../types";
 
@@ -67,15 +66,11 @@
   function message(c: Captured): string {
     switch (c.placed) {
       case "now":
-        return c.replaced ? t("Now in progress, the previous one is #2") : t("Now in progress");
+        return c.replaced ? t("In focus, the previous one is #2") : t("In focus");
       case "focus":
-        return t("In focus at #{n}", { n: c.position ?? "?" });
-      case "intermezzo":
-        return t("Put into “In between”");
+        return c.position === 1 ? t("Ready in focus") : t("Put at #{n} under “Then”", { n: c.position ?? "?" });
       case "idea":
         return t("Saved as idea");
-      case "delegated":
-        return t("Delegated to @{name}", { name: c.delegated_to ?? "" });
     }
   }
 
@@ -96,20 +91,14 @@
     {
       key: "now",
       keys: () => `${t("Ctrl")} ⇧ ⏎`,
-      label: () => t("Now"),
-      hint: () => t("Right away on #1 and in progress. The current task moves to #2."),
+      label: () => t("Focus"),
+      hint: () => t("Into focus right away. The current task moves to #2."),
     },
     {
       key: "focus",
       keys: () => `${t("Ctrl")} ⏎`,
-      label: () => t("Tasks"),
-      hint: () => t("At the end of the tasks. What you are working on stays."),
-    },
-    {
-      key: "intermezzo",
-      keys: () => "Alt ⇧ ⏎",
-      label: () => t("In between"),
-      hint: () => t("Into the bar for small things in between"),
+      label: () => t("Then"),
+      hint: () => t("At the end of “Then”. What you are working on stays."),
     },
     { key: "idea", keys: () => "Alt ⏎", label: () => t("Idea"), hint: () => t("Into the ideas, without urgency") },
   ];
@@ -124,11 +113,13 @@
   }
 
   function onkeydown(e: KeyboardEvent) {
-    // Saving always takes Ctrl or Alt (D48): Ctrl for tasks, Alt for the rest, Shift is the more
-    // urgent of the two. Enter alone is a new line (the textarea does that itself).
+    // Saving always takes Ctrl or Alt (D48, D53): Ctrl Shift into focus, Ctrl under "Then", Alt an idea.
+    // Enter alone is a new line (the textarea does that itself). Alt Shift saved "in between" once: it
+    // does nothing now, so an old habit never puts a task among the ideas.
     if (e.key === "Enter" && !e.isComposing && (e.ctrlKey || e.altKey)) {
       e.preventDefault();
-      void save(e.ctrlKey ? (e.shiftKey ? "now" : "focus") : e.shiftKey ? "intermezzo" : "idea");
+      if (e.ctrlKey) void save(e.shiftKey ? "now" : "focus");
+      else if (!e.shiftKey) void save("idea");
     } else if (e.key === "Escape" && text) {
       // Esc closes step by step: first the text, then the popover.
       e.stopPropagation();
@@ -158,11 +149,10 @@
     <kbd class="key">{keyLabel("Ctrl+L")}</kbd>
   </label>
   <div class="qhint">
-    {#if entry && (entry.date || entry.delegate_to || entry.resources.length || entry.body.length)}
+    {#if entry && (entry.date || entry.resources.length || entry.body.length)}
       <span class="rec">
         {t("recognised:")}
         {#if entry.date}<span class="dt"><Calendar size={13} />{dateLabel(entry.date)}</span>{/if}
-        {#if entry.delegate_to}<span class="dt"><icons.delegated size={13} />@{entry.delegate_to}</span>{/if}
         {#if lines}<span class="dt"><Text size={13} />{t("Description")}</span>{/if}
         {#if steps}
           <span class="dt" title={t("For an idea: bullets of the note")}>
@@ -180,35 +170,23 @@
     {/if}
     <!-- The keys only while typing, as quiet text without symbols (D47): that is when one is chosen. -->
     {#if text.trim()}
-      {#if entry?.delegate_to}
-        <button class="lg" onmousedown={keep} onclick={() => save("focus")}>
-          <span class="k">{t("Ctrl")} ⏎ / Alt ⏎</span>{t("files it under Delegated")}
-        </button>
-      {:else}
-        <span class="leg" title={t("From urgent to later")}>
-          {#each targets as g, i (g.key)}
-            {#if i}<i>·</i>{/if}
-            <button
-              class="lg"
-              class:l1={g.key === "now"}
-              title={g.hint()}
-              onmousedown={keep}
-              onclick={() => save(g.key)}
-            >
-              <span class="k">{g.keys()}</span>{g.label()}
-            </button>
-          {/each}
-          <i>·</i>
-          <button
-            class="lg"
-            title={t("⏎ new line: the first line is the title, the others the description, “- ” makes a step")}
-            onmousedown={keep}
-            onclick={newLine}
-          >
-            <span class="k">⏎</span>{t("New line")}
+      <span class="leg" title={t("From urgent to later")}>
+        {#each targets as g, i (g.key)}
+          {#if i}<i>·</i>{/if}
+          <button class="lg" class:l1={g.key === "now"} title={g.hint()} onmousedown={keep} onclick={() => save(g.key)}>
+            <span class="k">{g.keys()}</span>{g.label()}
           </button>
-        </span>
-      {/if}
+        {/each}
+        <i>·</i>
+        <button
+          class="lg"
+          title={t("⏎ new line: the first line is the title, the others the description, “- ” makes a step")}
+          onmousedown={keep}
+          onclick={newLine}
+        >
+          <span class="k">⏎</span>{t("New line")}
+        </button>
+      </span>
     {/if}
   </div>
 </div>

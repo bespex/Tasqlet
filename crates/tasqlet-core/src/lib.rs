@@ -8,6 +8,7 @@
 pub mod ai;
 pub mod cli;
 pub mod jira;
+mod legacy;
 mod model;
 pub mod overview;
 pub mod quick;

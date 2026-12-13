@@ -13,7 +13,6 @@ export function searchTerms(query: string): string[] {
 function weight(item: Item, term: string): number {
   const has = (s: string | null | undefined) => (s ?? "").toLowerCase().includes(term);
   if (has(item.title)) return 100;
-  if (has(item.delegated_to)) return 60;
   if (item.tags.some(has)) return 50;
   if (item.resources.some((r) => has(r.target) || has(r.shown) || has(r.label))) return 40;
   if (item.checklist.some((c) => has(c.text))) return 30;

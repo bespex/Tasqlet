@@ -8,14 +8,13 @@ describe("search in the preview", () => {
     expect(searchTerms("   ")).toEqual([]);
   });
 
-  it("finds by title, note, step, resource and delegate, all words needed", async () => {
+  it("finds by title, note, step, and resource, all words needed", async () => {
     mock.reset();
     const items = mock.snapshot().items;
     expect(mockSearch(items, "webhook").length).toBeGreaterThan(0);
     expect(mockSearch(items, "webhook gibtsnicht")).toEqual([]);
     expect(mockSearch(items, "   ")).toEqual([]);
-    const person = items.find((i) => i.delegated_to)!;
-    expect(mockSearch(items, `@${person.delegated_to!.toLowerCase()}`).map((i) => i.id)).toContain(person.id);
+    expect(mockSearch(items, "@sarah").length).toBeGreaterThan(0);
   });
 
   it("a title hit comes before a note hit", () => {

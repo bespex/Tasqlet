@@ -98,8 +98,8 @@ fn call(
 const INSTRUCTIONS: &str = "Tasqlet is the user's focus and notes tool. You see only the task the \
     user has in focus (#1); call current_task to read it. When the user refers to \"my task\", \
     \"the task\" or \"the checklist\", they mean this one. Change it only when the user asks you \
-    to; every change shows in Tasqlet and can be undone there. You cannot start, finish, reorder, \
-    delegate or delete tasks: what comes next and what is done is the user's decision.";
+    to; every change shows in Tasqlet and can be undone there. You cannot start, finish, reorder \
+    or delete tasks: what comes next and what is done is the user's decision.";
 
 /// Serve the tools on stdin and stdout until the assistant disconnects.
 pub fn serve(runtime: PathBuf, key: String, data_dir: PathBuf) -> Result<(), String> {

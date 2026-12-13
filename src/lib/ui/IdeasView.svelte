@@ -2,7 +2,7 @@
   // Ideas (docs/KONZEPT.md 6.2, plan 2.2): cards, newest first, with a quiet age. Each shows at most
   // three bullets of the note and "+n more", its resources and the checklist progress. A line at the
   // bottom adds a brainstorm thought with Enter (a link becomes a resource); the buttons send the idea
-  // on: now, to the tasks or in between, the bin deletes it.
+  // on: into focus or to the end of "Then"; the bin deletes it.
   import { Link, Maximize2, Trash2 } from "@lucide/svelte";
   import { ageLabel, bullets } from "../format";
   import { t } from "../i18n";
@@ -97,21 +97,14 @@
           }}
         />
         <div class="acts">
-          <button title={t("Take over now")} onclick={() => run({ kind: "start", id: item.id }, t("Now in progress"))}>
-            <icons.now size={13} />{t("Now")}
+          <button class="primary" onclick={() => run({ kind: "start", id: item.id }, t("In focus"))}>
+            <icons.now size={13} />{t("Take into focus")}
           </button>
           <button
-            class="primary"
-            title={t("To the end of the tasks")}
-            onclick={() => run({ kind: "send_to", id: item.id, to: "focus" }, t("Moved to the tasks"))}
+            title={t("To the end of “Then”")}
+            onclick={() => run({ kind: "send_to", id: item.id, to: "focus" }, t("Put at the end of “Then”"))}
           >
-            <icons.end size={13} />{t("Tasks")}
-          </button>
-          <button
-            title={t("Into the bar for small things in between")}
-            onclick={() => run({ kind: "send_to", id: item.id, to: "intermezzo" }, t("Put into “In between”"))}
-          >
-            <icons.intermezzo size={13} />{t("In between")}
+            <icons.end size={13} />{t("Then")}
           </button>
         </div>
       </li>

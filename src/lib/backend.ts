@@ -230,7 +230,7 @@ export async function parseQuick(text: string): Promise<QuickEntry> {
   return inTauri() ? invoke<QuickEntry>("parse_quick", { text }) : mockParse(text);
 }
 
-/** Saves the quick entry with one of the four keys. Rejects if there is nothing to save. */
+/** Saves the quick entry with one of the three keys. Rejects if there is nothing to save. */
 export async function capture(text: string, key: CaptureKey): Promise<Captured> {
   if (inTauri()) return invoke<Captured>("capture", { text, key });
   const entry = mockParse(text);
@@ -239,7 +239,7 @@ export async function capture(text: string, key: CaptureKey): Promise<Captured> 
   const items = preview.snapshot.items;
   const focus = () => items.filter((i) => i.state === "focus").sort((a, b) => a.order - b.order);
   const now = new Date().toISOString();
-  const placed: Captured["placed"] = entry.delegate_to ? "delegated" : key;
+  const placed = key;
   const state: Item["state"] = placed === "now" ? "focus" : placed;
   const item: Item = {
     id: newId("m"),
@@ -258,8 +258,6 @@ export async function capture(text: string, key: CaptureKey): Promise<Captured> 
         : entry.body.filter((l) => l.step).map((l) => ({ id: newId("mc"), text: l.text, done: false })),
     resources: entry.resources.map((r, i) => ({ ...r, id: newId("mr"), used_at: null })),
     date: entry.date,
-    delegated_to: entry.delegate_to,
-    delegated_at: entry.delegate_to ? now : null,
     tags: [],
     created_at: now,
     updated_at: now,
@@ -274,13 +272,13 @@ export async function capture(text: string, key: CaptureKey): Promise<Captured> 
     }
     item.active = true;
     [item, ...rest].forEach((x, i) => (x.order = i));
-  } else if (state === "focus" || state === "intermezzo") {
+  } else if (state === "focus") {
     item.order = items.filter((i) => i.state === state).length;
   }
   items.push(item);
   preview.changed();
   const position = state === "focus" ? focus().findIndex((i) => i.id === item.id) + 1 : null;
-  return { title: item.title, placed, position, replaced, delegated_to: entry.delegate_to };
+  return { title: item.title, placed, position, replaced };
 }
 
 /** Undoes the last action. Rejects if there is nothing to undo. */
@@ -292,14 +290,12 @@ export async function undo(): Promise<void> {
   preview.changed();
 }
 
-/** Closes the gaps in the order of focus and intermezzo, the active item first (preview only). */
+/** Closes the gaps in the order of focus, the active item first (preview only). */
 function renumber(items: Item[]): void {
-  for (const state of ["focus", "intermezzo"] as const) {
-    items
-      .filter((i) => i.state === state)
-      .sort((a, b) => Number(b.active) - Number(a.active) || a.order - b.order)
-      .forEach((i, n) => (i.order = n));
-  }
+  items
+    .filter((i) => i.state === "focus")
+    .sort((a, b) => Number(b.active) - Number(a.active) || a.order - b.order)
+    .forEach((i, n) => (i.order = n));
 }
 
 /** Carries out a change to one item. Rejects if the core would refuse it. */
@@ -347,15 +343,6 @@ export async function act(change: Act): Promise<void> {
     case "resume":
       snap.on_break = false;
       break;
-    case "delegate": {
-      const to = change.to.trim().replace(/^@/, "");
-      if (!to) throw new Error("empty name");
-      const item = find(change.id);
-      move(item, "delegated");
-      item.delegated_to = to;
-      item.delegated_at = now;
-      break;
-    }
     case "send_to":
       move(find(change.id), change.to);
       break;

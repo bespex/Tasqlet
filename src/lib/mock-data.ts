@@ -19,8 +19,6 @@ interface Seed {
   checklist?: [string, boolean?][];
   resources?: [Resource["type"], string, string][];
   date?: number;
-  delegated_to?: string;
-  delegated_days_ago?: number;
   created_hours_ago?: number;
   done_days_ago?: number;
 }
@@ -66,10 +64,8 @@ const seeds: Seed[] = [
     note: "Heap wächst nur unter Last über 200 req/s.",
   },
   { title: "🔐 TLS-Zertifikat für Staging verlängern", state: "focus", order: 4 },
-  { title: "VPN-Token erneuern", state: "intermezzo", order: 0 },
-  { title: "Paketschein drucken", state: "intermezzo", order: 1 },
-  { title: "Rückruf Hausverwaltung", state: "intermezzo", order: 2 },
-  { title: "Kaffeemaschine entkalken", state: "intermezzo", order: 3 },
+  { title: "VPN-Token erneuern", state: "focus", order: 5 },
+  { title: "Rückruf Hausverwaltung", state: "focus", order: 6 },
   {
     title: "CLI-Tool für Log-Analyse bauen",
     created_hours_ago: 2,
@@ -87,19 +83,9 @@ const seeds: Seed[] = [
   { title: "Tasqlet mit HatRack koppeln: Filter nach Hut", created_hours_ago: 216 },
   {
     title: "Load-Test-Umgebung aufsetzen",
-    state: "delegated",
-    delegated_to: "Jonas",
-    delegated_days_ago: 3,
-    date: 2,
+    created_hours_ago: 300,
     checklist: [["k6-Skripte übernehmen", true], ["Grafana-Board anlegen"]],
     note: "Braucht Zugriff auf den Staging-Cluster.",
-  },
-  {
-    title: "Rechnung Q3 klären",
-    state: "delegated",
-    delegated_to: "Buchhaltung",
-    delegated_days_ago: 6,
-    resources: [["mail", "~/Mail/rechnung-0931.eml", "Mail: Rechnung 0931"]],
   },
   {
     title: "Nginx-Logrotation korrigieren",
@@ -133,9 +119,7 @@ const english: Record<string, string> = {
   "Heap wächst nur unter Last über 200 req/s.": "The heap only grows under load above 200 req/s.",
   "🔐 TLS-Zertifikat für Staging verlängern": "🔐 Renew the TLS certificate for staging",
   "VPN-Token erneuern": "Renew the VPN token",
-  "Paketschein drucken": "Print the parcel label",
   "Rückruf Hausverwaltung": "Call back the landlord",
-  "Kaffeemaschine entkalken": "Descale the coffee machine",
   "CLI-Tool für Log-Analyse bauen": "Build a CLI tool for log analysis",
   "- evtl. in Rust statt Python wegen Startzeit\n- Filter nach Trace-ID muss per Pipe funktionieren":
     "- maybe Rust instead of Python, for the start-up time\n- filtering by trace ID has to work in a pipe",
@@ -152,10 +136,6 @@ const english: Record<string, string> = {
   "k6-Skripte übernehmen": "Take over the k6 scripts",
   "Grafana-Board anlegen": "Create a Grafana board",
   "Braucht Zugriff auf den Staging-Cluster.": "Needs access to the staging cluster.",
-  "Rechnung Q3 klären": "Sort out the Q3 invoice",
-  Buchhaltung: "Accounting",
-  "Mail: Rechnung 0931": "Mail: Invoice 0931",
-  "~/Mail/rechnung-0931.eml": "~/Mail/invoice-0931.eml",
   "~/projekte/core/docs/spec.md": "~/projects/core/docs/spec.md",
   "~/projekte/core/gateway/": "~/projects/core/gateway/",
   "Nginx-Logrotation korrigieren": "Fix the nginx log rotation",
@@ -203,8 +183,6 @@ export function mockSnapshot(now: Date = new Date(), lang: "de" | "en" = "de"): 
       checklist,
       resources,
       date: s.date === undefined ? null : isoDay(s.date, now),
-      delegated_to: s.delegated_to === undefined ? null : tr(s.delegated_to),
-      delegated_at: s.delegated_days_ago === undefined ? null : at(s.delegated_days_ago * DAY),
       tags: [],
       created_at: created,
       updated_at: created,

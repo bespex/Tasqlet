@@ -1,12 +1,12 @@
 <script lang="ts">
-  // Header of the popover (D41, kit K9): the name as on the phone, tabs Aufgaben, Ideen, Delegiert (each with its symbol, D45) with
-  // their counts, then the tools in the order every be spex tray app uses: search | pin, settings. With the
+  // Header of the popover (D41, kit K9): the name as on the phone, tabs Im Blick and Ideen (each with its symbol, D45), a
+  // count only where things flow (Im Blick, D53), then the tools in the order every be spex tray app uses: search | pin, settings. With the
   // quick entry below it, it floats over the content with Qiew's shadow instead of a dividing line (D52).
   import { Pin, Search, Settings } from "@lucide/svelte";
   import { t } from "../i18n";
   import { withKey } from "../keys";
 
-  type Tab = { id: string; label: string; count: number; icon?: typeof Pin };
+  type Tab = { id: string; label: string; count?: number; icon?: typeof Pin };
 
   let {
     tabs,
@@ -40,7 +40,7 @@
     >
       {#if tab.icon}<tab.icon size={15} />{/if}
       {tab.label}
-      <span class="n">{tab.count}</span>
+      {#if tab.count !== undefined}<span class="n">{tab.count}</span>{/if}
     </button>
   {/each}
   <span class="sp"></span>

@@ -12,10 +12,9 @@ const focusTitles = async () =>
 describe("quick entry in the preview", () => {
   beforeEach(() => mock.reset());
 
-  it("recognises person, date and links", async () => {
+  it("recognises date and links, a name stays text", async () => {
     const e = await parseQuick("Review https://github.com/example/core/pull/42 !morgen @Jonas");
-    expect(e.title).toBe("Review");
-    expect(e.delegate_to).toBe("Jonas");
+    expect(e.title).toBe("Review @Jonas");
     expect(e.date).not.toBeNull();
     expect(e.resources.map((r) => r.shown)).toEqual(["PR #42"]);
   });
@@ -41,11 +40,6 @@ describe("quick entry in the preview", () => {
     await undo();
     expect(await focusTitles()).toEqual(before);
     await expect(undo()).rejects.toThrow();
-  });
-
-  it("a person sends it to Delegated whatever the key", async () => {
-    const saved = await capture("Load-Test @Jonas", "now");
-    expect(saved).toMatchObject({ placed: "delegated", delegated_to: "Jonas" });
   });
 
   it("refuses an empty entry", async () => {

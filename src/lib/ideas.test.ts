@@ -45,34 +45,30 @@ describe("helpers", () => {
   });
 });
 
-describe("the intermezzo bar's actions", () => {
-  const inter = () => mock.snapshot().items.filter((i) => i.state === "intermezzo");
-
-  it("taking a pill over makes it #1 and the old one #2; undo puts it back", async () => {
-    mock.reset();
-    const pill = inter()[1];
-    const before = mock.snapshot().items.find((i) => i.active)!;
-    await act({ kind: "start", id: pill.id });
-    const after = mock
+describe("the actions of a line under Then", () => {
+  const focus = () =>
+    mock
       .snapshot()
       .items.filter((i) => i.state === "focus")
       .sort((a, b) => a.order - b.order);
-    expect(after[0].id).toBe(pill.id);
-    expect(after[0].active).toBe(true);
-    expect(after[1].id).toBe(before.id);
-    expect(after[1].last_active).toBe(true);
-    expect(inter().map((i) => i.order)).toEqual(inter().map((_, k) => k));
+
+  it("taking it into focus makes it #1 and the old one #2; undo puts it back", async () => {
+    mock.reset();
+    const [before, , line] = focus();
+    await act({ kind: "start", id: line.id });
+    const after = focus();
+    expect([after[0].id, after[0].active]).toEqual([line.id, true]);
+    expect([after[1].id, after[1].last_active]).toEqual([before.id, true]);
     await undo();
-    expect(inter().some((i) => i.id === pill.id)).toBe(true);
+    expect(focus()[2].id).toBe(line.id);
   });
 
-  it("ticking a pill off finishes it and closes the gap", async () => {
+  it("putting it to the ideas closes the gap", async () => {
     mock.reset();
-    const [first, second] = inter();
-    await act({ kind: "finish", id: first.id });
-    expect(inter().map((i) => i.id)).not.toContain(first.id);
-    expect(inter()[0].id).toBe(second.id);
-    expect(inter()[0].order).toBe(0);
+    const [, line, next] = focus();
+    await act({ kind: "send_to", id: line.id, to: "idea" });
+    expect(focus()[1].id).toBe(next.id);
+    expect(focus().map((i) => i.order)).toEqual(focus().map((_, k) => k));
   });
 });
 

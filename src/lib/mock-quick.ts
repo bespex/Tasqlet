@@ -44,16 +44,12 @@ function kind(word: string): ResourceType | null {
 
 export function mockParse(input: string, today: Date = new Date()): QuickEntry {
   const [text, ...rest] = input.split("\n");
-  const entry: QuickEntry = { title: "", date: null, delegate_to: null, resources: [], body: [] };
+  const entry: QuickEntry = { title: "", date: null, resources: [], body: [] };
   const words: string[] = [];
   for (const raw of text.split(/\s+/).filter(Boolean)) {
     const word = raw.replace(/^[<("]+|[.,;:!?)>"]+$/g, "");
     const jiraLink = word.match(/^(https?:\/\/.+)\/browse\/([A-Z][A-Z0-9]+)-\d+/);
     if (jiraLink) jiraProjects.set(jiraLink[2], jiraLink[1]);
-    if (raw.startsWith("@") && !entry.delegate_to && raw.length > 1) {
-      entry.delegate_to = raw.slice(1).replace(/[^\p{L}\d._-].*$/u, "");
-      continue;
-    }
     if (raw.startsWith("!") && !entry.date) {
       const date = mockDate(raw.slice(1), today);
       if (date) {

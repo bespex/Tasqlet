@@ -16,7 +16,6 @@ enum Step {
     MoveBy(usize, i32),
     Finish(usize),
     SendTo(usize, u8),
-    Delegate(usize),
     Rename(usize, String),
     SetNote(usize, String),
     AddCheck(usize, String),
@@ -35,13 +34,12 @@ enum Op {
 fn step() -> impl Strategy<Value = Step> {
     let i = any::<usize>();
     prop_oneof![
-        4 => ("[a-d]{1,3}", 0u8..4).prop_map(|(t, g)| Step::Add(t, g)),
+        4 => ("[a-d]{1,3}", 0u8..3).prop_map(|(t, g)| Step::Add(t, g)),
         3 => i.prop_map(Step::Start),
         1 => i.prop_map(Step::ToNext),
         2 => (i, -2i32..=2).prop_map(|(i, d)| Step::MoveBy(i, d)),
         3 => i.prop_map(Step::Finish),
-        2 => (i, 0u8..3).prop_map(|(i, l)| Step::SendTo(i, l)),
-        1 => i.prop_map(Step::Delegate),
+        2 => (i, 0u8..2).prop_map(|(i, l)| Step::SendTo(i, l)),
         2 => (i, "[x-z]{1,3}").prop_map(|(i, t)| Step::Rename(i, t)),
         3 => (i, "[p-r ]{0,5}").prop_map(|(i, n)| Step::SetNote(i, n)),
         2 => (i, "[k-m]{1,2}").prop_map(|(i, t)| Step::AddCheck(i, t)),
@@ -73,7 +71,6 @@ fn act(store: &mut Store, step: Step, n: i64) {
             let target = match target {
                 0 => Target::Now,
                 1 => Target::Focus,
-                2 => Target::Intermezzo,
                 _ => Target::Idea,
             };
             Some(Action::Add {
@@ -86,13 +83,9 @@ fn act(store: &mut Store, step: Step, n: i64) {
         Step::MoveBy(i, delta) => pick(i).map(|id| Action::MoveBy { id, delta }),
         Step::Finish(i) => pick(i).map(Action::Finish),
         Step::SendTo(i, l) => {
-            let list = [List::Focus, List::Intermezzo, List::Idea][l as usize];
+            let list = [List::Focus, List::Idea][l as usize];
             pick(i).map(|id| Action::SendTo { id, list })
         }
-        Step::Delegate(i) => pick(i).map(|id| Action::Delegate {
-            id,
-            to: "Ben".into(),
-        }),
         Step::Rename(i, title) => pick(i).map(|id| Action::Rename { id, title }),
         Step::SetNote(i, note) => pick(i).map(|id| Action::SetNote { id, note }),
         Step::AddCheck(i, text) => pick(i).map(|id| Action::AddCheck { id, text }),
