@@ -2,6 +2,7 @@
 
 ## Offene Punkte & Prüfungen
 <!-- Fragestellungen, offene Entscheidungen und notwendige Abklärungen -->
+- [ ] Review vom 2026-12-13 entscheiden (Ziele: Übersicht, Abschließen, Belohnung): Ort für Zurückgestelltes, Marke „wartet“ mit oder ohne Text, „angefangen“, Ziel für den Rest beim Abschluss, „Heute erledigt“ und D1, Zahl im Tray, Brücke von Maillet. Aufgaben entstehen erst danach. Siehe `docs/Review.md`.
 
 ## Geplante Aufgaben & Anpassungen
 <!-- Konkrete Features, Refactorings und umsetzbare Arbeitspakete -->
