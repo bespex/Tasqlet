@@ -28,7 +28,8 @@ fn sample() -> (Store, [Id; 7]) {
     let b = add(&mut s, "b", Target::Focus, t);
     let z = add(&mut s, "z", Target::Focus, t);
     let i = add(&mut s, "i", Target::Idea, t);
-    let d = add(&mut s, "d", Target::Idea, t);
+    // Later than `i`: ideas stand by age in the file, equal ones by their random id.
+    let d = add(&mut s, "d", Target::Idea, at(2026, 11, 21));
     let x = add(&mut s, "x", Target::Idea, t);
     let y = add(&mut s, "y", Target::Idea, t);
     s.finish(x, at(2025, 6, 1)).unwrap();
