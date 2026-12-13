@@ -2,7 +2,7 @@
 
 Ziel: Dieselben Aufgaben und Ideen wie am Desktop auf dem Handy sehen und ändern, abgeglichen über selbst gewählten Speicher, Ende-zu-Ende verschlüsselt (Vorgabe `docs/KONZEPT.md`, Zielbild `docs/click-dummy/`).
 
-Stand: 2026-12-11
+Stand: 2026-12-13
 
 Details der Aufgaben in `TODO.md`, Entscheidungen (A…) in `docs/ENTSCHEIDUNGEN.md`. Die Anbieterliste liegt in `../Data`. Die Etappen E3 bis E5 entstehen zum Teil in `../Tasqlet` (Crate `tasqlet-sync`, Einstellungen am Desktop).
 
@@ -78,6 +78,21 @@ Voraussetzung: E4, Freigabe durch den Nutzer
 - [ ] T30 Dropbox-Anbieter (auf Wunsch)
 
 Prüfung: Abgleich über den App-Ordner, Änderungen kommen per Long-Poll an.
+
+## E9: Review gegen die Ziele
+
+Status: offen
+
+Ziel: Erledigen, Warten und Zurückstellen sehen aus und wirken wie am Desktop (`../Tasqlet/docs/Review.md`).
+
+Voraussetzung: Tasqlet 2.13 bis 2.16, je Aufgabe der entsprechende Schritt; T47 zusammen mit 2.15
+
+- [ ] T45 Moment des Erledigens und Wortlaut der Meldungen
+- [ ] T46 Reste beim Abschluss
+- [ ] T47 Kennzeichen „wartet“, „Zurückgestellt“ und „angefangen“
+- [ ] T48 „Heute erledigt“ als Zahl
+
+Prüfung: Eine am Desktop als wartend gekennzeichnete Aufgabe sieht am Handy gleich aus und umgekehrt; Erledigen fühlt sich auf beiden gleich an.
 
 ## Später
 
