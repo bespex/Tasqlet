@@ -99,7 +99,7 @@
             {/each}
           </div>
           <div class="toastwrap">
-            <Toast message={{ text: t("Marked as done"), undo: () => {} }} />
+            <Toast message={{ text: t("Done: {title}", { title: "CORE-418 Webhook-Auth" }), undo: () => {} }} />
             <Toast message={{ badge: t("AI"), text: t("Added {n} steps", { n: 3 }), undo: () => {} }} />
           </div>
         </div>

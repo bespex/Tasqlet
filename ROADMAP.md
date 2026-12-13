@@ -111,14 +111,14 @@ Voraussetzung: 2.10, 2.11
 Prüfung: Desktop und Handy gleichen echte Daten ab und zeigen dieselben Einträge in derselben Reihenfolge unter denselben Namen.
 
 ## 2.13: Der Moment des Erledigens
-Status: offen
+Status: erledigt
 Ziel: Das Abschließen ist zu spüren: eigener Moment, klare Meldungen, einladender letzter Haken (`docs/Review.md` R6, R7, R9, R10).
 Voraussetzung: 2.11
 
-- [ ] Wortlaut der Meldungen nach R10, deutsch und englisch.
-- [ ] Letzter Haken: Der Knopf `✓` pulsiert einmal und bleibt gefüllt, die Fußleiste zeigt „Alle Schritte erledigt“ (R6).
-- [ ] Abfolge beim Erledigen mit Ruhe vor der nächsten Karte, jederzeit abzukürzen; grüner Punkt im Tray (R7).
-- [ ] Leerzustand mit mehr Raum; Regel zur Belohnung in `KONZEPT.md` §1.2 (R9).
+- [x] Wortlaut der Meldungen nach R10, deutsch und englisch.
+- [x] Letzter Haken: Der Knopf `✓` pulsiert einmal und bleibt gefüllt, die Fußleiste zeigt „Alle Schritte erledigt“ (R6).
+- [x] Abfolge beim Erledigen mit Ruhe vor der nächsten Karte, jederzeit abzukürzen; grüner Punkt im Tray (R7).
+- [x] Leerzustand mit mehr Raum; Regel zur Belohnung in `KONZEPT.md` §1.2 (R9).
 
 Prüfung: In der Browser-Vorschau zu sehen, mit einem Tastendruck abzukürzen, mit reduzierter Bewegung ohne Gleiten und Puls.
 

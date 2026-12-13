@@ -7,6 +7,7 @@
 //! first menu line show the state: `▶ CORE-418: Webhook-Auth (1/3) · Danach: Release-Notes`.
 
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use ksni::menu::StandardItem;
 use ksni::{Icon, MenuItem, ToolTip, TrayMethods};
@@ -30,6 +31,8 @@ struct Shown {
     resources: Vec<(Id, String, Option<u8>)>,
     /// The last sync round failed (T37).
     sync_failed: bool,
+    /// A task was just finished: a green dot for a moment (docs/Review.md R7).
+    just_done: bool,
 }
 
 struct TasqletTray {
@@ -45,6 +48,22 @@ pub struct TrayState {
     shown: Mutex<Option<Shown>>,
     /// No tray host was found at startup (GNOME without the AppIndicator extension).
     missing: Mutex<bool>,
+}
+
+/// Until when the icon shows the green dot for a finished task.
+static JUST_DONE: Mutex<Option<Instant>> = Mutex::new(None);
+/// How long that is: the number drops by one afterwards.
+const DONE_DOT: Duration = Duration::from_secs(2);
+
+/// A task was finished: show the green dot for two seconds, then the smaller number again.
+pub fn celebrate(app: &AppHandle) {
+    *lock(&JUST_DONE) = Some(Instant::now() + DONE_DOT);
+    refresh(app);
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(DONE_DOT + Duration::from_millis(50));
+        refresh(&app);
+    });
 }
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -120,6 +139,7 @@ pub fn refresh(app: &AppHandle) {
             })
             .unwrap_or_default(),
         sync_failed: crate::sync_run::failed(),
+        just_done: lock(&JUST_DONE).is_some_and(|until| Instant::now() < until),
     };
     {
         let mut last = lock(&state.shown);
@@ -182,6 +202,7 @@ impl ksni::Tray for TasqletTray {
                     draw_badge(&mut data, *size, self.shown.count);
                 }
                 match self.shown.mode {
+                    _ if self.shown.just_done => draw_done_dot(&mut data, *size),
                     Some(Mode::Working) => draw_dot(&mut data, *size),
                     Some(Mode::Break) => draw_cup(&mut data, *size),
                     _ => {}
@@ -356,6 +377,8 @@ fn rgba_to_argb(rgba: &[u8]) -> Vec<u8> {
 const WHITE: [u8; 4] = [255, 255, 255, 255];
 /// Dark pill behind the number: reads on the orange icon and on light and dark panels.
 const INK: [u8; 4] = [255, 29, 27, 24];
+/// Green dot for "just finished" (GESTALTUNG.md 8, the state colour "done").
+const GREEN: [u8; 4] = [255, 47, 160, 98];
 /// Blue dot for "in Arbeit", a clear contrast to the orange icon.
 const BLUE: [u8; 4] = [255, 47, 129, 247];
 /// Yellow of the warning for a failed sync; the white ring sets it off the orange icon.
@@ -449,6 +472,11 @@ fn draw_disc_at(data: &mut [u8], size: i32, outer: i32, fill: [u8; 4], left: boo
 /// Dot for "in Arbeit".
 fn draw_dot(data: &mut [u8], size: i32) {
     draw_disc(data, size, 6, BLUE);
+}
+
+/// Dot for a task that was just finished, in the place of the blue one.
+fn draw_done_dot(data: &mut [u8], size: i32) {
+    draw_disc(data, size, 6, GREEN);
 }
 
 /// An exclamation mark on a yellow disc in the bottom left corner: the sync failed (T37).
@@ -555,7 +583,10 @@ mod tests {
             let mut cup = blank(size);
             draw_cup(&mut cup, size);
             assert!(count(&cup, INK) > 10 && count(&cup, WHITE) > count(&cup, INK));
-            for data in [&dot, &cup] {
+            let mut done = blank(size);
+            draw_done_dot(&mut done, size);
+            assert!(count(&done, GREEN) > 10);
+            for data in [&dot, &cup, &done] {
                 assert_eq!(&data[0..4], &[0, 0, 0, 0], "top left stays free");
             }
         }

@@ -7,6 +7,7 @@
   import { Check, GripVertical, Plus, Trash2, X } from "@lucide/svelte";
   import { dateLabel, parseDay } from "../format";
   import { t } from "../i18n";
+  import { short } from "../text";
   import { mergeNote } from "../note";
   import { icons } from "../places";
   import { dropIndex, moveDelta } from "../queue";
@@ -47,7 +48,7 @@
   // --- status ---
   const changeState = (to: State) => {
     if (to === item.state) return;
-    if (to === "done") void run({ kind: "finish", id: item.id }, t("Marked as done"));
+    if (to === "done") void run({ kind: "finish", id: item.id }, t("Done: {title}", { title: short(item.title) }));
     else void run({ kind: "send_to", id: item.id, to });
   };
   // --- date: typed, no native picker ---

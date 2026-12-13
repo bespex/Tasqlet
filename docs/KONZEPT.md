@@ -45,6 +45,9 @@ Strukturieren (Checkliste) und zum Merken (Notiz).
 - Kein Kalender, keine Synchronisation (CalDAV, ICS).
 - Kein Team-Werkzeug: keine Sprints, Boards, Story Points, Mehrbenutzer.
 - Kein Wiki: keine Ordnerbäume, kein Rich-Text, keine Backlinks.
+- Keine Antreiber: Belohnt wird nur das Abschließen (D55). Eine Aufgabe ist ein Moment (Haken, Gleiten,
+  kurze Ruhe, dann erst die nächste Karte), ein Schritt ein kleiner, der Leerzustand der große. Keine Punkte,
+  Serien, Ranglisten oder Ziele, kein Ton, kein Konfetti; nichts davon blockiert die Bedienung.
 
 ## 2. Datenmodell
 

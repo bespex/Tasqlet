@@ -31,7 +31,7 @@
   import { setLang, systemLang, t } from "./lib/i18n";
   import { appearanceOf, applyAppearance } from "./lib/theme";
   import { MANY_IN_FOCUS } from "./lib/queue";
-  import { showToast } from "./lib/toast.svelte";
+  import { showToast, type ToastMessage } from "./lib/toast.svelte";
   import { aiText } from "./lib/ai";
   import type { Act, Item, Snapshot, SyncRunProblem } from "./lib/types";
   import { runText } from "./lib/sync";
@@ -175,8 +175,15 @@
     target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA"].includes(target.tagName));
 
   async function undoLast() {
+    endMoment();
     try {
       await undo();
+      // A finished task comes back from the right, where it went.
+      if (lastFinished) {
+        restored = lastFinished;
+        setTimeout(() => (restored = null), 400);
+        lastFinished = null;
+      }
       showToast({ text: t("Undone") });
     } catch {
       showToast({ text: t("Nothing to undo") });
@@ -255,15 +262,60 @@
 
   /** Carries out a change from the work card; with a message it is shown, with "Undo". */
   async function run(change: Act, message?: string): Promise<boolean> {
+    // Finishing the task in view is a moment (docs/Review.md R7). The core changes at once; the
+    // sequence is only what is drawn, and any key or click ends it.
+    const finishing = change.kind === "finish" && !elab && focus[0]?.id === change.id ? focus[0] : null;
+    const card = finishing ? document.querySelector<HTMLElement>(".body .card") : null;
+    // Before the change, or the next card would show for a frame when the data arrive.
+    if (finishing) beginMoment(finishing, (card?.offsetHeight ?? 190) + 28);
     try {
       await act(change);
     } catch (e) {
+      if (finishing) endMoment();
       showToast({ text: failure(change, e) });
       return false;
     }
-    if (message) showToast({ text: message, undo: () => void undoLast() });
+    lastFinished = change.kind === "finish" ? change.id : null;
+    if (message) {
+      const toast = { text: message, undo: () => void undoLast() };
+      if (finishing && moment) moment.toast = toast;
+      else showToast(toast);
+    }
     return true;
   }
+
+  // --- the moment of finishing (R7): ✓ fills (0 ms), the card glides right (180 ms), rest with the place
+  // empty and the message (480 ms), the next task rises as "Ready" (1000 ms). It never starts by itself (D4).
+  type Moment = { item: Item; phase: "glide" | "rest" | "rise"; height: number; toast: ToastMessage | null };
+  let moment = $state<Moment | null>(null);
+  let momentTimers: ReturnType<typeof setTimeout>[] = [];
+  /** The task just finished, to bring its card back from the right on "Undo". */
+  let lastFinished: string | null = null;
+  let restored = $state<string | null>(null);
+
+  function beginMoment(item: Item, height: number) {
+    endMoment();
+    moment = { item, phase: "glide", height, toast: null };
+    const to = (phase: Moment["phase"]) => () => {
+      if (!moment) return;
+      moment.phase = phase;
+      if (phase === "rest") flushMomentToast();
+    };
+    momentTimers = [setTimeout(to("rest"), 480), setTimeout(to("rise"), 1000), setTimeout(endMoment, 1250)];
+  }
+  function flushMomentToast() {
+    if (moment?.toast) showToast(moment.toast);
+    if (moment) moment.toast = null;
+  }
+  /** Ends the sequence at once, in its end state; the message appears if it has not yet. */
+  function endMoment() {
+    momentTimers.forEach(clearTimeout);
+    momentTimers = [];
+    flushMomentToast();
+    moment = null;
+  }
+  /** What stays where it was while the place of the card is empty. */
+  const holding = $derived(moment !== null && moment.phase !== "rise");
 
   /** Opens a resource (or all of a task's), then leaves the way: the popover hides, the chips re-rank. */
   async function openFor(id: string, resource: string | null) {
@@ -294,6 +346,8 @@
   }
 
   function onKey(e: KeyboardEvent) {
+    // Any key ends the sequence of finishing, and is then taken as usual (R7).
+    if (moment) endMoment();
     // Alt+1 … Alt+9: the n-th resource of the current task, whatever has the focus (6.6).
     if (e.altKey && !e.ctrlKey && !e.shiftKey && /^Digit[1-9]$/.test(e.code) && focus[0]) {
       e.preventDefault();
@@ -356,7 +410,7 @@
   }
 </script>
 
-<svelte:window onkeydown={onKey} onpaste={onPaste} />
+<svelte:window onkeydown={onKey} onpointerdown={() => moment && endMoment()} onpaste={onPaste} />
 
 <div class="stage" class:preview>
   <div class="pop" class:wide>
@@ -405,32 +459,45 @@
         />
       {:else if view === "idea"}
         <IdeasView {items} {run} open={(id, resource) => void openFor(id, resource)} onelaborate={openElab} />
-      {:else if focus.length === 0}
-        <div class="empty">
-          <p><b>{t("Nothing pressing today.")}</b><br />{t("Ctrl ⏎ in the quick entry puts a task into focus.")}</p>
-        </div>
       {:else}
-        <WorkCard
-          item={focus[0]}
-          onbreak={snapshot?.on_break ?? false}
-          {run}
-          open={(resource) => void openFor(focus[0].id, resource)}
-          openAll={() => void openFor(focus[0].id, null)}
-          onelaborate={() => openElab(focus[0].id)}
-        />
-        {#if focus.length > 1}
-          <div class="head">{t("Then")}<span class="n">{focus.length - 1}</span></div>
+        {#if holding && moment}
+          {#if moment.phase === "glide"}
+            <div class="glide" inert>
+              <WorkCard item={moment.item} finished {run} open={() => {}} openAll={() => {}} onelaborate={() => {}} />
+            </div>
+          {:else}
+            <div class="rest" style:height="{moment.height}px"></div>
+          {/if}
+        {:else if focus.length === 0}
+          <div class="empty">
+            <p class="serif"><b>{t("Nothing pressing today.")}</b></p>
+            <p>{t("Ctrl ⏎ in the quick entry puts a task into focus.")}</p>
+          </div>
+        {:else}
+          <div class:rise={moment !== null} class:from-right={restored === focus[0].id}>
+            <WorkCard
+              item={focus[0]}
+              onbreak={snapshot?.on_break ?? false}
+              {run}
+              open={(resource) => void openFor(focus[0].id, resource)}
+              openAll={() => void openFor(focus[0].id, null)}
+              onelaborate={() => openElab(focus[0].id)}
+            />
+          </div>
         {/if}
-        <Queue
-          bind:this={queue}
-          items={focus.slice(1)}
-          {run}
-          open={(id, resource) => void openFor(id, resource)}
-          onup={() => quick.focus()}
-          onelaborate={openElab}
-        />
-        {#if focus.length >= MANY_IN_FOCUS}
-          <p class="quiet">{t("Is all of this urgent?")}</p>
+        {#if focus.length > (holding ? 0 : 1)}
+          <div class="head">{t("Then")}<span class="n">{holding ? focus.length : focus.length - 1}</span></div>
+          <Queue
+            bind:this={queue}
+            items={holding ? focus : focus.slice(1)}
+            {run}
+            open={(id, resource) => void openFor(id, resource)}
+            onup={() => quick.focus()}
+            onelaborate={openElab}
+          />
+          {#if focus.length >= MANY_IN_FOCUS}
+            <p class="quiet">{t("Is all of this urgent?")}</p>
+          {/if}
         {/if}
       {/if}
     </div>
@@ -531,12 +598,71 @@
     color: var(--sx-ink-3);
     text-align: center;
   }
+  /* The big moment of the reward (R9): the sentence in the serif, much white around it. No figure. */
   .empty {
     display: grid;
     justify-items: center;
     text-align: center;
-    padding: 48px 24px;
+    padding: 84px 24px 96px;
     color: var(--sx-ink-2);
+  }
+  .empty .serif {
+    font-family: var(--tq-words);
+    font-size: 26px;
+    line-height: 1.3;
+    margin-bottom: 14px;
+  }
+  .empty p {
+    animation: rise 400ms ease-out;
+  }
+  /* Finishing (R7): the card glides 24 px to the right and fades; the place stays empty for a moment,
+     so "Then" does not jump; the next card rises. With reduced motion it only fades. */
+  .glide {
+    animation: glide 300ms 180ms ease-in forwards;
+  }
+  @keyframes glide {
+    to {
+      transform: translateX(24px);
+      opacity: 0;
+    }
+  }
+  .rise {
+    animation: rise 250ms ease-out;
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(10px);
+      opacity: 0;
+    }
+  }
+  .from-right {
+    animation: from-right 250ms ease-out;
+  }
+  @keyframes from-right {
+    from {
+      transform: translateX(24px);
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .glide {
+      animation-name: fade;
+    }
+    .rise,
+    .from-right,
+    .empty p {
+      animation-name: fade-in;
+    }
+  }
+  @keyframes fade {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
   }
   .empty p {
     margin: 0;

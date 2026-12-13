@@ -147,13 +147,20 @@ impl Act {
 #[tauri::command]
 pub fn act(app: tauri::AppHandle, act: Act) -> Result<(), String> {
     let edit = act.is_edit();
+    let finishes = matches!(act, Act::Finish { .. });
     let result = if edit {
         data::edit(&app, act.into_action())
     } else {
         data::apply(&app, act.into_action())
     };
     match result {
-        Ok(()) | Err(Error::Unchanged) => Ok(()),
+        Ok(()) => {
+            if finishes {
+                crate::tray::celebrate(&app);
+            }
+            Ok(())
+        }
+        Err(Error::Unchanged) => Ok(()),
         Err(e) => Err(e.to_string()),
     }
 }

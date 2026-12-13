@@ -8,6 +8,7 @@
   import { t } from "../i18n";
   import { mergeNote } from "../note";
   import { icons } from "../places";
+  import { short } from "../text";
   import type { Act, Item } from "../types";
   import Chip from "./Chip.svelte";
   import Section from "./Section.svelte";
@@ -17,6 +18,7 @@
   let {
     item,
     onbreak = false,
+    finished = false,
     run,
     open,
     openAll,
@@ -24,6 +26,8 @@
   }: {
     item: Item;
     onbreak?: boolean;
+    /** The card of a task that was just finished, gliding away (docs/Review.md R7): button filled green. */
+    finished?: boolean;
     /** Opens one resource (ranks it first). */
     open: (resource: string) => void;
     /** Opens all resources, most important first. */
@@ -39,6 +43,24 @@
 
   const ready = $derived(!item.active);
   const steps = $derived(item.checklist.filter((c) => c.done).length);
+  /** Every step is done (at least one): the ✓ invites to finish (R6). Nothing finishes by itself (D4). */
+  const allDone = $derived(item.checklist.length > 0 && steps === item.checklist.length);
+
+  // The last tick makes the ✓ pulse once. It reacts to the state, so a tick by the AI assistant does the
+  // same; a card that merely shows up with all steps done, or another task, does not pulse.
+  let pulse = $state(false);
+  let seen: { id: string; all: boolean } | undefined;
+  $effect(() => {
+    const now = { id: item.id, all: allDone };
+    const was = untrack(() => seen);
+    seen = now;
+    if (was && was.id === now.id && !was.all && now.all) {
+      pulse = true;
+      const timer = setTimeout(() => (pulse = false), 400);
+      return () => clearTimeout(timer);
+    }
+    pulse = false;
+  });
 
   // --- title: a double click renames ---
   let renaming = $state(false);
@@ -150,9 +172,8 @@
   }
   onDestroy(flushNote);
 
-  const go = () =>
-    ready ? run({ kind: "start", id: item.id }) : run({ kind: "finish", id: item.id }, t("Marked as done"));
-  const finish = () => run({ kind: "finish", id: item.id }, t("Marked as done"));
+  const finish = () => run({ kind: "finish", id: item.id }, t("Done: {title}", { title: short(item.title) }));
+  const go = () => (ready ? run({ kind: "start", id: item.id }) : finish());
 </script>
 
 {#if onbreak}
@@ -202,6 +223,9 @@
       <button
         class="go"
         class:ready
+        class:full={allDone && !ready}
+        class:pulse
+        class:finished
         title={ready ? t("Start (Enter)") : t("Done")}
         aria-label={ready ? t("Start") : t("Done")}
         onclick={go}
@@ -212,7 +236,9 @@
 
     <div class="tools">
       {#if ready}
-        <button class="rb" title={t("Done")} aria-label={t("Done")} onclick={finish}><Check size={14} /></button>
+        <button class="rb" class:full={allDone} title={t("Done")} aria-label={t("Done")} onclick={finish}>
+          <Check size={14} />
+        </button>
       {:else}
         <button
           class="rb"
@@ -355,7 +381,11 @@
     </Section>
 
     <footer class="bar">
-      {#if item.checklist.length}<span title={t("Steps done")}>{steps}/{item.checklist.length}</span>{/if}
+      {#if allDone}
+        <span class="all" title={t("Steps done")}>{t("All steps done")}</span>
+      {:else if item.checklist.length}
+        <span title={t("Steps done")}>{steps}/{item.checklist.length}</span>
+      {/if}
       {#if item.date}<span title={t("Only noted, no reminder")}>{dateLabel(item.date)}</span>{/if}
       <span class="sp"></span>
       <button class="elab" title={withKey(t("Elaborate"), "Ctrl+E")} onclick={onelaborate}>
@@ -478,6 +508,59 @@
   .go.ready {
     background: var(--sx-accent-fill);
     color: var(--sx-on-accent);
+  }
+  /* All steps done: the ✓ stays filled (R6); it pulses once when the last step is ticked. */
+  .go.full {
+    background: var(--sx-accent-fill);
+    color: var(--sx-on-accent);
+  }
+  .go.pulse {
+    animation: pulse 400ms ease-out;
+  }
+  @keyframes pulse {
+    40% {
+      transform: scale(1.12);
+      box-shadow: 0 0 14px 3px color-mix(in srgb, var(--sx-accent) 55%, transparent);
+    }
+  }
+  /* Finished (R7): the button fills in the colour of "done", the tick draws itself in 180 ms. */
+  .go.finished {
+    background: var(--sx-ok);
+    border-color: var(--sx-ok);
+    color: var(--sx-on-ok);
+    transition: background 0.18s;
+  }
+  .go.finished :global(path) {
+    stroke-dasharray: 24;
+    animation: draw 180ms ease-out;
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 24;
+    }
+  }
+  .rb.full {
+    background: var(--sx-accent-fill);
+    color: var(--sx-on-accent);
+  }
+  .bar .all {
+    color: var(--sx-ink);
+  }
+  /* A step is ticked: the tick draws itself in 120 ms (R7, the small version). */
+  .steps input:checked {
+    animation: tick 120ms ease-out;
+  }
+  @keyframes tick {
+    from {
+      transform: scale(0.85);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .go.pulse,
+    .go.finished :global(path),
+    .steps input:checked {
+      animation: none;
+    }
   }
   /* The same soft glow as on the tools, only while hovering. */
   .go:hover {

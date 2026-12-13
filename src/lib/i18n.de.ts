@@ -34,7 +34,8 @@ export const de: Record<string, string> = {
   "The same choice as in every be spex app. A click applies it at once.":
     "Dieselbe Auswahl wie in jeder be spex-App. Ein Klick wendet sie sofort an.",
   "Saved as idea": "Als Idee gespeichert",
-  "Marked as done": "Erledigt",
+  "Done: {title}": "Erledigt: {title}",
+  "All steps done": "Alle Schritte erledigt",
   Ctrl: "Strg",
   Idea: "Idee",
   "Quick entry": "Schnelleingabe",
