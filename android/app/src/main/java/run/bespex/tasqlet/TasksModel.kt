@@ -18,6 +18,7 @@ import run.bespex.tasqlet.core.ListKind
 import run.bespex.tasqlet.core.Overview
 import run.bespex.tasqlet.core.Tasks
 import java.io.File
+import java.time.LocalDate
 
 /** A second action beside "Rückgängig", e.g. the rest of a finished task as a new task (A45). */
 class NoticeMore(val label: String, val run: () -> Unit)
@@ -56,7 +57,12 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
     var synced by mutableStateOf(0)
         private set
 
-    private val notices = Channel<Notice>(Channel.CONFLATED)
+    /** The current day, for ages like "seit gestern". */
+    var today: LocalDate by mutableStateOf(LocalDate.now())
+        private set
+
+    /** Null takes the notice on screen away: its "Rückgängig" would no longer mean what it names. */
+    private val notices = Channel<Notice?>(Channel.CONFLATED)
     val notice = notices.receiveAsFlow()
 
     init {
@@ -84,13 +90,14 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
         val open = e?.steps?.count { !it.done } ?: 0
         val more = if (e != null && open > 0) {
             val label = getApplication<Application>().resources.getQuantityString(R.plurals.rest_open, open, open)
-            NoticeMore(label) { splitRest(id) }
+            val note = getApplication<Application>().getString(R.string.rest_of, e.title.trim())
+            NoticeMore(label) { splitRest(id, note) }
         } else null
         run(Notice(R.string.notice_finished, short(e?.title ?: ""), undo = true, more = more, delayMs = if (quiet) 480 else 0)) { it.finish(id) }
     }
 
     /** The open steps of a finished task become a new task at the end of "Danach". */
-    fun splitRest(id: String) = run(Notice(R.string.notice_rest_added, undo = true)) { it.splitRest(id) }
+    fun splitRest(id: String, note: String) = run(Notice(R.string.notice_rest_added, undo = true)) { it.splitRest(id, note) }
 
     /** "Wartet": a mark on a focus task, which then goes to the end of "Danach". */
     fun setWaiting(id: String, waiting: Boolean) {
@@ -117,9 +124,9 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
     ) { it.capture(text, target).overview }
 
     // Typing: saved, but no step of its own for undo.
-    fun rename(id: String, title: String) = run(null) { it.rename(id, title) }
-    fun setNote(id: String, note: String) = run(null) { it.setNote(id, note) }
-    fun renameStep(id: String, step: String, text: String) = run(null) { it.renameStep(id, step, text) }
+    fun rename(id: String, title: String) = run(null, typing = true) { it.rename(id, title) }
+    fun setNote(id: String, note: String) = run(null, typing = true) { it.setNote(id, note) }
+    fun renameStep(id: String, step: String, text: String) = run(null, typing = true) { it.renameStep(id, step, text) }
 
     fun removeStep(id: String, step: String) = run(Notice(R.string.notice_step_removed, undo = true)) { it.removeStep(id, step) }
     fun addLink(id: String, target: String) = run(null, refused = R.string.notice_no_link) { it.addLink(id, target) }
@@ -156,16 +163,24 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
         synced++
     }
 
+    /** The app came to the front: what depends on the day ("Heute erledigt", ages) is looked up again. */
+    fun looked() {
+        today = LocalDate.now()
+        val t = tasks ?: return
+        viewModelScope.launch { overview = withContext(serial) { t.overview() } }
+    }
+
     /** Changes reach the core one after another, in the order they were made. */
     private val serial = Dispatchers.IO.limitedParallelism(1)
 
-    private fun run(done: Notice?, refused: Int? = null, change: (Tasks) -> Overview) {
+    /** [typing] is no step for undo, so a notice on screen stays right. */
+    private fun run(done: Notice?, refused: Int? = null, typing: Boolean = false, change: (Tasks) -> Overview) {
         val t = tasks ?: return
         viewModelScope.launch {
             try {
                 overview = withContext(serial) { change(t) }
                 onChange()
-                done?.let { notices.send(it) }
+                if (done != null || !typing) notices.send(done)
             } catch (e: FfiException.Refused) {
                 notices.send(if (refused != null) Notice(refused) else Notice(R.string.notice_failed, e.message ?: ""))
             } catch (e: FfiException) {

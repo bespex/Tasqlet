@@ -5,7 +5,6 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -21,8 +20,6 @@ import kotlin.math.roundToInt
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -95,7 +92,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.font.FontFamily
 import kotlinx.coroutines.delay
 
 /** What the task view can do; each goes through the core. */
@@ -155,7 +151,8 @@ fun TasksScreen(overview: Overview, actions: TaskActions, padding: PaddingValues
         actions.finish(e.id, true)
     }
     val holding = moment?.let { it.phase != Phase.RISE } ?: false
-    val queue = if (holding) focus else focus.drop(1)
+    // "Danach" without the finished task, which is still in the data until the core has answered.
+    val queue = if (holding) focus.filter { it.id != moment?.entry?.id } else focus.drop(1)
     Box(
         Modifier.fillMaxSize().pointerInput(Unit) {
             // Any touch cuts the sequence short; it is only observed, the touch goes on to its target.
@@ -182,7 +179,11 @@ fun TasksScreen(overview: Overview, actions: TaskActions, padding: PaddingValues
                     val slide = remember { Animatable(0f) }
                     LaunchedEffect(Unit) { delay(180); slide.animateTo(1f, tween(300)) }
                     val px = with(LocalDensity.current) { 24.dp.toPx() }
-                    Box(Modifier.graphicsLayer { translationX = if (reduced) 0f else px * slide.value; alpha = 1f - slide.value }) {
+                    // The same space below as the row it replaces, so "Danach" does not jump.
+                    Box(
+                        Modifier.graphicsLayer { translationX = if (reduced) 0f else px * slide.value; alpha = 1f - slide.value }
+                            .padding(bottom = 10.dp),
+                    ) {
                         Hero(m.entry, onFinish = {}, actions = actions)
                     }
                 } else {

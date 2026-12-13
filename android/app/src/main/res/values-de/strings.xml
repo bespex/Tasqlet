@@ -175,6 +175,7 @@
     <string name="notice_set_aside">Zurückgestellt: %1$s</string>
     <string name="notice_waiting">Wartet: %1$s</string>
     <string name="notice_unparked">Wieder eine gewöhnliche Idee</string>
+    <string name="rest_of">Rest von %1$s</string>
     <string name="notice_rest_added">Rest als neue Aufgabe angelegt</string>
     <plurals name="rest_open">
         <item quantity="one">%d Schritt offen: als neue Aufgabe</item>

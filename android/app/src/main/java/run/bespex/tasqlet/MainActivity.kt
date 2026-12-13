@@ -22,6 +22,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Row
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
@@ -92,10 +93,12 @@ fun App(model: TasksModel, sync: SyncModel) {
     val context = LocalContext.current
     val undoLabel = stringResource(R.string.undo)
     LaunchedEffect(model) {
-        model.notice.collect { n ->
+        // The latest notice replaces the one on screen at once: "Rückgängig" takes back the last change,
+        // so it must never stand beside the name of an earlier one.
+        model.notice.collectLatest { n ->
+            if (n == null) return@collectLatest
             val text = if (n.arg != null) context.getString(n.text, n.arg) else context.getString(n.text)
             if (n.delayMs > 0) kotlinx.coroutines.delay(n.delayMs)
-            snackbar.currentSnackbarData?.dismiss()
             val result = if (n.more == null) {
                 snackbar.showSnackbar(text, actionLabel = if (n.undo) undoLabel else null, duration = SnackbarDuration.Short)
             } else {
@@ -108,6 +111,7 @@ fun App(model: TasksModel, sync: SyncModel) {
     }
     LaunchedEffect(sync) { sync.notice.collect { model.say(it) } }
     LifecycleStartEffect(sync) {
+        model.looked()
         sync.looked()
         onStopOrDispose { sync.leaving() }
     }
@@ -179,7 +183,7 @@ fun App(model: TasksModel, sync: SyncModel) {
         when {
             error != null -> Text(stringResource(R.string.load_failed, error), modifier = Modifier.padding(padding).padding(24.dp))
             overview != null -> {
-                androidx.compose.runtime.CompositionLocalProvider(LocalOpenSearch provides { searching = true }) {
+                androidx.compose.runtime.CompositionLocalProvider(LocalOpenSearch provides { searching = true }, LocalToday provides model.today) {
                     when (tab) {
                         Tab.TASKS -> PullToSync(sync, padding) { TasksScreen(overview, actions, padding) }
                         Tab.IDEAS -> PullToSync(sync, padding) { IdeasScreen(overview, actions, padding) }
@@ -188,7 +192,7 @@ fun App(model: TasksModel, sync: SyncModel) {
                 }
                 BackHandler(enabled = tab != Tab.TASKS) { tab = Tab.TASKS }
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                    BottomBar(tab, { tab = it }, alert = sync.failure != null) { capturing = true }
+                    BottomBar(tab, { tab = it }, parked = overview.entries.count { it.parkedMs != null }, alert = sync.failure != null) { capturing = true }
                 }
                 val entry = open?.let { id -> overview.entries.find { it.id == id } }
                 AnimatedVisibility(

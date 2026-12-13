@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -84,7 +85,7 @@ enum class Tab { TASKS, IDEAS, SETTINGS }
  * right of it, so the "+" always stays in the middle (A42).
  */
 @Composable
-internal fun BottomBar(tab: Tab, select: (Tab) -> Unit, alert: Boolean, capture: () -> Unit) {
+internal fun BottomBar(tab: Tab, select: (Tab) -> Unit, parked: Int, alert: Boolean, capture: () -> Unit) {
     val line = tq.line
     // A calm strip on the page colour, parted from the list by a hairline (A38).
     Row(
@@ -94,7 +95,7 @@ internal fun BottomBar(tab: Tab, select: (Tab) -> Unit, alert: Boolean, capture:
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TabButton(stringResource(R.string.tab_tasks), tab == Tab.TASKS, Modifier.weight(1f), NavInView) { select(Tab.TASKS) }
-        TabButton(stringResource(R.string.tab_ideas), tab == Tab.IDEAS, Modifier.weight(1f), NavIdeas) { select(Tab.IDEAS) }
+        TabButton(stringResource(R.string.tab_ideas), tab == Tab.IDEAS, Modifier.weight(1f), NavIdeas, count = parked) { select(Tab.IDEAS) }
         PlusButton(Modifier, capture)
         Spacer(Modifier.weight(1f))
         // A dot on "Einstellungen" while the last sync failed.
@@ -118,7 +119,7 @@ internal fun BottomBar(tab: Tab, select: (Tab) -> Unit, alert: Boolean, capture:
  */
 @Composable
 private fun TabButton(
-    text: String, on: Boolean, modifier: Modifier, symbol: Symbol, onClick: () -> Unit,
+    text: String, on: Boolean, modifier: Modifier, symbol: Symbol, count: Int = 0, onClick: () -> Unit,
 ) {
     val ink = if (on) tq.ink else tq.muted
     val mark = if (on) tq.accent else tq.muted
@@ -132,7 +133,14 @@ private fun TabButton(
             .semantics { selected = on },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        SymbolIcon(symbol, ink, mark = mark, size = 28.dp, stroke = 1.7f)
+        Box {
+            SymbolIcon(symbol, ink, mark = mark, size = 28.dp, stroke = 1.7f)
+            // Quiet: only what was set aside is counted, ideas are not (A45).
+            if (count > 0) Text(
+                count.toString(), color = tq.muted, fontSize = 12.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.align(Alignment.TopStart).offset(x = 31.dp),
+            )
+        }
         // One line: a long word ("Einstellungen") shrinks a little instead of breaking.
         BasicText(
             text, maxLines = 1, modifier = Modifier.padding(top = 3.dp, start = 2.dp, end = 2.dp),
@@ -193,6 +201,9 @@ fun IdeasScreen(overview: Overview, actions: TaskActions, padding: PaddingValues
             }
         }
         if (ideas.isEmpty() && parked.isEmpty()) item(key = "empty") { Nothing("💡", stringResource(R.string.empty_ideas)) }
+        if (parked.isNotEmpty() && ideas.isNotEmpty()) {
+            item(key = "ideas") { Label(stringResource(R.string.tab_ideas), ideas.size) }
+        }
         items(ideas, key = { it.id }) { e ->
             SwipeRow(right = takeIntoFocus(e.id, actions), left = null) { IdeaCard(e) { actions.open(e.id) } }
         }

@@ -176,6 +176,7 @@
     <string name="notice_set_aside">Set aside: %1$s</string>
     <string name="notice_waiting">Waiting: %1$s</string>
     <string name="notice_unparked">Now an ordinary idea</string>
+    <string name="rest_of">Rest of %1$s</string>
     <string name="notice_rest_added">Rest added as a new task</string>
     <plurals name="rest_open">
         <item quantity="one">%d step open: as a new task</item>

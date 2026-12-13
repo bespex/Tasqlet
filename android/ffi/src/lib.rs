@@ -299,8 +299,11 @@ impl Tasks {
     }
 
     /// The open steps of a task that was just finished as a new task at the end of "Danach".
-    pub fn split_rest(&self, id_: String) -> Result<Overview, FfiError> {
-        self.act(Action::SplitRest(id(&id_)?))
+    pub fn split_rest(&self, id_: String, note: String) -> Result<Overview, FfiError> {
+        self.act(Action::SplitRest {
+            id: id(&id_)?,
+            note,
+        })
     }
 
     /// Take the last change back.
@@ -612,7 +615,7 @@ mod tests {
         let report = by_title(&o, "Write report").id.clone();
         let o = tasks.finish(report.clone()).unwrap();
         assert_eq!(o.done_today, 2);
-        let o = tasks.split_rest(report).unwrap();
+        let o = tasks.split_rest(report, "Rest of it".into()).unwrap();
         let focus: Vec<_> = o
             .entries
             .iter()
@@ -623,6 +626,7 @@ mod tests {
             Some("Write report (Rest)")
         );
         assert_eq!(by_title(&o, "Write report (Rest)").steps.len(), 2);
+        assert_eq!(by_title(&o, "Write report (Rest)").note, "Rest of it");
         let o = tasks.undo().unwrap();
         assert!(o.entries.iter().all(|e| e.title != "Write report (Rest)"));
         assert_eq!(tasks.undo().unwrap().done_today, 1);

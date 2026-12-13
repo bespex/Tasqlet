@@ -31,6 +31,9 @@ val TitleFont: FontFamily = FontFamily.Serif
 /** Opens the search from the logo; provided by the app, so every head can carry the logo (A42). */
 val LocalOpenSearch = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
 
+/** The day the ages are counted from; provided by the app, which looks again when it is opened. */
+val LocalToday = androidx.compose.runtime.compositionLocalOf<java.time.LocalDate> { java.time.LocalDate.now() }
+
 /**
  * The head of a view: the logo on the left, which is the search field; on the right a [title] and
  * below it a line of [detail], right-aligned.
@@ -60,7 +63,7 @@ fun Header(title: String, detail: String?) {
 fun sinceText(ms: Long): String {
     val zone = java.time.ZoneId.systemDefault()
     val days = java.time.temporal.ChronoUnit.DAYS.between(
-        java.time.Instant.ofEpochMilli(ms).atZone(zone).toLocalDate(), java.time.LocalDate.now(zone),
+        java.time.Instant.ofEpochMilli(ms).atZone(zone).toLocalDate(), LocalToday.current,
     ).coerceAtLeast(0).toInt()
     return when {
         days == 0 -> stringResource(R.string.since_today)
