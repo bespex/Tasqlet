@@ -104,7 +104,7 @@ Ziel: Desktop 0.7.0 und Android bauen auf demselben Core.
 Voraussetzung: 2.10, 2.11
 
 - [x] Entscheidung D53 (Zwischendurch und Delegieren entfallen; ersetzt D5 für `@`, D32 und D33 in diesen Teilen, Teile von D18, D22, D44, D45, D48, D51), `KONZEPT.md`, `README.md`, Karte in `CLAUDE.md`; Hinweis am Click-Dummy, dass das Bedienkonzept vorgeht.
-- [ ] Tasqlet-Android T42 gleich nach dem Core-Commit: Zwischendurch und die Sonderfälle für Delegiertes aus `ffi` und Oberfläche, `tasqlet.rev` nachziehen (bis dahin baut Android lokal nicht, weil es `../Tasqlet` als Pfad einbindet).
+- [x] Tasqlet-Android T42 gleich nach dem Core-Commit: Zwischendurch und die Sonderfälle für Delegiertes aus `ffi` und Oberfläche, `tasqlet.rev` nachziehen (bis dahin baut Android lokal nicht, weil es `../Tasqlet` als Pfad einbindet).
 - [ ] Texte und Bilder auf der Webseite (`../bespex.github.io`).
 - [ ] Release 0.7.0, nur auf ausdrücklichen Wunsch.
 
