@@ -177,18 +177,31 @@ impl<'t> Vault<'t> {
         if batch.changes.is_empty() {
             return Ok(());
         }
-        // A packet written before a crash, without the state saved, keeps its number: never
-        // write over an existing packet (A3).
-        let mine = format!("{ROOT}/ops/{}/", state.device());
-        let written = self
+        // A packet written before a crash or a broken round, without the state saved, keeps its
+        // number: never write over an existing packet (A3).
+        let device = state.device().to_owned();
+        let unknown: Vec<u64> = self
             .transport
-            .list(&mine)?
+            .list(&format!("{ROOT}/ops/{device}/"))?
             .iter()
             .filter_map(|k| parse_numbered(k, "ops").map(|(_, n)| n))
-            .max()
-            .unwrap_or(0);
-        let n = state.sent.max(written) + 1;
-        self.put_sealed(&packet_name(state.device(), n), batch)?;
+            .filter(|n| *n > state.sent)
+            .collect();
+        let n = unknown.iter().max().copied().unwrap_or(state.sent) + 1;
+        let name = packet_name(&device, n);
+        if unknown.is_empty() {
+            self.put_sealed(&name, batch)?;
+        } else {
+            // The clock does not know the stamps in it either. With the wall clock behind them, the
+            // new changes could carry the same ones, and the others would drop them as merged.
+            let mut sent = Vec::new();
+            for m in unknown {
+                sent.push(self.get_sealed::<Batch>(&packet_name(&device, m))?);
+            }
+            let mut batch = batch.clone();
+            state.restamp_after(&mut batch, &sent);
+            self.put_sealed(&name, &batch)?;
+        }
         state.sent = n;
         Ok(())
     }
@@ -568,6 +581,25 @@ mod tests {
         a.sync(&vault, 100);
         assert_eq!(t.list("tasqlet/ops/a/").unwrap().len(), 2);
         let mut b = Dev::new("b");
+        b.sync(&vault, 100);
+        assert_eq!(b.doc, a.doc);
+    }
+
+    /// The same with a wall clock behind the last stamp (another device is ahead): only the counter
+    /// moves, so without care the next change would carry the stamp of the lost packet.
+    #[test]
+    fn a_change_after_an_unsaved_packet_reaches_the_others_even_with_a_clock_behind() {
+        let (_d, t) = storage();
+        let vault = Vault::create(&t, "pw", FAST).unwrap();
+        let (mut a, mut b) = (Dev::new("a"), Dev::new("b"));
+        a.state.clock.wall += 60_000;
+        a.set("R/@", json!(true));
+        let saved = a.state.clone();
+        a.sync(&vault, 100);
+        b.sync(&vault, 100);
+        a.state = saved;
+        a.set("R/title", json!("after restart"));
+        a.sync(&vault, 100);
         b.sync(&vault, 100);
         assert_eq!(b.doc, a.doc);
     }

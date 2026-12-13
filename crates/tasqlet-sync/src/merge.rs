@@ -84,6 +84,29 @@ impl SyncState {
         self.batch(changes)
     }
 
+    /// Stamp the changes of `batch`, just observed here, later than everything in `sent`: own
+    /// batches this state does not know, because it was not saved after they went out.
+    pub(crate) fn restamp_after(&mut self, batch: &mut Batch, sent: &[Batch]) {
+        let mut clock = Clock::resume(self.clock.clone());
+        for at in sent.iter().flat_map(|b| &b.changes).map(|c| &c.at) {
+            clock.observe(at);
+        }
+        let now = clock.now();
+        for change in &mut batch.changes {
+            let old = std::mem::replace(&mut change.at, now.clone());
+            if let Some(known) = self.fields.get_mut(&change.path) {
+                if known.at == old {
+                    known.at = now.clone();
+                }
+                for s in known.concurrent.iter_mut().filter(|s| s.at == old) {
+                    s.at = now.clone();
+                }
+                known.concurrent.sort_by(|a, b| a.at.cmp(&b.at));
+            }
+        }
+        self.clock = clock.last().clone();
+    }
+
     /// Merge a batch of another device into `doc` (the local data, as observed last). Returns the
     /// paths whose value in `doc` changed.
     pub fn merge(&mut self, doc: &mut Doc, batch: &Batch, policy: &impl Policy) -> Vec<String> {
