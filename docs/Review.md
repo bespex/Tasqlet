@@ -5,9 +5,12 @@ Stand 2026-12-13. Geprüft wurden `docs/KONZEPT.md`, `docs/ENTSCHEIDUNGEN.md`, d
 für Maillet liegt in `../Maillet/docs/Review.md`; die Kennungen sind in beiden Dateien eigene (hier `R…`, dort `M…`).
 Bilder zu den Vorschlägen: `../.scratch/review-vorschau/index.html` (lokal, nicht im Repository).
 
+Die Empfehlungen sind am 2026-12-13 **angenommen**: Wo unten Varianten stehen, gilt die empfohlene; die anderen
+bleiben als Begründung stehen. Was beide Apps betrifft, steht im gemeinsamen Bedienkonzept (dort 0.1 und 9).
+
 **Nichts davon ist gebaut.** Dieses Dokument ist die Vorlage für die Umsetzung. Wer umsetzt, hält sich an
-`CLAUDE.md`: Core zuerst, neue Entscheidung in `docs/ENTSCHEIDUNGEN.md`, `KONZEPT.md` nachziehen, Aufgaben in
-`TODO.md` und Etappen in `ROADMAP.md` erst nach Freigabe anlegen.
+`CLAUDE.md`: Core zuerst, neue Entscheidung in `docs/ENTSCHEIDUNGEN.md`, `KONZEPT.md` nachziehen. Die
+Schritte stehen in `ROADMAP.md` (2.13 bis 2.16), für Android dort in E9.
 
 ## Die Ziele
 
@@ -23,29 +26,30 @@ Darüber steht: einfach und einheitlich zu bedienen, am Desktop und am Handy.
 
 | Nr. | Thema | Ziel | Stand |
 |---|---|---|---|
-| R1 | Zurückgestellte Aufgaben bleiben sichtbar | 1 | **Umsetzen**, Variante A empfohlen |
+| R1 | Zurückgestellte Aufgaben bleiben sichtbar | 1 | **Umsetzen**, Variante A |
 | R2 | Marke „wartet“ | 1 | **Umsetzen** |
-| R3 | Brücke von Maillet nach Tasqlet | 1 | Diskutieren |
-| R4 | Angefangenes sichtbar machen | 2 | Diskutieren, mit Vorschau |
+| R3 | Brücke von Maillet nach Tasqlet | 1 | Jetzt nur die Faustregel (A), Übergabe (B) später |
+| R4 | Angefangenes sichtbar machen | 2 | **Umsetzen**, Variante A (nur die Marke) |
 | R5 | Reste beim Abschluss | 2 | **Umsetzen** |
 | R6 | Der letzte Haken lädt zum Abschluss ein | 2, 3 | **Umsetzen** |
 | R7 | Der Moment des Erledigens | 3 | **Umsetzen** |
-| R8 | Die Spur: „Heute erledigt“ | 3 | **Umsetzen**, berührt D1 |
+| R8 | Die Spur: „Heute erledigt“ | 3 | **Umsetzen**, D1 ergänzen |
 | R9 | Belohnung dosieren | 3 | **Umsetzen** (Regel) |
 | R10 | Wortlaut der Meldungen | 3 | **Umsetzen** |
-| R11 | Widerspruch: Zähler mit „Ziel 0“ | 1, 3 | Entscheiden, Variante A empfohlen |
+| R11 | Widerspruch: Zähler mit „Ziel 0“ | 1, 3 | **Umsetzen**, Variante A |
 
-### Was du noch entscheiden musst
+### Entschieden am 2026-12-13
 
-| Nr. | Frage | Empfehlung |
+| Nr. | Frage | Entscheidung |
 |---|---|---|
 | R1 | Wo liegen zurückgestellte Aufgaben? | A: eigener Abschnitt oben im Reiter „Ideen“ |
 | R2 | Marke mit oder ohne Text „worauf“? | ohne Text beginnen |
-| R3 | Den Fall überhaupt betrachten? | ja, aber später und nur am Desktop |
+| R3 | Den Fall überhaupt betrachten? | ja, aber später und nur am Desktop; jetzt die Faustregel |
 | R4 | Marke „angefangen“, mit Hinweis? | Marke ja, Hinweis erst nach einer Woche Alltag |
 | R5 | Wohin geht der Rest? | ans Ende von „Danach“ |
 | R8 | Zählt „Heute erledigt“ als Auswertung (D1)? | nein, als Bestätigung; D1 um einen Satz ergänzen |
 | R11 | Was zeigt die Zahl im Tray? | A: bleibt, aber als Auskunft, nicht als Ziel |
+| R10 | Darf eine Meldung den Ablageort nennen? | nur, wenn man ihn gerade selbst gewählt hat, wie in Maillet |
 
 ---
 
@@ -115,7 +119,8 @@ Leitlinie sagt selbst, dass Warten normaler Alltag ist, zeigt es aber nirgends.
 - **An einer Zeile** bekommt sie die Marke und geht ebenfalls ans Ende. Von Hand lässt sie sich wieder verschieben.
 - **Darstellung:** Zeile tritt zurück (Text in `ink-2`), davor ein bernsteinfarbener Punkt und das Wort
   „wartet“, dahinter leise „seit 3 Tagen“. Bernstein ist in der Familie schon die Farbe für „wartet“; die Regel
-  „nie Farbe allein“ ist mit dem Wort erfüllt.
+  „nie Farbe allein“ ist mit dem Wort erfüllt. Der Punkt nennt den Zustand und sieht immer gleich aus, nach Alter wird
+  nichts gefärbt (wie Maillet M4).
 - **Beenden:** „In den Fokus nehmen“ nimmt die Marke weg (es geht weiter). An der Zeile schaltet die Sanduhr sie
   auch ohne Fokuswechsel aus.
 - **Zählen:** Wartende Aufgaben zählen nicht in der Zahl am Tray-Symbol und am Reiter und nicht für den Hinweis ab
@@ -132,7 +137,7 @@ Datenmodell (Core):
 - CLI: `tasqlet list` zeigt die Marke. MCP: nichts zu tun, die KI sieht nur #1, und #1 wartet nie.
 - Abgleich wie bei R1.
 
-**Offene Wahl: Text „worauf“.**
+**Text „worauf“: entschieden ist ohne Text.**
 
 - **Ohne Text (empfohlen für den Anfang):** Die Marke ist ein Klick. Worauf man wartet, steht wie heute in der
   Notiz.
@@ -143,7 +148,7 @@ Datenmodell (Core):
 **Fertig, wenn:** Eine Aufgabe lässt sich an Karte und Zeile als wartend kennzeichnen, steht danach leiser am
 Ende von „Danach“, zählt nicht im Tray, und „In den Fokus nehmen“ hebt die Marke auf.
 
-## R3 Brücke von Maillet nach Tasqlet (zu diskutieren)
+## R3 Brücke von Maillet nach Tasqlet
 
 **Die Frage.** Eine gemerkte Mail ist eine offene Aufgabe, die nicht in Tasqlet steht. Wer beide Apps nutzt, hat
 zwei Übersichten. Ist das ein Fall, den die Apps lösen sollen?
@@ -165,10 +170,10 @@ Offen bei B: Wie öffnet Tasqlet die Mail wieder (das geplante Schema `maillet:/
 Was bedeutet „Erledigt“ in Tasqlet für die Mail (nichts, sie liegt schon im Archiv)? Am Handy gibt es keinen
 Aufruf zwischen den Apps; dort ginge nur „Teilen → Tasqlet“ (steht in Tasqlet für Android unter „Später“).
 
-**Meine Empfehlung:** Jetzt Variante A, also die Faustregel in beide Konzepte schreiben. Variante B später und nur
+**Entschieden:** Jetzt Variante A, die Faustregel steht im gemeinsamen Bedienkonzept (9.4). Variante B später und nur
 am Desktop, zusammen mit K7 des Kits.
 
-## R4 Angefangenes sichtbar machen (zu diskutieren, mit Vorschau)
+## R4 Angefangenes sichtbar machen
 
 **Befund.** „In den Fokus nehmen“ ist billig, und es gibt höchstens ein „↩ zuletzt dran“. Nach drei Wechseln
 liegen drei angefangene Aufgaben in „Danach“, die sich von unberührten nur durch den Checklisten-Fortschritt
@@ -187,7 +192,9 @@ ruhig, „ohne es als Unterbrechung zu werten“. Eine Marke darf deshalb nicht 
 
 Die Vorschau zeigt A, B und C nebeneinander: `../.scratch/review-vorschau/index.html`, Abschnitt „Danach“.
 
-Falls gebaut wird: neues Feld `started_at`, gesetzt beim ersten Aktivieren, gelöscht bei „Zu Ideen“. „↩ zuletzt
+**Entschieden:** Variante A; ob der Hinweis aus B dazukommt, zeigt eine Woche Alltag.
+
+Datenmodell: neues Feld `started_at`, gesetzt beim ersten Aktivieren, gelöscht bei „Zu Ideen“. „↩ zuletzt
 dran“ bleibt daneben bestehen und hat Vorrang in der Anzeige. Zusammen mit „wartet“ (R2) zeigt die Zeile nur
 „wartet“. Der Hinweis aus B verschwindet wie der bei acht Einträgen, sperrt nichts und zählt Wartendes nicht mit.
 
@@ -289,7 +296,8 @@ Arbeit unsichtbar. Für Ziel 3 fehlt die Bestätigung über den Moment hinaus.
 - nichts davon im Tray.
 
 Das braucht eine neue Entscheidung in `docs/ENTSCHEIDUNGEN.md`, die D1 um diesen Satz ergänzt: „Die Zahl der
-heute erledigten Aufgaben ist Bestätigung, keine Auswertung.“ Ohne deine Zustimmung dazu wird R8 nicht gebaut.
+heute erledigten Aufgaben ist Bestätigung, keine Auswertung.“ So entschieden am 2026-12-13; der Eintrag entsteht mit
+dem Bau.
 
 **Variante B:** die Zahl in der Statusleiste links statt am Fuß der Liste. Sie ist dort immer sichtbar, steht aber
 neben technischen Zuständen (Speichern, Abgleich) und liest sich dann wie einer.
@@ -312,8 +320,8 @@ Regel für beide Apps, hier der Teil für Tasqlet:
 
 ## R10 Wortlaut der Meldungen
 
-**Regel.** Eine Meldung nennt die Sache und bestätigt die Handlung. Sie nennt keinen Ablageort und kein Wort aus
-der Technik. Titel werden auf etwa 40 Zeichen gekürzt.
+**Regel.** Eine Meldung nennt die Sache und bestätigt die Handlung. Den Ablageort nennt sie nur,
+wenn man ihn gerade selbst gewählt hat, und kein Wort aus der Technik (wie Maillet M8). Titel werden auf etwa 40 Zeichen gekürzt.
 
 | Anlass | heute | künftig (DE) | künftig (EN) |
 |---|---|---|---|
@@ -322,7 +330,7 @@ der Technik. Titel werden auf etwa 40 Zeichen gekürzt.
 | Zu Ideen, aus dem Fokus | „Zu Ideen gelegt“ | „Zurückgestellt: ‹Titel›“ (R1) | “Set aside: ‹title›” |
 | Zu Ideen, sonst | „Zu Ideen gelegt“ | bleibt | |
 | Wartet (R2) | – | „Wartet: ‹Titel›“ | “Waiting: ‹title›” |
-| Rest angelegt (R5) | – | „Rest steht unter „Danach““ | “The rest is under ‘Then’” |
+| Rest angelegt (R5) | – | „Rest als neue Aufgabe angelegt“ | “Rest added as a new task” |
 | Letzter Schritt (R6) | – | keine Meldung, nur der Puls | |
 
 Die Texte am Handy ziehen gleich (`strings.xml`).
@@ -351,9 +359,9 @@ Die Belohnung in Tasqlet kommt nicht aus der Zahl, sondern aus R7 und R8.
 |---|---|---|
 | 1 | R10 Wortlaut, R6 letzter Haken, R7 Moment, R9 Leerzustand | nur Oberfläche, klein, wirkt sofort auf Ziel 3 |
 | 2 | R5 Reste beim Abschluss | Core (`SplitRest`) und Meldung |
-| 3 | R2 „wartet“, danach R1 „Zurückgestellt“ | je ein Feld im Core, Abgleich, beide Oberflächen |
-| 4 | R8 „Heute erledigt“ | nach der Entscheidung zu D1 |
-| offen | R3, R4, R11 | nach dem Gespräch |
+| 3 | R2 „wartet“, R1 „Zurückgestellt“, R4 Marke „angefangen“, Zählung nach R11 | je ein Feld im Core, Abgleich, beide Oberflächen |
+| 4 | R8 „Heute erledigt“ | Oberfläche, mit neuer Entscheidung zu D1 |
+| später | R3 Variante B, R4 Variante B | mit K7 des Kits; nach einer Woche Alltag |
 
 Jedes Paket ist für sich abnehmbar. Paket 3 ändert das Datenformat und geht deshalb Desktop und Android gemeinsam
 an.

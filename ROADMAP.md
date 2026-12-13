@@ -110,6 +110,52 @@ Voraussetzung: 2.10, 2.11
 
 Prüfung: Desktop und Handy gleichen echte Daten ab und zeigen dieselben Einträge in derselben Reihenfolge unter denselben Namen.
 
+## 2.13: Der Moment des Erledigens
+Status: offen
+Ziel: Das Abschließen ist zu spüren: eigener Moment, klare Meldungen, einladender letzter Haken (`docs/Review.md` R6, R7, R9, R10).
+Voraussetzung: 2.11
+
+- [ ] Wortlaut der Meldungen nach R10, deutsch und englisch.
+- [ ] Letzter Haken: Der Knopf `✓` pulsiert einmal und bleibt gefüllt, die Fußleiste zeigt „Alle Schritte erledigt“ (R6).
+- [ ] Abfolge beim Erledigen mit Ruhe vor der nächsten Karte, jederzeit abzukürzen; grüner Punkt im Tray (R7).
+- [ ] Leerzustand mit mehr Raum; Regel zur Belohnung in `KONZEPT.md` §1.2 (R9).
+
+Prüfung: In der Browser-Vorschau zu sehen, mit einem Tastendruck abzukürzen, mit reduzierter Bewegung ohne Gleiten und Puls.
+
+## 2.14: Reste beim Abschluss
+Status: offen
+Ziel: Offene Schritte gehen beim Erledigen nicht verloren und halten es nicht auf (`docs/Review.md` R5).
+Voraussetzung: 2.13
+
+- [ ] Core: `SplitRest(id)` mit Tests (Schritte werden kopiert, ohne offene Schritte geschieht nichts).
+- [ ] Meldung mit zweiter Aktion „2 Schritte offen: als neue Aufgabe“, zehn Sekunden; dieselbe Aktion am erledigten Treffer in der Suche; Tooltip am `✓`.
+
+Prüfung: Ein Klick legt die Aufgabe mit genau den offenen Schritten ans Ende von „Danach“, zweimal Rückgängig stellt den alten Stand her.
+
+## 2.15: Wartet, Zurückgestellt, Angefangen
+Status: offen
+Ziel: Die Übersicht der offenen Aufgaben ist vollständig und sagt, was hängt (`docs/Review.md` R1, R2, R4, R11).
+Voraussetzung: 2.13; zusammen mit Tasqlet-Android T47, weil sich das Datenformat ändert
+
+- [ ] Vorab klären: Verliert ein Gerät mit älterem Stand die neuen Felder beim Schreiben? Falls ja, Vorgehen wie bei D53.
+- [ ] Core: `waiting_since`, `parked_at`, `started_at` mit Invarianten, Abgleich, Rückgängig und Tests.
+- [ ] „wartet“ an Karte und Zeile setzen und aufheben (R2).
+- [ ] Abschnitt „Zurückgestellt“ oben im Reiter „Ideen“, auch in Suche und CLI (R1).
+- [ ] Marke „angefangen“ als halb gefüllter Ring, ohne Hinweis (R4, Variante A).
+- [ ] Zahl an Tray und Reiter ohne Wartendes, Tooltip nennt es; die Zahl ist Auskunft, kein Ziel (R11).
+
+Prüfung: Zwei Geräte zeigen nach dem Synchronisieren dieselben Kennzeichen; Wartendes zählt nicht; eine frisch erfasste Idee steht nie unter „Zurückgestellt“.
+
+## 2.16: „Heute erledigt“
+Status: offen
+Ziel: Die Arbeit des Tages bleibt als leise Zahl sichtbar (`docs/Review.md` R8).
+Voraussetzung: 2.13
+
+- [ ] Entscheidung in `docs/ENTSCHEIDUNGEN.md`, die D1 ergänzt: Bestätigung, keine Auswertung.
+- [ ] Zeile am Fuß von „Im Blick“, Klick öffnet das Erledigte in der Suche; Zahl im Leerzustand.
+
+Prüfung: Die Zeile erscheint nach dem ersten Erledigen, zählt mit Rückgängig zurück und ist am nächsten Tag weg.
+
 ## 3.1: `tasqlet capture`
 Status: offen
 Ziel: Markierten Text oder eine markierte URL mit einem Aufruf übernehmen.
