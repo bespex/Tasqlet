@@ -2,7 +2,7 @@
   // The search (docs/KONZEPT.md 6.4, plan 1.10): a field, below it the hits with the words marked.
   // Without words it shows what was finished lately. A click unfolds a simple detail view with the
   // actions that bring it to any place, finished items too (D45). A filter limits it to open or finished.
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { File, Link, Mail, Search as SearchIcon, X } from "@lucide/svelte";
   import { search } from "../backend";
   import { dateLabel } from "../format";
@@ -19,16 +19,19 @@
     run,
     open,
     onclose,
+    initialScope = "all",
   }: {
     /** Changes whenever the items changed, so the hits are looked up again. */
     version: unknown;
     run: (change: Act, message?: string, follow?: Follow) => Promise<boolean>;
     open: (id: string, resource: string) => void;
     onclose: () => void;
+    /** The filter the search opens with, e.g. "done" from "Done today". */
+    initialScope?: SearchScope;
   } = $props();
 
   let query = $state("");
-  let scope = $state<SearchScope>("all");
+  let scope = $state<SearchScope>(untrack(() => initialScope));
   const scopes: { id: SearchScope; label: () => string }[] = [
     { id: "all", label: () => t("All") },
     { id: "open", label: () => t("Open") },

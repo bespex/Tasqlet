@@ -203,6 +203,7 @@ impl Data {
             "schema": SCHEMA_VERSION,
             "on_break": store.on_break(),
             "items": items,
+            "done_today": store.done_today(chrono::Local::now()),
             "load_error": problem.as_ref().map(|p| json!({
                 "message": p.message,
                 "backup": p.restorable.is_some(),

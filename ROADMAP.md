@@ -147,12 +147,12 @@ Voraussetzung: 2.13; zusammen mit Tasqlet-Android T47, weil sich das Datenformat
 Prüfung: Zwei Geräte zeigen nach dem Synchronisieren dieselben Kennzeichen; Wartendes zählt nicht; eine frisch erfasste Idee steht nie unter „Zurückgestellt“.
 
 ## 2.16: „Heute erledigt“
-Status: offen
+Status: erledigt
 Ziel: Die Arbeit des Tages bleibt als leise Zahl sichtbar (`docs/Review.md` R8).
 Voraussetzung: 2.13
 
-- [ ] Entscheidung in `docs/ENTSCHEIDUNGEN.md`, die D1 ergänzt: Bestätigung, keine Auswertung.
-- [ ] Zeile am Fuß von „Im Blick“, Klick öffnet das Erledigte in der Suche; Zahl im Leerzustand.
+- [x] Entscheidung in `docs/ENTSCHEIDUNGEN.md`, die D1 ergänzt: Bestätigung, keine Auswertung.
+- [x] Zeile am Fuß von „Im Blick“, Klick öffnet das Erledigte in der Suche; Zahl im Leerzustand.
 
 Prüfung: Die Zeile erscheint nach dem ersten Erledigen, zählt mit Rückgängig zurück und ist am nächsten Tag weg.
 

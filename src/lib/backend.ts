@@ -100,7 +100,9 @@ export async function schemaVersion(): Promise<number> {
 export async function loadSnapshot(include: string | null = null): Promise<Snapshot> {
   if (inTauri()) return invoke<Snapshot>("snapshot", { include });
   const s = mock.snapshot();
-  return { ...s, items: s.items.filter((i) => i.state !== "done" || i.id === include) };
+  const midnight = new Date().setHours(0, 0, 0, 0);
+  const done_today = s.items.filter((i) => i.state === "done" && i.done_at && Date.parse(i.done_at) >= midnight).length;
+  return { ...s, done_today, items: s.items.filter((i) => i.state !== "done" || i.id === include) };
 }
 
 /** Hides the popover; the app keeps running in the background. No-op in the browser. */

@@ -49,6 +49,8 @@ export interface Snapshot {
   schema: number;
   on_break: boolean;
   items: Item[];
+  /** How many tasks were finished today (local day): a confirmation, no goal (D57). */
+  done_today?: number;
   /** The data could not be loaded; the app runs read-only. */
   load_error?: LoadError | null;
   /** No tray host was found at startup (GNOME without the AppIndicator extension). */

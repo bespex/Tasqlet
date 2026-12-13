@@ -42,6 +42,9 @@ export const de: Record<string, string> = {
   "Done ({n} steps open)": "Erledigt ({n} Schritte offen)",
   "The open steps become a new task at the end of “Then”":
     "Die offenen Schritte werden eine neue Aufgabe am Ende von „Danach“",
+  "Done today: {n}": "Heute erledigt: {n}",
+  "{n} done": "{n} erledigt",
+  "Show what is done": "Das Erledigte zeigen",
   "All steps done": "Alle Schritte erledigt",
   Ctrl: "Strg",
   Idea: "Idee",

@@ -34,7 +34,7 @@
   import { showToast, type ToastMessage } from "./lib/toast.svelte";
   import { aiText } from "./lib/ai";
   import type { Follow } from "./lib/finish";
-  import type { Act, Item, Snapshot, SyncRunProblem } from "./lib/types";
+  import type { Act, Item, SearchScope, Snapshot, SyncRunProblem } from "./lib/types";
   import { runText } from "./lib/sync";
   import Notice from "./lib/ui/Notice.svelte";
   import ElaborateView from "./lib/ui/ElaborateView.svelte";
@@ -62,6 +62,7 @@
   const preview = !inTauri();
 
   const items = $derived(snapshot?.items ?? []);
+  const doneToday = $derived(snapshot?.done_today ?? 0);
   const focus = $derived(items.filter((i) => i.state === "focus").sort((a, b) => a.order - b.order));
   const tabs = $derived([
     { id: "focus", label: t("In view"), count: focus.length, icon: icons.view },
@@ -71,8 +72,11 @@
   let quick: QuickEntry;
   let queue = $state<Queue>();
 
-  function openSearch() {
+  /** The filter the search opens with: "Done today" leads to the finished ones. */
+  let searchScope = $state<SearchScope>("all");
+  function openSearch(scope: SearchScope = "all") {
     settings = false;
+    searchScope = scope;
     searching = true;
   }
   function openElab(id: string | null | undefined) {
@@ -458,6 +462,7 @@
           {run}
           open={(id, resource) => void openFor(id, resource)}
           onclose={closeSearch}
+          initialScope={searchScope}
         />
       {:else if view === "idea"}
         <IdeasView {items} {run} open={(id, resource) => void openFor(id, resource)} onelaborate={openElab} />
@@ -473,6 +478,7 @@
         {:else if focus.length === 0}
           <div class="empty">
             <p class="serif"><b>{t("Nothing pressing today.")}</b></p>
+            {#if doneToday > 0}<p class="today-n">{t("{n} done", { n: doneToday })}</p>{/if}
             <p>{t("Ctrl ⏎ in the quick entry puts a task into focus.")}</p>
           </div>
         {:else}
@@ -500,6 +506,12 @@
           {#if focus.length >= MANY_IN_FOCUS}
             <p class="quiet">{t("Is all of this urgent?")}</p>
           {/if}
+        {/if}
+        <!-- Confirms, does not evaluate (D57): no goal, no comparison, nothing at zero. -->
+        {#if doneToday > 0 && focus.length > 0}
+          <button class="today" title={t("Show what is done")} onclick={() => openSearch("done")}>
+            {t("Done today: {n}", { n: doneToday })}
+          </button>
         {/if}
       {/if}
     </div>
@@ -593,6 +605,21 @@
     overflow-x: hidden;
     overflow-y: auto;
     min-height: 0;
+  }
+  .today {
+    display: block;
+    margin: 12px auto 16px;
+    border: 0;
+    background: none;
+    font-size: 12.5px;
+    color: var(--sx-ink-3);
+  }
+  .today:hover {
+    color: var(--sx-ink-2);
+  }
+  .empty .today-n {
+    font-size: 14px;
+    margin-bottom: 18px;
   }
   .quiet {
     margin: 12px 16px;

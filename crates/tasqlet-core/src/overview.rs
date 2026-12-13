@@ -1,6 +1,8 @@
 //! The state at a glance, for the tray icon, its tooltip and the first menu line
 //! (`docs/KONZEPT.md` 4). Texts are made by the shell, which knows the language.
 
+use chrono::{DateTime, Local, NaiveTime, TimeZone, Utc};
+
 use crate::model::{Item, State};
 use crate::store::Store;
 
@@ -31,7 +33,32 @@ pub struct Overview<'a> {
     pub progress: Option<(usize, usize)>,
 }
 
+/// The start of the calendar day of `now` in local time, as a point in time. A day that has no
+/// midnight (a clock change at 00:00) starts at the first moment that exists.
+pub fn day_start(now: DateTime<Local>) -> DateTime<Utc> {
+    let midnight = now.date_naive().and_time(NaiveTime::MIN);
+    Local
+        .from_local_datetime(&midnight)
+        .earliest()
+        .map_or_else(|| now.with_timezone(&Utc), |at| at.with_timezone(&Utc))
+}
+
 impl Store {
+    /// How many items were finished since `start`, e.g. [`day_start`]. It confirms, it does not
+    /// evaluate (D55, D57): no goal, no comparison, no series. Undo counts back by itself, since
+    /// only items that are `done` now are counted.
+    pub fn done_since(&self, start: DateTime<Utc>) -> usize {
+        self.items()
+            .iter()
+            .filter(|it| it.state == State::Done && it.done_at.is_some_and(|at| at >= start))
+            .count()
+    }
+
+    /// How many items were finished today (local calendar day).
+    pub fn done_today(&self, now: DateTime<Local>) -> usize {
+        self.done_since(day_start(now))
+    }
+
     /// The state at a glance.
     pub fn overview(&self) -> Overview<'_> {
         let focus = self.list(State::Focus);
@@ -95,5 +122,30 @@ mod tests {
         assert_eq!(o.current.map(|it| it.title.as_str()), Some("b"));
         assert_eq!(o.next, None);
         assert_eq!(o.progress, None);
+    }
+
+    #[test]
+    fn done_today_counts_the_local_day_and_counts_back_on_undo() {
+        use chrono::Duration;
+        let now = Local::now();
+        let start = day_start(now);
+        assert!(start <= now.with_timezone(&Utc));
+        assert!(now.with_timezone(&Utc) - start < Duration::hours(25));
+        let mut s = Store::new();
+        let (a, b, c) = (
+            add(&mut s, "a", Target::Focus, 0),
+            add(&mut s, "b", Target::Focus, 0),
+            add(&mut s, "c", Target::Idea, 0),
+        );
+        assert_eq!(s.done_today(now), 0);
+        s.finish(a, start + Duration::minutes(1)).unwrap();
+        s.finish(b, start - Duration::minutes(1)).unwrap(); // yesterday
+        assert_eq!(s.done_today(now), 1);
+        s.finish(c, start + Duration::minutes(2)).unwrap();
+        assert_eq!(s.done_since(start), 2);
+        // Back to focus: no longer counted.
+        s.send_to(a, crate::List::Focus, start + Duration::minutes(3))
+            .unwrap();
+        assert_eq!(s.done_since(start), 1);
     }
 }
