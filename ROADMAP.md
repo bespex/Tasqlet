@@ -123,12 +123,12 @@ Voraussetzung: 2.11
 Prüfung: In der Browser-Vorschau zu sehen, mit einem Tastendruck abzukürzen, mit reduzierter Bewegung ohne Gleiten und Puls.
 
 ## 2.14: Reste beim Abschluss
-Status: offen
+Status: erledigt
 Ziel: Offene Schritte gehen beim Erledigen nicht verloren und halten es nicht auf (`docs/Review.md` R5).
 Voraussetzung: 2.13
 
-- [ ] Core: `SplitRest(id)` mit Tests (Schritte werden kopiert, ohne offene Schritte geschieht nichts).
-- [ ] Meldung mit zweiter Aktion „2 Schritte offen: als neue Aufgabe“, zehn Sekunden; dieselbe Aktion am erledigten Treffer in der Suche; Tooltip am `✓`.
+- [x] Core: `SplitRest(id)` mit Tests (Schritte werden kopiert, ohne offene Schritte geschieht nichts).
+- [x] Meldung mit zweiter Aktion „2 Schritte offen: als neue Aufgabe“, zehn Sekunden; dieselbe Aktion am erledigten Treffer in der Suche; Tooltip am `✓`.
 
 Prüfung: Ein Klick legt die Aufgabe mit genau den offenen Schritten ans Ende von „Danach“, zweimal Rückgängig stellt den alten Stand her.
 

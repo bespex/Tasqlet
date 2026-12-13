@@ -122,6 +122,7 @@ Innerhalb von `focus`:
 | **Als Nächstes** (`⤒`, `Alt+Pos1`) | Eintrag auf #2, die aktuelle Arbeit bleibt. |
 | **Verschieben** (Griff, `Alt+↑/↓`) | nur innerhalb von #2 … n. |
 | **Erledigt** (`✓`, nur an der Fokus-Karte und in der Ausarbeitung) | `done`, `done_at`. Steht er auf #1, rückt #2 als „Bereit“ nach. |
+| **Rest als neue Aufgabe** (Meldung nach `✓` oder Treffer unter „Zuletzt erledigt“, nur wenn Schritte offen waren) | Eine neue Aufgabe „‹Titel› (Rest)“ am Ende von „Danach“: die offenen Schritte (kopiert, nicht verschoben), alle Arbeitsmittel als Kopie, in der Notiz „Rest von ‹Titel›“. Der erledigte Eintrag bleibt unverändert (D56). |
 | **Danach** / „Ans Ende von „Danach““ | ans Ende der Fokus-Liste. |
 | **Zu Ideen** (Karte, Zeile, Suche, Ausarbeitung) | `idea`, `active` und `last_active` fallen weg. |
 | **Pause / Weiter** | `on_break` an oder aus. |

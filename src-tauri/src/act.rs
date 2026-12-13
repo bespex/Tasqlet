@@ -25,6 +25,10 @@ pub enum Act {
     Finish {
         id: Id,
     },
+    /// The open steps of a finished item as a new task (D56).
+    SplitRest {
+        id: Id,
+    },
     Pause,
     Resume,
     SendTo {
@@ -107,6 +111,7 @@ impl Act {
         match self {
             Act::Start { id } => Action::Start(id),
             Act::Finish { id } => Action::Finish(id),
+            Act::SplitRest { id } => Action::SplitRest(id),
             Act::Pause => Action::Pause,
             Act::Resume => Action::Resume,
             Act::SendTo { id, to } => Action::SendTo { id, list: list(to) },

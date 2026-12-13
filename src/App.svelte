@@ -33,6 +33,7 @@
   import { MANY_IN_FOCUS } from "./lib/queue";
   import { showToast, type ToastMessage } from "./lib/toast.svelte";
   import { aiText } from "./lib/ai";
+  import type { Follow } from "./lib/finish";
   import type { Act, Item, Snapshot, SyncRunProblem } from "./lib/types";
   import { runText } from "./lib/sync";
   import Notice from "./lib/ui/Notice.svelte";
@@ -261,7 +262,7 @@
   }
 
   /** Carries out a change from the work card; with a message it is shown, with "Undo". */
-  async function run(change: Act, message?: string): Promise<boolean> {
+  async function run(change: Act, message?: string, follow?: Follow): Promise<boolean> {
     // Finishing the task in view is a moment (docs/Review.md R7). The core changes at once; the
     // sequence is only what is drawn, and any key or click ends it.
     const finishing = change.kind === "finish" && !elab && focus[0]?.id === change.id ? focus[0] : null;
@@ -277,7 +278,8 @@
     }
     lastFinished = change.kind === "finish" ? change.id : null;
     if (message) {
-      const toast = { text: message, undo: () => void undoLast() };
+      const toast: ToastMessage = { text: message, undo: () => void undoLast() };
+      if (follow) toast.more = { label: follow.label, run: () => void run(follow.change, follow.message) };
       if (finishing && moment) moment.toast = toast;
       else showToast(toast);
     }

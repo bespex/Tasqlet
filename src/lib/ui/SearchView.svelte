@@ -7,6 +7,7 @@
   import { search } from "../backend";
   import { dateLabel } from "../format";
   import { t } from "../i18n";
+  import { openSteps, restFollow, restLabel, type Follow } from "../finish";
   import { icons, placeName, placeOf } from "../places";
   import { searchTerms } from "../mock-search";
   import type { Act, Item, SearchResult, SearchScope } from "../types";
@@ -21,7 +22,7 @@
   }: {
     /** Changes whenever the items changed, so the hits are looked up again. */
     version: unknown;
-    run: (change: Act, message?: string) => Promise<boolean>;
+    run: (change: Act, message?: string, follow?: Follow) => Promise<boolean>;
     open: (id: string, resource: string) => void;
     onclose: () => void;
   } = $props();
@@ -83,6 +84,10 @@
     return line ? (line.length > 110 ? `${line.slice(0, 110)} …` : line.trim()) : "";
   }
 
+  function splitRest(item: Item) {
+    const follow = restFollow(item);
+    if (follow) void run(follow.change, follow.message);
+  }
   const takeOver = (item: Item) => run({ kind: "start", id: item.id }, t("In focus"));
   const sendTo = (item: Item, to: "focus" | "idea", message: string) =>
     run({ kind: "send_to", id: item.id, to }, message);
@@ -161,6 +166,14 @@
               </div>
             {/if}
             <div class="acts">
+              {#if item.state === "done" && openSteps(item) > 0}
+                <button
+                  title={t("The open steps become a new task at the end of “Then”")}
+                  onclick={() => splitRest(item)}
+                >
+                  <icons.end size={14} />{restLabel(openSteps(item))}
+                </button>
+              {/if}
               {#if !item.active}
                 <button class="primary" onclick={() => takeOver(item)}>
                   <icons.now size={14} />{t("Take into focus")}

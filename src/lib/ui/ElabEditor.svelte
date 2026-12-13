@@ -7,7 +7,7 @@
   import { Check, GripVertical, Plus, Trash2, X } from "@lucide/svelte";
   import { dateLabel, parseDay } from "../format";
   import { t } from "../i18n";
-  import { short } from "../text";
+  import { finishOutcome, type Follow } from "../finish";
   import { mergeNote } from "../note";
   import { icons } from "../places";
   import { dropIndex, moveDelta } from "../queue";
@@ -23,7 +23,7 @@
     item: Item;
     /** Throw the item away (undo brings it back). */
     ondelete: () => void;
-    run: (change: Act, message?: string) => Promise<boolean>;
+    run: (change: Act, message?: string, follow?: Follow) => Promise<boolean>;
     open: (resource: string) => void;
   } = $props();
 
@@ -48,8 +48,10 @@
   // --- status ---
   const changeState = (to: State) => {
     if (to === item.state) return;
-    if (to === "done") void run({ kind: "finish", id: item.id }, t("Done: {title}", { title: short(item.title) }));
-    else void run({ kind: "send_to", id: item.id, to });
+    if (to === "done") {
+      const { message, follow } = finishOutcome(item);
+      void run({ kind: "finish", id: item.id }, message, follow);
+    } else void run({ kind: "send_to", id: item.id, to });
   };
   // --- date: typed, no native picker ---
   let day = $state("");

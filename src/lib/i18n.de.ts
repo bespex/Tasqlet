@@ -35,6 +35,13 @@ export const de: Record<string, string> = {
     "Dieselbe Auswahl wie in jeder be spex-App. Ein Klick wendet sie sofort an.",
   "Saved as idea": "Als Idee gespeichert",
   "Done: {title}": "Erledigt: {title}",
+  "1 step open: as a new task": "1 Schritt offen: als neue Aufgabe",
+  "{n} steps open: as a new task": "{n} Schritte offen: als neue Aufgabe",
+  "Rest added as a new task": "Rest als neue Aufgabe angelegt",
+  "Done (1 step open)": "Erledigt (1 Schritt offen)",
+  "Done ({n} steps open)": "Erledigt ({n} Schritte offen)",
+  "The open steps become a new task at the end of “Then”":
+    "Die offenen Schritte werden eine neue Aufgabe am Ende von „Danach“",
   "All steps done": "Alle Schritte erledigt",
   Ctrl: "Strg",
   Idea: "Idee",

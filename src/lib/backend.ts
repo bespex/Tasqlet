@@ -336,6 +336,29 @@ export async function act(change: Act): Promise<void> {
       item.done_at = now;
       break;
     }
+    case "split_rest": {
+      const done = find(change.id);
+      const open = done.checklist.filter((c) => !c.done);
+      if (done.state !== "done") throw new Error("not applicable");
+      if (!open.length) break;
+      items.push({
+        ...structuredClone(done),
+        id: newId("m"),
+        title: `${done.title.trim()} (Rest)`,
+        state: "focus",
+        active: false,
+        last_active: false,
+        order: 9999,
+        note: `Rest von ${done.title.trim()}`,
+        checklist: open.map((c) => ({ id: newId("mc"), text: c.text, done: false })),
+        resources: done.resources.map((r) => ({ ...r, id: newId("mr"), used_at: null })),
+        date: null,
+        created_at: now,
+        updated_at: now,
+        done_at: null,
+      });
+      break;
+    }
     case "pause":
       if (!items.some((i) => i.active)) throw new Error("no active item");
       snap.on_break = true;

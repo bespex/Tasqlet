@@ -8,7 +8,7 @@
   import { t } from "../i18n";
   import { mergeNote } from "../note";
   import { icons } from "../places";
-  import { short } from "../text";
+  import { doneTitle, finishOutcome, type Follow } from "../finish";
   import type { Act, Item } from "../types";
   import Chip from "./Chip.svelte";
   import Section from "./Section.svelte";
@@ -35,7 +35,7 @@
     /** Opens the elaboration of this task. */
     onelaborate: () => void;
     /** Carries out a change; `message` is the feedback line (with "Undo") on success. Resolves to success. */
-    run: (change: Act, message?: string) => Promise<boolean>;
+    run: (change: Act, message?: string, follow?: Follow) => Promise<boolean>;
   } = $props();
 
   /** The note grows with its text up to five lines (20 px each, plus padding and border), then scrolls. */
@@ -172,7 +172,10 @@
   }
   onDestroy(flushNote);
 
-  const finish = () => run({ kind: "finish", id: item.id }, t("Done: {title}", { title: short(item.title) }));
+  const finish = () => {
+    const { message, follow } = finishOutcome(item);
+    return run({ kind: "finish", id: item.id }, message, follow);
+  };
   const go = () => (ready ? run({ kind: "start", id: item.id }) : finish());
 </script>
 
@@ -226,7 +229,7 @@
         class:full={allDone && !ready}
         class:pulse
         class:finished
-        title={ready ? t("Start (Enter)") : t("Done")}
+        title={ready ? t("Start (Enter)") : doneTitle(item)}
         aria-label={ready ? t("Start") : t("Done")}
         onclick={go}
       >
@@ -236,7 +239,7 @@
 
     <div class="tools">
       {#if ready}
-        <button class="rb" class:full={allDone} title={t("Done")} aria-label={t("Done")} onclick={finish}>
+        <button class="rb" class:full={allDone} title={doneTitle(item)} aria-label={t("Done")} onclick={finish}>
           <Check size={14} />
         </button>
       {:else}

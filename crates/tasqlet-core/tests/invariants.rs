@@ -17,6 +17,8 @@ enum Step {
     ToNext(usize),
     MoveBy(usize, i32),
     Finish(usize),
+    AddCheck(usize, String),
+    SplitRest(usize),
     SendTo(usize, u8),
     Pause,
     Resume,
@@ -33,6 +35,8 @@ fn step() -> impl Strategy<Value = Step> {
         2 => idx.prop_map(Step::ToNext),
         2 => (idx, -3i32..=3).prop_map(|(i, d)| Step::MoveBy(i, d)),
         2 => idx.prop_map(Step::Finish),
+        2 => (idx, "[x-z]{1,2}").prop_map(|(i, t)| Step::AddCheck(i, t)),
+        2 => idx.prop_map(Step::SplitRest),
         2 => (idx, 0u8..2).prop_map(|(i, l)| Step::SendTo(i, l)),
         1 => Just(Step::Pause),
         1 => Just(Step::Resume),
@@ -65,6 +69,8 @@ fn resolve(step: Step, ids: &[Id]) -> Option<Action> {
             delta,
         },
         Step::Finish(i) => Action::Finish(pick(i)?),
+        Step::AddCheck(i, text) => Action::AddCheck { id: pick(i)?, text },
+        Step::SplitRest(i) => Action::SplitRest(pick(i)?),
         Step::SendTo(i, l) => {
             let list = [List::Focus, List::Idea][l as usize];
             Action::SendTo { id: pick(i)?, list }

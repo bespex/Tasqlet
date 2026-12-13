@@ -15,6 +15,7 @@ enum Step {
     ToNext(usize),
     MoveBy(usize, i32),
     Finish(usize),
+    SplitRest(usize),
     SendTo(usize, u8),
     Rename(usize, String),
     SetNote(usize, String),
@@ -39,6 +40,7 @@ fn step() -> impl Strategy<Value = Step> {
         1 => i.prop_map(Step::ToNext),
         2 => (i, -2i32..=2).prop_map(|(i, d)| Step::MoveBy(i, d)),
         3 => i.prop_map(Step::Finish),
+        2 => i.prop_map(Step::SplitRest),
         2 => (i, 0u8..2).prop_map(|(i, l)| Step::SendTo(i, l)),
         2 => (i, "[x-z]{1,3}").prop_map(|(i, t)| Step::Rename(i, t)),
         3 => (i, "[p-r ]{0,5}").prop_map(|(i, n)| Step::SetNote(i, n)),
@@ -82,6 +84,7 @@ fn act(store: &mut Store, step: Step, n: i64) {
         Step::ToNext(i) => pick(i).map(Action::ToNext),
         Step::MoveBy(i, delta) => pick(i).map(|id| Action::MoveBy { id, delta }),
         Step::Finish(i) => pick(i).map(Action::Finish),
+        Step::SplitRest(i) => pick(i).map(Action::SplitRest),
         Step::SendTo(i, l) => {
             let list = [List::Focus, List::Idea][l as usize];
             pick(i).map(|id| Action::SendTo { id, list })

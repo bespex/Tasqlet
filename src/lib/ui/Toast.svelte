@@ -8,6 +8,11 @@
   let { message }: { message?: ToastMessage } = $props();
   const shown = $derived(message ?? toast.current);
 
+  function more() {
+    const run = shown?.more?.run;
+    if (!message) hideToast();
+    run?.();
+  }
   function undo() {
     const run = shown?.undo;
     if (!message) hideToast();
@@ -19,6 +24,9 @@
   <div class="toast" class:fixed={!!message} role="status">
     {#if shown.badge}<b class="badge">{shown.badge}</b>{/if}
     <span>{shown.text}</span>
+    {#if shown.more}
+      <button class="more" onclick={more}>{shown.more.label}</button>
+    {/if}
     {#if shown.undo}
       <button onclick={undo}><Undo2 size={14} />{t("Undo")}</button>
     {/if}

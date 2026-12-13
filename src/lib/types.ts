@@ -88,6 +88,7 @@ export interface Captured {
 export type Act =
   | { kind: "start"; id: string }
   | { kind: "finish"; id: string }
+  | { kind: "split_rest"; id: string }
   | { kind: "pause" }
   | { kind: "resume" }
   | { kind: "send_to"; id: string; to: "focus" | "idea" }
