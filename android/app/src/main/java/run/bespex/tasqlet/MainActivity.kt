@@ -98,14 +98,24 @@ fun App(model: TasksModel, sync: SyncModel) {
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var tab by rememberSaveable { mutableStateOf(Tab.TASKS) }
     var capturing by rememberSaveable { mutableStateOf(false) }
+    // The logo in every head opens the search over the area of the view it is in (A42).
+    var searching by rememberSaveable { mutableStateOf(false) }
     val actions = remember(model) {
-        TaskActions(model::start, model::finish, model::toggleStep, model::addStep, cannotOpen) { open = it }
+        TaskActions(model::start, model::finish, model::toggleStep, model::addStep, model::toIdeas, cannotOpen) { open = it }
+    }
+    // The logo is not known as a field: say so once.
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("hints", android.content.Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("search", false)) {
+            prefs.edit().putBoolean("search", true).apply()
+            model.say(R.string.search_hint_first)
+        }
     }
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = tq.page,
         snackbarHost = {
-            // In the detail view the notice sits above the bar with "Jetzt" and "Erledigt".
+            // In the detail view the notice sits above the bar with "In den Fokus nehmen" and "Erledigt".
             val lift by animateDpAsState(if (open != null) DETAIL_BAR else PLUS_ROOM, label = "lift")
             SnackbarHost(snackbar, Modifier.padding(bottom = lift)) { data ->
                 // Swiped aside, the notice goes away at once.
@@ -130,11 +140,12 @@ fun App(model: TasksModel, sync: SyncModel) {
         when {
             error != null -> Text(stringResource(R.string.load_failed, error), modifier = Modifier.padding(padding).padding(24.dp))
             overview != null -> {
-                when (tab) {
-                    Tab.TASKS -> PullToSync(sync, padding) { TasksScreen(overview, actions, padding) }
-                    Tab.IDEAS -> PullToSync(sync, padding) { IdeasScreen(overview, padding) { open = it } }
-                    Tab.SEARCH -> SearchScreen(overview, model::search, padding) { open = it }
-                    Tab.SETTINGS -> SettingsScreen(padding, sync, model::say)
+                androidx.compose.runtime.CompositionLocalProvider(LocalOpenSearch provides { searching = true }) {
+                    when (tab) {
+                        Tab.TASKS -> PullToSync(sync, padding) { TasksScreen(overview, actions, padding) }
+                        Tab.IDEAS -> PullToSync(sync, padding) { IdeasScreen(overview, actions, padding) }
+                        Tab.SETTINGS -> SettingsScreen(padding, sync, model::say)
+                    }
                 }
                 BackHandler(enabled = tab != Tab.TASKS) { tab = Tab.TASKS }
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -150,6 +161,14 @@ fun App(model: TasksModel, sync: SyncModel) {
                     var shown by remember { mutableStateOf(entry) }
                     if (entry != null) shown = entry
                     shown?.let { DetailScreen(it, model, padding, cannotOpen) { open = null } }
+                }
+                AnimatedVisibility(
+                    visible = searching,
+                    enter = slideInVertically { it / 10 } + fadeIn(),
+                    exit = slideOutVertically { it / 10 } + fadeOut(),
+                ) {
+                    // The hit opens in the detail view and the search stays behind it.
+                    SearchScreen(overview, model::search, tab, padding, { open = it }) { searching = false }
                 }
                 AnimatedVisibility(
                     visible = capturing,

@@ -28,8 +28,8 @@ koppelt per QR-Code (A27 bis A29). E6, die Android-App, läuft: T33 bestätigt d
 
 - Nur das Datenmodell des Desktops, keine eigene Fachlogik in Kotlin. Zusammenführen, Verschlüsseln,
   Invarianten und Parser liegen in Rust (`tasqlet-core`, `tasqlet-sync`), mit Tests und ohne GUI.
-- Delegieren gibt es auf dem Handy nicht; delegierte Einträge sind unsichtbar, bleiben beim Abgleich aber
-  unverändert erhalten.
+- „Zwischendurch“ und „Delegiert“ gibt es nicht mehr (A44, Tasqlet D53); alte Einträge macht der Core zu Aufgaben
+  am Ende von „Danach“.
 - Ende-zu-Ende verschlüsselt, immer. Zugangsdaten und Schlüssel nie in Dateien, Logs oder im Repository,
   auf dem Handy im Android-Keystore.
 - Die Anbieterliste (`../Data/storage-providers/`) enthält nur Daten und öffentliche Angaben, nie
@@ -85,7 +85,7 @@ Die Anbieterliste wird in `../Data` geprüft (`python3 scripts/validate.py`).
 | `docs/KONZEPT.md`, `docs/ENTSCHEIDUNGEN.md`, `docs/click-dummy/` | Konzept, Entscheidungen `A1 …`, Click-Dummy (Zielbild der Oberfläche) |
 | `ROADMAP.md`, `TODO.md` | Etappen E1 …, Aufgaben und offene Punkte T1 … |
 | `app/` | Android-App (`run.bespex.tasqlet`, Kotlin, Compose, ab Android 13); `app/build.gradle.kts` baut den Core mit `cargo-ndk` und erzeugt die Anbindung |
-| `ffi/` | Crate `tasqlet-ffi`: Brücke zum Core über UniFFI, ohne eigene Fachlogik; zeigt nur Offenes, nichts Delegiertes |
+| `ffi/` | Crate `tasqlet-ffi`: Brücke zum Core über UniFFI, ohne eigene Fachlogik; zeigt nur Offenes |
 | `tasqlet.rev`, `.github/workflows/ci.yml` | Commit von `../Tasqlet`, gegen den App und CI bauen; CI baut Core und APK |
 | `../Data/storage-providers/` | Anbieterliste (Repository `Data`, öffentlich), von der App über die Raw-Adresse von `main` geladen, mit mitgelieferter Kopie |
 | `../Tasqlet/crates/tasqlet-sync/`, `../Tasqlet/crates/tasqlet-core/src/sync.rs` | Abgleich: Transport, Ordner und S3, Uhr, Änderungen, Zusammenführen, Tresor; Tasqlet-Regeln und `sync_round` |

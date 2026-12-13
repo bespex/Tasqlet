@@ -1,6 +1,6 @@
 # ROADMAP: Tasqlet auf Android
 
-Ziel: Dieselben Aufgaben und Ideen wie am Desktop auf dem Handy sehen und ändern (außer Delegieren), abgeglichen über selbst gewählten Speicher, Ende-zu-Ende verschlüsselt (Vorgabe `docs/KONZEPT.md`, Zielbild `docs/click-dummy/`).
+Ziel: Dieselben Aufgaben und Ideen wie am Desktop auf dem Handy sehen und ändern, abgeglichen über selbst gewählten Speicher, Ende-zu-Ende verschlüsselt (Vorgabe `docs/KONZEPT.md`, Zielbild `docs/click-dummy/`).
 
 Stand: 2026-12-11
 
@@ -40,7 +40,7 @@ Ergebnis: Am Desktop lässt sich der Abgleich einrichten (A27), er läuft im Hin
 
 Status: in Arbeit
 
-Ziel: Auf dem Handy alles sehen (außer Delegiertem), die aktuelle Aufgabe bearbeiten, abhaken, neue Aufgaben und Ideen anlegen, abgeglichen mit dem Desktop.
+Ziel: Auf dem Handy alles sehen, die aktuelle Aufgabe bearbeiten, abhaken, neue Aufgaben und Ideen anlegen, abgeglichen mit dem Desktop.
 
 Voraussetzung: E5
 

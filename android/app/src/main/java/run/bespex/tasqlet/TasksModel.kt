@@ -58,6 +58,7 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** "In den Fokus nehmen": the entry becomes the active task on #1 (A42). */
     fun start(id: String) = run(Notice(R.string.notice_started, undo = true)) { it.start(id) }
     fun finish(id: String) = run(Notice(R.string.notice_finished, undo = true)) { it.finish(id) }
     fun toggleStep(id: String, step: String) = run(null) { it.toggleStep(id, step) }
@@ -70,7 +71,6 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
             when (target) {
                 CaptureTarget.NOW -> R.string.notice_started
                 CaptureTarget.FOCUS -> R.string.notice_to_focus
-                CaptureTarget.INTERMEZZO -> R.string.notice_captured_between
                 CaptureTarget.IDEA -> R.string.notice_captured_idea
             },
             undo = true,
@@ -89,12 +89,13 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
         Notice(
             when (list) {
                 ListKind.FOCUS -> R.string.notice_to_focus
-                ListKind.INTERMEZZO -> R.string.notice_to_between
                 ListKind.IDEA -> R.string.notice_to_idea
             },
             undo = true,
         ),
     ) { it.sendTo(id, list) }
+    /** "Zu Ideen": the swipe to the left (A42). */
+    fun toIdeas(id: String) = sendTo(id, ListKind.IDEA)
     fun delete(id: String) = run(Notice(R.string.notice_deleted, undo = true)) { it.delete(id) }
 
     /** Ids of the open entries that match [query], best first. */

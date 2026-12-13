@@ -1,28 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Tasqlet</string>
-    <plurals name="sub_focus">
-        <item quantity="one">%d in focus</item>
-        <item quantity="other">%d in focus</item>
-    </plurals>
-    <plurals name="sub_between">
-        <item quantity="one">%d in between</item>
-        <item quantity="other">%d in between</item>
-    </plurals>
-    <string name="sub_free">Nothing pressing today.</string>
-    <string name="empty_focus">Nothing in focus.\nTap + to get going.</string>
+    <string name="empty_focus">Nothing pressing today.\nTap + to get going.</string>
     <string name="in_focus">In focus</string>
     <string name="ready">Ready</string>
     <string name="steps_done">%1$d of %2$d done</string>
     <string name="add_step">Add a step</string>
     <string name="finish">Done</string>
-    <string name="take_over">Now</string>
-    <string name="label_after">After that</string>
-    <string name="label_between">In between</string>
+    <string name="take_over">Take into focus</string>
+    <string name="label_after">Then</string>
     <string name="last_active">last worked on</string>
-    <string name="swipe_hint">← done · swipe · now →</string>
+    <string name="swipe_hint">← to ideas · swipe · into focus →</string>
     <string name="undo">Undo</string>
-    <string name="notice_started">On it now</string>
+    <string name="notice_started">In focus</string>
     <string name="notice_finished">Done ✓</string>
     <string name="notice_undone">Undone</string>
     <string name="notice_failed">That did not work: %1$s</string>
@@ -40,36 +30,26 @@
     <string name="label_links">Links</string>
     <string name="add_link">Link</string>
     <string name="link_hint">Paste or type a link</string>
-    <string name="move_focus">To the end of the focus</string>
-    <string name="move_between">In between</string>
-    <string name="move_idea">Make it an idea</string>
+    <string name="move_focus">To the end of “Then”</string>
+    <string name="move_idea">To ideas</string>
     <string name="delete">Delete</string>
     <string name="notice_step_removed">Step removed</string>
     <string name="notice_link_removed">Link removed</string>
     <string name="notice_no_link">That is no link, file or mail</string>
-    <string name="notice_to_focus">To the end of the focus</string>
-    <string name="notice_to_between">Put into “In between”</string>
-    <string name="notice_to_idea">Made it an idea</string>
+    <string name="notice_to_focus">Put at the end of “Then”</string>
+    <string name="notice_to_idea">Moved to ideas</string>
     <string name="notice_deleted">Deleted</string>
     <string name="q_now">What is on now?</string>
-    <string name="q_ready">Ready for the next one</string>
     <string name="close">Close</string>
     <string name="new_entry">New</string>
     <string name="capture_hint">First line is the title. Lines starting with “- ” become steps, links become links. Dictate with the keyboard\'s microphone key.</string>
-    <string name="target_now">take it on right away</string>
-    <string name="target_focus_title">Task</string>
-    <string name="target_focus">to the end of the list</string>
-    <string name="target_between">a small thing</string>
-    <string name="target_idea">no hurry</string>
-    <string name="notice_captured_between">Saved for in between</string>
     <string name="notice_captured_idea">Saved as an idea</string>
     <string name="just_now">Just now</string>
-    <string name="tab_tasks">Tasks</string>
+    <string name="tab_tasks">In view</string>
     <string name="tab_ideas">Ideas</string>
     <string name="search">Search</string>
-    <string name="search_sub">Everything open</string>
     <string name="search_hint">Search …</string>
-    <string name="search_start">Type to search tasks and ideas.</string>
+    <string name="search_start">Type to search.</string>
     <string name="search_none">Nothing found.</string>
     <string name="empty_ideas">No ideas yet.</string>
     <plurals name="ideas_count">
@@ -178,4 +158,19 @@
     <string name="sync_now">Sync now</string>
     <string name="notice_sync_failed">Sync failed</string>
     <string name="sync_files">The data on this phone could not be read or written.</string>
+    <plurals name="sub_open">
+        <item quantity="one">%d open</item>
+        <item quantity="other">%d open</item>
+    </plurals>
+    <string name="to_ideas">To ideas</string>
+    <string name="target_focus">Focus</string>
+    <string name="target_after">Then</string>
+    <string name="target_idea">Idea</string>
+    <string name="capture_help">Help</string>
+    <string name="capture_help_title">Adding an entry</string>
+    <string name="search_open">Search</string>
+    <string name="search_all">Everywhere</string>
+    <string name="search_hint_first">Tap to search</string>
+    <string name="done_editing">Done</string>
+    <string name="ready_tag">Ready</string>
 </resources>

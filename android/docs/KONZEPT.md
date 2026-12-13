@@ -13,19 +13,18 @@ dasselbe.
 
 | Auf dem Handy | Ja | Anmerkung |
 |---|---|---|
-| Fokus, Zwischendurch und Ideen sehen und durchsuchen | ja | Erledigtes erst später, weder als Liste noch in der Suche (A12) |
+| Fokus und Ideen sehen und durchsuchen | ja | Erledigtes erst später, weder als Liste noch in der Suche (A12) |
 | Aktuelle Aufgabe bearbeiten (Titel, Notiz, Checkliste, Arbeitsmittel) | ja | Kern |
 | Checkliste abhaken, Punkte ergänzen, löschen | ja | |
-| Neue Aufgabe oder Idee anlegen | ja | Vollbild-Eingabe, vier Ziele wie am Desktop |
+| Neue Aufgabe oder Idee anlegen | ja | Vollbild-Eingabe, drei Ziele wie am Desktop (Fokus, Danach, Idee) |
 | Zustand ändern (übernehmen, erledigen, zur Idee, zurück in den Fokus) | ja | auch per Wischen in der Liste |
 | Spracheingabe | ja | über die Diktiertaste der Tastatur, kein eigener Code |
 | Reihenfolge ändern | später | |
-| **Delegieren** und **Delegierte Einträge** | **nein** | Weder anlegen noch anzeigen; delegierte Einträge sind auf dem Handy unsichtbar. Sie bleiben beim Abgleich unberührt erhalten. |
 | Tray, Hotkey, Popover, Arbeitsmittel mit `xdg-open` | nein | Links öffnet Android selbst |
 
 Leitlinien der Oberfläche (siehe Click-Dummy): große Titel, die mit dem Inhalt scrollen; Zeilen von
 mindestens 56 bis 60 px, Checkboxen 34 px; Eingabe als eigener Vollbildschirm; „Rückgängig“ in jeder
-Rückmeldung; Wischen nach rechts übernimmt, nach links erledigt.
+Rückmeldung; Wischen nach rechts bringt voran, nach links stellt weg (A42).
 
 ## 2. Der Kern: Abgleich ohne Server
 
@@ -232,7 +231,7 @@ der Ablage holen). Ohne eingerichteten Abgleich ändert sich am Desktop nichts.
 2. **S3-Anbieter und Anbieterliste:** S3-Client, Anbieterliste aus `Data`, mitgelieferte Kopie, Abruf mit
    Zwischenspeicher. *Prüfung:* Verbindungstest gegen einen lokalen S3-Server und gegen Backblaze B2.
 3. **Desktop:** Einrichtungsassistent, Kopplung per QR-Code, Statusanzeige.
-4. **Android-App, erster Stand:** alles ansehen (außer Delegiertem), aktuelle Aufgabe bearbeiten,
+4. **Android-App, erster Stand:** alles ansehen, aktuelle Aufgabe bearbeiten,
    abhaken, neue Aufgabe oder Idee, Spracheingabe über die Tastatur, Einrichtung und Abgleich.
 5. **WebDAV.**
 6. **Dropbox** (auf Wunsch).

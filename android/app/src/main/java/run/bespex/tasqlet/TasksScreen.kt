@@ -34,6 +34,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -43,7 +45,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -83,6 +84,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Shape
 import run.bespex.tasqlet.core.Entry
 import run.bespex.tasqlet.core.Link
 import run.bespex.tasqlet.core.ListKind
@@ -95,17 +97,17 @@ class TaskActions(
     val finish: (String) -> Unit,
     val toggleStep: (String, String) -> Unit,
     val addStep: (String, String) -> Unit,
+    val toIdeas: (String) -> Unit,
     val cannotOpen: () -> Unit,
     val open: (String) -> Unit,
 )
 
-/** The view "Aufgaben": the focus card, the queue after it and the intermezzo bar (T23). */
+/** The view "Im Blick": the focus card and the list "Danach" (A42). */
 @Composable
 fun TasksScreen(overview: Overview, actions: TaskActions, padding: PaddingValues) {
     val focus = overview.entries.filter { it.list == ListKind.FOCUS }
-    val between = overview.entries.filter { it.list == ListKind.INTERMEZZO }
     val list = rememberLazyListState()
-    // A new task on #1 ("Jetzt", "Erledigt", undo): show it.
+    // A new task on #1 ("In den Fokus nehmen", "Erledigt", undo): show it.
     val top = focus.firstOrNull()?.id
     var shownTop by remember { mutableStateOf(top) }
     LaunchedEffect(top) {
@@ -124,11 +126,19 @@ fun TasksScreen(overview: Overview, actions: TaskActions, padding: PaddingValues
             bottom = padding.calculateBottomPadding() + 120.dp,
         ),
     ) {
-        item(key = "title") { TasksHeader(focus.size, between.size, ready = focus.firstOrNull()?.active == false) }
+        item(key = "title") { TasksHeader(focus.size) }
         if (focus.isEmpty()) {
             item(key = "empty") { Empty() }
         } else {
-            item(key = "hero:" + focus[0].id) { Hero(focus[0], actions) }
+            item(key = "hero:" + focus[0].id) {
+                // Right brings it forward: done. Left puts it away: to ideas.
+                val e = focus[0]
+                SwipeRow(
+                    right = SwipeAction(stringResource(R.string.finish), TickMark, tq.ok, tq.onOk) { actions.finish(e.id) },
+                    left = SwipeAction(stringResource(R.string.to_ideas), BulbMark, tq.amberSoft, tq.amber) { actions.toIdeas(e.id) },
+                    shape = RoundedCornerShape(28.dp), plain = true,
+                ) { Hero(e, actions) }
+            }
             if (focus.size > 1) {
                 item(key = "after") { Label(stringResource(R.string.label_after), focus.size - 1) }
                 itemsIndexed(focus.drop(1), key = { _, e -> e.id }) { i, e ->
@@ -142,10 +152,6 @@ fun TasksScreen(overview: Overview, actions: TaskActions, padding: PaddingValues
                     )
                 }
             }
-        }
-        if (between.isNotEmpty()) {
-            item(key = "between") { Label("⚡ " + stringResource(R.string.label_between), between.size) }
-            items(between, key = { it.id }) { BetweenRow(it, actions) }
         }
     }
     // The status bar stays readable over scrolled content.
@@ -179,9 +185,11 @@ private fun Hero(e: Entry, actions: TaskActions) {
     ) {
         Box(Modifier.fillMaxWidth().height(6.dp).background(tq.accent))
         Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 18.dp)) {
+            // The mark of the card: word and colour (A42); "Bereit" while nothing has been started.
             Text(
-                if (e.active) "● " + stringResource(R.string.in_focus) else "◔ " + stringResource(R.string.ready),
-                color = if (e.active) tq.accent else tq.amber, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                (if (e.active) "● " else "◔ ") + stringResource(R.string.in_focus).uppercase() +
+                    (if (e.active) "" else " · " + stringResource(R.string.ready).uppercase()),
+                color = if (e.active) tq.accent else tq.amber, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
                 modifier = Modifier.padding(bottom = 10.dp),
             )
             Text(
@@ -208,11 +216,11 @@ private fun Hero(e: Entry, actions: TaskActions) {
                 // "Bereit": three buttons fit only as icons; the words stay for screen readers.
                 val compact = !e.active
                 if (compact) {
-                    BigButton("▶", tq.accent, tq.onAccent, Modifier.weight(1f), stringResource(R.string.take_over)) { actions.start(e.id) }
+                    BigButton("", tq.accent, tq.onAccent, Modifier.weight(1f), stringResource(R.string.take_over), FocusMark) { actions.start(e.id) }
                 }
                 BigButton(
-                    if (compact) "✎" else stringResource(R.string.edit), tq.surface2, tq.ink, Modifier.weight(1f),
-                    stringResource(R.string.edit),
+                    if (compact) "" else stringResource(R.string.edit), tq.surface2, tq.ink, Modifier.weight(1f),
+                    stringResource(R.string.edit), if (compact) EditMark else null,
                 ) { actions.open(e.id) }
                 FinishButton(pulse = total > 0 && done == total, Modifier.weight(1f), iconOnly = compact) { actions.finish(e.id) }
             }
@@ -294,14 +302,26 @@ internal fun Links(links: List<Link>, cannotOpen: () -> Unit) {
 }
 
 @Composable
-internal fun BigButton(text: String, bg: Color, fg: Color, modifier: Modifier, description: String? = null, onClick: () -> Unit) {
+internal fun BigButton(
+    text: String, bg: Color, fg: Color, modifier: Modifier, description: String? = null, symbol: Symbol? = null,
+    onClick: () -> Unit,
+) {
     val impulse = rememberImpulse()
     val press = remember { MutableInteractionSource() }
     Button(
         onClick = { impulse(); onClick() }, shape = RoundedCornerShape(18.dp), interactionSource = press,
         modifier = modifier.springy(press).heightIn(min = 56.dp).semantics { if (description != null) contentDescription = description },
         colors = ButtonDefaults.buttonColors(containerColor = bg, contentColor = fg),
-    ) { Text(text, fontWeight = FontWeight.Bold, fontSize = if (text.length <= 2) 22.sp else 16.sp, textAlign = TextAlign.Center) }
+    ) {
+        if (symbol != null) SymbolIcon(symbol, fg, size = 24.dp, stroke = 1.9f)
+        if (symbol != null && text.isNotEmpty()) Spacer(Modifier.width(8.dp))
+        if (text.isNotEmpty()) {
+            Text(
+                text, fontWeight = FontWeight.Bold, fontSize = if (text.length <= 2) 22.sp else if (text.length > 14) 14.sp else 16.sp,
+                lineHeight = 18.sp, textAlign = TextAlign.Center, maxLines = 2,
+            )
+        }
+    }
 }
 
 /** "Erledigt" glows once every step is ticked: a ring around the button grows and fades. */
@@ -336,12 +356,12 @@ internal fun FinishButton(pulse: Boolean, modifier: Modifier, iconOnly: Boolean 
     }
 }
 
-// ---- queue and intermezzo -------------------------------------------------------------------
+// ---- queue ----------------------------------------------------------------------------------
 
-/** A focus entry after #1: swipe right to take it over, left to finish it. */
+/** An entry under "Danach": swipe right to take it into focus, left to put it to ideas. */
 @Composable
 private fun QueueRow(e: Entry, number: Int, actions: TaskActions) {
-    SwipeRow(onRight = { actions.start(e.id) }, onLeft = { actions.finish(e.id) }) {
+    SwipeRow(right = takeIntoFocus(e.id, actions), left = toIdeas(e.id, actions)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 76.dp).clickable { actions.open(e.id) }.padding(horizontal = 18.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -357,7 +377,7 @@ private fun QueueRow(e: Entry, number: Int, actions: TaskActions) {
 
 /**
  * The round mark at the start of a row: the title's emoji if it has one, else [mark] (the
- * number, or ⚡ for intermezzo). A ring around it fills with the ticked steps.
+ * number). A ring around it fills with the ticked steps.
  */
 @Composable
 internal fun Badge(e: Entry, mark: String, fill: Color, ink: Color) {
@@ -388,53 +408,77 @@ internal fun Badge(e: Entry, mark: String, fill: Color, ink: Color) {
             contentAlignment = Alignment.Center,
         ) {
             if (icon != null) Text(icon, fontSize = 17.sp)
-            else Text(mark, color = ink, fontSize = if (mark == "⚡") 15.sp else 14.sp, fontWeight = FontWeight.ExtraBold)
+            else Text(mark, color = ink, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
         }
     }
 }
 
+/** What a swipe does: the word and symbol on the ground that shows behind the row, and the action. */
+class SwipeAction(val label: String, val symbol: Symbol, val ground: Color, val ink: Color, val run: () -> Unit)
+
+@Composable
+internal fun takeIntoFocus(id: String, actions: TaskActions) =
+    SwipeAction(stringResource(R.string.take_over), FocusMark, tq.accent, tq.onAccent) { actions.start(id) }
+
+@Composable
+private fun toIdeas(id: String, actions: TaskActions) =
+    SwipeAction(stringResource(R.string.to_ideas), BulbMark, tq.amberSoft, tq.amber) { actions.toIdeas(id) }
+
 /**
- * A row that can be swiped sideways. A swipe past [threshold] slides the row out and calls the
- * action once; the row then springs back, whatever the action does with the list.
+ * A row that can be swiped sideways: right brings forward, left puts away (A42). A swipe past
+ * the threshold slides the row out and runs the action once; the row then springs back, whatever
+ * the action does with the list. A side without an action does not move. A [plain] row brings its
+ * own card.
  */
 @Composable
-private fun SwipeRow(onRight: () -> Unit, onLeft: () -> Unit, content: @Composable () -> Unit) {
+internal fun SwipeRow(
+    right: SwipeAction?, left: SwipeAction?, shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(22.dp),
+    plain: Boolean = false, content: @Composable () -> Unit,
+) {
     // The drag sets the offset directly; only the release animates, so no late drag event can
     // cancel the slide-out before the action runs.
     var x by remember { mutableFloatStateOf(0f) }
     val threshold = with(LocalDensity.current) { 110.dp.toPx() }
     var width by remember { mutableStateOf(0) }
-    val right by rememberUpdatedState(onRight)
-    val left by rememberUpdatedState(onLeft)
+    val rightNow by rememberUpdatedState(right)
+    val leftNow by rememberUpdatedState(left)
     val impulse = rememberImpulse()
-    val shape = RoundedCornerShape(22.dp)
     Box(Modifier.padding(bottom = 10.dp).fillMaxWidth().onSizeChanged { width = it.width }) {
-        if (x != 0f) {
+        val shown = if (x > 0) right else if (x < 0) left else null
+        if (shown != null) {
             Box(
-                Modifier.matchParentSize().clip(shape).background(if (x > 0) tq.accent else tq.ok).padding(horizontal = 24.dp),
+                Modifier.matchParentSize().clip(shape).background(shown.ground).padding(horizontal = 24.dp),
                 contentAlignment = if (x > 0) Alignment.CenterStart else Alignment.CenterEnd,
             ) {
-                Text(
-                    if (x > 0) "▶ " + stringResource(R.string.take_over) else stringResource(R.string.finish) + " ✓",
-                    color = if (x > 0) tq.onAccent else tq.onOk, fontWeight = FontWeight.Bold,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (x > 0) SymbolIcon(shown.symbol, shown.ink, size = 24.dp, stroke = 1.9f)
+                    Text(shown.label, color = shown.ink, fontWeight = FontWeight.Bold)
+                    if (x < 0) SymbolIcon(shown.symbol, shown.ink, size = 24.dp, stroke = 1.9f)
+                }
             }
         }
         Box(
-            Modifier.offset { IntOffset(x.roundToInt(), 0) }.card(shape).draggable(
+            Modifier.offset { IntOffset(x.roundToInt(), 0) }.then(if (plain) Modifier else Modifier.card(shape)).draggable(
                 orientation = Orientation.Horizontal,
-                state = rememberDraggableState { delta -> x += delta },
+                state = rememberDraggableState { delta ->
+                    val next = x + delta
+                    x = when {
+                        next > 0 && rightNow == null -> 0f
+                        next < 0 && leftNow == null -> 0f
+                        else -> next
+                    }
+                },
                 onDragStopped = {
                     val v = x
                     val action = when {
-                        v > threshold -> right
-                        v < -threshold -> left
+                        v > threshold -> rightNow
+                        v < -threshold -> leftNow
                         else -> null
                     }
                     if (action != null) {
                         impulse()
                         animate(v, if (v > 0) width.toFloat() else -width.toFloat(), animationSpec = tween(160)) { now, _ -> x = now }
-                        action()
+                        action.run()
                         x = 0f
                     } else {
                         animate(v, 0f, animationSpec = spring()) { now, _ -> x = now }
@@ -442,20 +486,6 @@ private fun SwipeRow(onRight: () -> Unit, onLeft: () -> Unit, content: @Composab
                 },
             ),
         ) { content() }
-    }
-}
-
-/** An intermezzo entry: swipe right to make it the task now, left to finish it. */
-@Composable
-private fun BetweenRow(e: Entry, actions: TaskActions) {
-    SwipeRow(onRight = { actions.start(e.id) }, onLeft = { actions.finish(e.id) }) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable { actions.open(e.id) }.padding(horizontal = 18.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Badge(e, "⚡", tq.amberSoft, tq.amber)
-            Text(e.label, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, fontFamily = TitleFont, modifier = Modifier.weight(1f))
-        }
     }
 }
 

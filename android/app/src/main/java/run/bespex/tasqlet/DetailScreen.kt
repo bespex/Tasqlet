@@ -5,6 +5,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -91,26 +101,35 @@ private fun rememberTyped(key: String, initial: String, synced: Int, save: (Stri
 }
 
 /** The detail view of an entry (T24): title, checklist, note, links; move, delete, finish. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun DetailScreen(e: Entry, model: TasksModel, padding: PaddingValues, cannotOpen: () -> Unit, close: () -> Unit) {
     BackHandler(onBack = close)
     var more by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().background(tq.page).padding(top = padding.calculateTopPadding())) {
+    // With the keyboard up the text gets the room: the buttons below make way, "Fertig" sits in the head.
+    val typing = WindowInsets.isImeVisible
+    val focusManager = LocalFocusManager.current
+    Column(Modifier.fillMaxSize().background(tq.page).padding(top = padding.calculateTopPadding()).imePadding()) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             RoundButton("‹", stringResource(R.string.back), onClick = close)
             Text(
                 stringResource(
                     when (e.list) {
                         ListKind.FOCUS -> R.string.kind_task
-                        ListKind.INTERMEZZO -> R.string.label_between
                         ListKind.IDEA -> R.string.kind_idea
                     },
                 ),
                 color = tq.muted, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
                 modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
-            RoundButton("⋯", stringResource(R.string.more)) { more = true }
+            if (typing) {
+                Box(
+                    Modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).clickable { focusManager.clearFocus() }.padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text(stringResource(R.string.done_editing), color = tq.accent, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+            } else {
+                RoundButton("⋯", stringResource(R.string.more)) { more = true }
+            }
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
@@ -138,24 +157,12 @@ fun DetailScreen(e: Entry, model: TasksModel, padding: PaddingValues, cannotOpen
 
             Label(stringResource(R.string.label_note), 0, showCount = false)
             val (note, setNote) = rememberTyped("note:" + e.id, e.note, model.synced) { model.setNote(e.id, it) }
-            BasicTextField(
-                value = note, onValueChange = setNote,
-                textStyle = TextStyle(fontSize = 17.sp, lineHeight = 25.sp, color = tq.ink, fontFamily = TitleFont),
-                cursorBrush = SolidColor(tq.accent),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth().card(RoundedCornerShape(22.dp), lift = 4.dp).heightIn(min = 170.dp).padding(horizontal = 18.dp, vertical = 16.dp),
-                decorationBox = { inner ->
-                    Box {
-                        if (note.isEmpty()) Text(stringResource(R.string.note_hint), color = tq.muted, fontSize = 17.sp)
-                        inner()
-                    }
-                },
-            )
+            NoteField(note, setNote, typing)
 
             Label(stringResource(R.string.label_links), e.links.size)
             EditLinks(e, model, cannotOpen)
         }
-        Row(
+        if (!typing) Row(
             Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(tq.page.copy(alpha = 0f), tq.page)))
                 .navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -163,7 +170,7 @@ fun DetailScreen(e: Entry, model: TasksModel, padding: PaddingValues, cannotOpen
             if (e.active) {
                 BigButton("● " + stringResource(R.string.in_focus), tq.surface2, tq.accent, Modifier.weight(1f)) {}
             } else {
-                BigButton("▶ " + stringResource(R.string.take_over), tq.accent, tq.onAccent, Modifier.weight(1f)) { model.start(e.id); close() }
+                BigButton(stringResource(R.string.take_over), tq.accent, tq.onAccent, Modifier.weight(1f), symbol = FocusMark) { model.start(e.id); close() }
             }
             FinishButton(pulse = e.steps.isNotEmpty() && e.steps.all { it.done }, Modifier.weight(1f)) { model.finish(e.id); close() }
         }
@@ -173,7 +180,6 @@ fun DetailScreen(e: Entry, model: TasksModel, padding: PaddingValues, cannotOpen
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
                 val move = listOf(
                     Triple(ListKind.FOCUS, "☰", R.string.move_focus),
-                    Triple(ListKind.INTERMEZZO, "⚡", R.string.move_between),
                     Triple(ListKind.IDEA, "💡", R.string.move_idea),
                 ).filter { it.first != e.list }
                 move.forEachIndexed { i, (list, icon, text) ->
@@ -187,6 +193,41 @@ fun DetailScreen(e: Entry, model: TasksModel, padding: PaddingValues, cannotOpen
             }
         }
     }
+}
+
+/**
+ * The note: a field that follows its cursor. The text is long and the keyboard takes most of the
+ * screen, so after each change (and when the keyboard comes up) the line with the cursor is
+ * brought into view in the scrolling page (T39).
+ */
+@Composable
+private fun NoteField(note: String, setNote: (String) -> Unit, keyboardUp: Boolean) {
+    var value by remember { mutableStateOf(TextFieldValue(note, TextRange(note.length))) }
+    // A sync round may bring a new text: take it.
+    LaunchedEffect(note) { if (note != value.text) value = TextFieldValue(note, TextRange(note.length)) }
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(value.selection, layout, keyboardUp) {
+        val l = layout ?: return@LaunchedEffect
+        if (!keyboardUp) return@LaunchedEffect
+        val at = value.selection.end.coerceIn(0, l.layoutInput.text.length)
+        requester.bringIntoView(l.getCursorRect(at))
+    }
+    BasicTextField(
+        value = value, onValueChange = { value = it; setNote(it.text) },
+        onTextLayout = { layout = it },
+        textStyle = TextStyle(fontSize = 17.sp, lineHeight = 25.sp, color = tq.ink, fontFamily = TitleFont),
+        cursorBrush = SolidColor(tq.accent),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        modifier = Modifier.fillMaxWidth().card(RoundedCornerShape(22.dp), lift = 4.dp).heightIn(min = 170.dp)
+            .padding(horizontal = 18.dp, vertical = 16.dp).bringIntoViewRequester(requester),
+        decorationBox = { inner ->
+            Box {
+                if (note.isEmpty()) Text(stringResource(R.string.note_hint), color = tq.muted, fontSize = 17.sp)
+                inner()
+            }
+        },
+    )
 }
 
 @Composable

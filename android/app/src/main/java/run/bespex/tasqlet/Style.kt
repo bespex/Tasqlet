@@ -28,18 +28,19 @@ import androidx.compose.ui.unit.sp
 /** Font of what the user wrote: titles, steps, notes. */
 val TitleFont: FontFamily = FontFamily.Serif
 
+/** Opens the search from the logo; provided by the app, so every head can carry the logo (A42). */
+val LocalOpenSearch = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
+
 /**
- * The head of a view: "TASQLET" with a short accent stroke on the left; on the right a [title]
- * and below it a line of [detail], right-aligned.
+ * The head of a view: the logo on the left, which is the search field; on the right a [title] and
+ * below it a line of [detail], right-aligned.
  */
 @Composable
 fun Header(title: String, detail: String?) {
-    Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 22.dp)) {
-        Column {
-            Text("TASQLET", fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp, color = tq.ink)
-            Box(Modifier.padding(top = 8.dp).width(28.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(tq.accent))
-        }
-        Column(Modifier.weight(1f).padding(start = 16.dp), horizontalAlignment = Alignment.End) {
+    val search = LocalOpenSearch.current
+    Row(Modifier.fillMaxWidth().padding(start = 0.dp, end = 4.dp, top = 0.dp, bottom = 18.dp)) {
+        Logo("TASQLET", stringResource(R.string.search_open), onClick = search)
+        Column(Modifier.weight(1f).padding(start = 12.dp, top = 4.dp), horizontalAlignment = Alignment.End) {
             Text(
                 title, fontWeight = FontWeight.Light, fontSize = 26.sp, lineHeight = 30.sp, letterSpacing = (-0.3).sp,
                 textAlign = TextAlign.End,
@@ -51,20 +52,13 @@ fun Header(title: String, detail: String?) {
     }
 }
 
-/** The head of the task view: the question of the moment and the count (A34). */
+/** The head of "Im Blick": the title and what is open (the goal is zero). */
 @Composable
-fun TasksHeader(focus: Int, between: Int, ready: Boolean) {
-    val title = stringResource(
-        when {
-            focus == 0 -> R.string.sub_free
-            ready -> R.string.q_ready
-            else -> R.string.q_now
-        },
+fun TasksHeader(open: Int) {
+    Header(
+        stringResource(R.string.tab_tasks),
+        if (open > 0) pluralStringResource(R.plurals.sub_open, open, open) else null,
     )
-    // With nothing in focus the title says so; the line below only counts what is left.
-    val f = if (focus > 0) pluralStringResource(R.plurals.sub_focus, focus, focus) else null
-    val b = if (between > 0) pluralStringResource(R.plurals.sub_between, between, between) else null
-    Header(title, listOfNotNull(f, b).joinToString(" · ").ifEmpty { null })
 }
 
 /** A section head: small, spaced capitals, the count on the right. */

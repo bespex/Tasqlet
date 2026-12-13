@@ -1,27 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <plurals name="sub_focus">
-        <item quantity="one">%d im Fokus</item>
-        <item quantity="other">%d im Fokus</item>
-    </plurals>
-    <plurals name="sub_between">
-        <item quantity="one">%d zwischendurch</item>
-        <item quantity="other">%d zwischendurch</item>
-    </plurals>
-    <string name="sub_free">Heute ist Luft.</string>
-    <string name="empty_focus">Nichts im Fokus.\nTippe auf + und lege los.</string>
+    <string name="empty_focus">Heute ist Luft.\nTippe auf + und lege los.</string>
     <string name="in_focus">Im Fokus</string>
     <string name="ready">Bereit</string>
     <string name="steps_done">%1$d von %2$d erledigt</string>
     <string name="add_step">Schritt hinzufügen</string>
     <string name="finish">Erledigt</string>
-    <string name="take_over">Jetzt</string>
+    <string name="take_over">In den Fokus nehmen</string>
     <string name="label_after">Danach</string>
-    <string name="label_between">Zwischendurch</string>
     <string name="last_active">zuletzt dran</string>
-    <string name="swipe_hint">← erledigt · wischen · jetzt →</string>
+    <string name="swipe_hint">← zu Ideen · wischen · in den Fokus →</string>
     <string name="undo">Rückgängig</string>
-    <string name="notice_started">Jetzt dran</string>
+    <string name="notice_started">Im Fokus</string>
     <string name="notice_finished">Geschafft ✓</string>
     <string name="notice_undone">Rückgängig gemacht</string>
     <string name="notice_failed">Das hat nicht geklappt: %1$s</string>
@@ -39,36 +29,26 @@
     <string name="label_links">Arbeitsmittel</string>
     <string name="add_link">Link</string>
     <string name="link_hint">Link einfügen oder eintippen</string>
-    <string name="move_focus">Ans Ende des Fokus</string>
-    <string name="move_between">Zwischendurch</string>
-    <string name="move_idea">Zur Idee machen</string>
+    <string name="move_focus">Ans Ende von „Danach“</string>
+    <string name="move_idea">Zu Ideen</string>
     <string name="delete">Löschen</string>
     <string name="notice_step_removed">Schritt entfernt</string>
     <string name="notice_link_removed">Link entfernt</string>
     <string name="notice_no_link">Das ist kein Link, keine Datei und keine Mail</string>
-    <string name="notice_to_focus">Ans Ende des Fokus gelegt</string>
-    <string name="notice_to_between">In „Zwischendurch“ gelegt</string>
-    <string name="notice_to_idea">Zur Idee gemacht</string>
+    <string name="notice_to_focus">Ans Ende von „Danach“ gelegt</string>
+    <string name="notice_to_idea">Zu Ideen gelegt</string>
     <string name="notice_deleted">Gelöscht</string>
     <string name="q_now">Was ist dran?</string>
-    <string name="q_ready">Bereit für das Nächste</string>
     <string name="close">Schließen</string>
     <string name="new_entry">Neu</string>
     <string name="capture_hint">Erste Zeile = Titel. Zeilen mit „- “ werden Schritte, Links werden Arbeitsmittel. Diktieren geht mit der Mikrofontaste der Tastatur.</string>
-    <string name="target_now">sofort übernehmen</string>
-    <string name="target_focus_title">Aufgabe</string>
-    <string name="target_focus">ans Ende der Liste</string>
-    <string name="target_between">kleine Sache</string>
-    <string name="target_idea">ohne Eile</string>
-    <string name="notice_captured_between">Für zwischendurch gespeichert</string>
     <string name="notice_captured_idea">Als Idee gespeichert</string>
     <string name="just_now">Gerade eben</string>
-    <string name="tab_tasks">Aufgaben</string>
+    <string name="tab_tasks">Im Blick</string>
     <string name="tab_ideas">Ideen</string>
-    <string name="search">Suche</string>
-    <string name="search_sub">Alles Offene</string>
+    <string name="search">Suchen</string>
     <string name="search_hint">Suchen …</string>
-    <string name="search_start">Tippe, um in Aufgaben und Ideen zu suchen.</string>
+    <string name="search_start">Tippe, um zu suchen.</string>
     <string name="search_none">Nichts gefunden.</string>
     <string name="empty_ideas">Noch keine Ideen.</string>
     <plurals name="ideas_count">
@@ -177,4 +157,19 @@
     <string name="sync_now">Jetzt synchronisieren</string>
     <string name="notice_sync_failed">Synchronisieren fehlgeschlagen</string>
     <string name="sync_files">Die Daten auf diesem Handy ließen sich nicht lesen oder schreiben.</string>
+    <plurals name="sub_open">
+        <item quantity="one">%d offen</item>
+        <item quantity="other">%d offen</item>
+    </plurals>
+    <string name="to_ideas">Zu Ideen</string>
+    <string name="target_focus">Fokus</string>
+    <string name="target_after">Danach</string>
+    <string name="target_idea">Idee</string>
+    <string name="capture_help">Hilfe</string>
+    <string name="capture_help_title">Neu eintragen</string>
+    <string name="search_open">Suchen</string>
+    <string name="search_all">Überall</string>
+    <string name="search_hint_first">Antippen zum Suchen</string>
+    <string name="done_editing">Fertig</string>
+    <string name="ready_tag">Bereit</string>
 </resources>

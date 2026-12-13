@@ -1,8 +1,8 @@
 //! The bridge from the Tasqlet core to the Android app (UniFFI). It only translates: the rules,
 //! the data model, undo and the storage are in `tasqlet-core` (Tasqlet-Android `CLAUDE.md`, A1).
 //!
-//! The phone sees open entries only: delegated ones stay invisible and done ones out of sight
-//! (A12); both are kept in the data unchanged.
+//! The phone sees open entries only: done ones stay out of sight (A12) and are kept in the data
+//! unchanged.
 
 uniffi::setup_scaffolding!();
 
@@ -22,18 +22,16 @@ use tasqlet_core::{
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum ListKind {
     Focus,
-    Intermezzo,
     Idea,
 }
 
-/// Where a new entry goes (the four targets of "Neu", A9).
+/// Where a new entry goes (the three targets of "Neu", A42).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum CaptureTarget {
     /// The task now: active on #1.
     Now,
     /// End of the focus list.
     Focus,
-    Intermezzo,
     Idea,
 }
 
@@ -75,7 +73,7 @@ pub struct Entry {
     pub created_ms: i64,
 }
 
-/// What the lists show: focus in its order, intermezzo in its order, ideas newest first.
+/// What the lists show: focus in its order, ideas newest first.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct Overview {
     pub entries: Vec<Entry>,
@@ -146,12 +144,10 @@ impl Tasks {
     }
 
     /// The ids of the entries that match `query`, best first, found by the desktop's search
-    /// (every word has to occur). Only open entries, never delegated ones (A12); a blank query
-    /// matches nothing.
+    /// (every word has to occur). Only open entries (A12); a blank query matches nothing.
     pub fn search(&self, query: String) -> Vec<String> {
         search::search(self.lock().store(), &query, Scope::Open, usize::MAX)
             .into_iter()
-            .filter(|it| it.state != State::Delegated)
             .map(|it| it.id.to_string())
             .collect()
     }
@@ -188,10 +184,9 @@ impl Tasks {
 
     /// Capture a new entry from the text of "Neu", read by the desktop's quick-entry parser:
     /// the first line is the title, lines with `- ` become steps (bullets of the note for an
-    /// idea), links become links, `!morgen` notes a date. `@Name` stays in the title, since the
-    /// phone does not delegate (A12). Returns the new entry's id with the lists.
+    /// idea), links become links, `!morgen` notes a date. Returns the new entry's id with the lists.
     pub fn capture(&self, text: String, target: CaptureTarget) -> Result<Captured, FfiError> {
-        let entry = quick::parse_undelegated(&text, Local::now().date_naive());
+        let entry = quick::parse(&text, Local::now().date_naive());
         if entry.is_empty() {
             return Err(FfiError::Refused {
                 detail: "nothing to capture".into(),
@@ -200,10 +195,9 @@ impl Tasks {
         let target = match target {
             CaptureTarget::Now => Target::Now,
             CaptureTarget::Focus => Target::Focus,
-            CaptureTarget::Intermezzo => Target::Intermezzo,
             CaptureTarget::Idea => Target::Idea,
         };
-        let item = entry.into_new_item(&target);
+        let item = entry.into_new_item(target);
         let id = item.id.to_string();
         let overview = self.act(Action::Add { item, target })?;
         Ok(Captured { id, overview })
@@ -268,7 +262,6 @@ impl Tasks {
     pub fn send_to(&self, id_: String, list: ListKind) -> Result<Overview, FfiError> {
         let list = match list {
             ListKind::Focus => List::Focus,
-            ListKind::Intermezzo => List::Intermezzo,
             ListKind::Idea => List::Idea,
         };
         self.act(Action::SendTo {
@@ -329,7 +322,6 @@ fn overview(session: &Session) -> Overview {
     let store = session.store();
     let entries = [
         (State::Focus, ListKind::Focus),
-        (State::Intermezzo, ListKind::Intermezzo),
         (State::Idea, ListKind::Idea),
     ]
     .into_iter()
@@ -383,8 +375,8 @@ mod tests {
     use super::*;
     use tasqlet_core::{NewItem, Store, Target};
 
-    /// A folder with: report (active, two steps), call, plants (intermezzo), garden (idea), a
-    /// delegated and a done entry.
+    /// A folder with: report (active, two steps), call, plants, garden (idea) and a done
+    /// entry.
     fn folder() -> (tempfile::TempDir, Arc<Tasks>) {
         let dir = tempfile::tempdir().unwrap();
         let mut store = Store::new();
@@ -396,22 +388,10 @@ mod tests {
             .add(NewItem::new("Call Anna"), Target::Focus, now)
             .unwrap();
         store
-            .add(NewItem::new("Water plants"), Target::Intermezzo, now)
+            .add(NewItem::new("Water plants"), Target::Focus, now)
             .unwrap();
         store
             .add(NewItem::new("Garden idea"), Target::Idea, now)
-            .unwrap();
-        let handed = NewItem::new("Ask Ben");
-        let handed_id = handed.id;
-        store.add(handed, Target::Focus, now).unwrap();
-        store
-            .apply(
-                Action::Delegate {
-                    id: handed_id,
-                    to: "Ben".into(),
-                },
-                now,
-            )
             .unwrap();
         let done = NewItem::new("Book train");
         let done_id = done.id;
@@ -441,7 +421,7 @@ mod tests {
     }
 
     #[test]
-    fn shows_open_entries_but_not_delegated_or_done() {
+    fn shows_open_entries_but_not_done_ones() {
         let (_dir, tasks) = folder();
         let o = tasks.overview();
         assert_eq!(
@@ -449,7 +429,7 @@ mod tests {
             [
                 ("Write report", ListKind::Focus),
                 ("Call Anna", ListKind::Focus),
-                ("Water plants", ListKind::Intermezzo),
+                ("Water plants", ListKind::Focus),
                 ("Garden idea", ListKind::Idea),
             ]
         );
@@ -467,8 +447,7 @@ mod tests {
         let garden = by_title(&o, "Garden idea").id.clone();
         assert_eq!(tasks.search("DRAFT".into()), [report]);
         assert_eq!(tasks.search("garden".into()), [garden]);
-        // Delegated ("Ask Ben") and done ("Book train") stay out of sight, but in the data.
-        assert!(tasks.search("ben".into()).is_empty());
+        // Done ("Book train") stays out of sight, but in the data.
         assert!(tasks.search("train".into()).is_empty());
         assert!(tasks.search("  ".into()).is_empty());
     }
@@ -520,19 +499,40 @@ mod tests {
         assert_eq!(reread(&dir).entries[0].title, "Write report");
     }
 
+    /// The former lists "Zwischendurch" and "Delegiert" are gone (A44): what an older version left
+    /// in the folder stands at the end of "Danach", nothing is lost.
     #[test]
-    fn an_intermezzo_entry_becomes_the_task_now() {
-        let (_dir, tasks) = folder();
-        let plants = by_title(&tasks.overview(), "Water plants").id.clone();
-        let o = tasks.start(plants).unwrap();
+    fn entries_of_former_lists_stand_at_the_end_of_focus() {
+        let (dir, tasks) = folder();
+        drop(tasks);
+        let file = dir.path().join("items.json");
+        let old = std::fs::read_to_string(&file).unwrap();
+        let mut json: serde_json::Value = serde_json::from_str(&old).unwrap();
+        for it in json["items"].as_array_mut().unwrap() {
+            match it["title"].as_str().unwrap() {
+                "Call Anna" => {
+                    it["state"] = "delegated".into();
+                    it["delegated_to"] = "Anna".into();
+                }
+                "Water plants" => {
+                    it["state"] = "intermezzo".into();
+                    it["order"] = 0.into();
+                }
+                _ => {}
+            }
+        }
+        std::fs::write(&file, json.to_string()).unwrap();
+        let o = reread(&dir);
         assert_eq!(
-            (
-                o.entries[0].title.as_str(),
-                o.entries[0].list,
-                o.entries[0].active
-            ),
-            ("Water plants", ListKind::Focus, true)
+            titles(&o),
+            [
+                ("Write report", ListKind::Focus),
+                ("Water plants", ListKind::Focus),
+                ("Call Anna", ListKind::Focus),
+                ("Garden idea", ListKind::Idea),
+            ]
         );
+        assert!(by_title(&o, "Call Anna").note.contains("Anna"));
     }
 
     #[test]
@@ -652,10 +652,10 @@ mod tests {
         let e = by_title(&idea.overview, "Gartenhaus");
         assert_eq!((e.list, e.note.as_str()), (ListKind::Idea, "- Paletten"));
         let o = tasks
-            .capture("Fahrrad".into(), CaptureTarget::Intermezzo)
+            .capture("Fahrrad".into(), CaptureTarget::Focus)
             .unwrap()
             .overview;
-        assert_eq!(by_title(&o, "Fahrrad").list, ListKind::Intermezzo);
+        assert_eq!(by_title(&o, "Fahrrad").list, ListKind::Focus);
         assert_eq!(
             by_title(&reread(&dir), "Angebot @Ben prüfen").list,
             ListKind::Focus

@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T39, I2. -->
+<!-- Nächste Kennungen: T45, I2. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen und notwendige Abklärungen -->
@@ -9,6 +9,7 @@
   - Zu klären: Play Store, F-Droid oder eigene Downloads; Release-Schlüssel und wo er liegt (nie im Repository).
 
 ## Aufgaben
+
 - [ ] T29 WebDAV-Anbieter
   - Warum: Nextcloud und Hetzner Storage Box; Eigenheiten der Server bei `PROPFIND` beachten.
   - Fertig, wenn: läuft gegen Nextcloud und mindestens einen zweiten Server; Anbieterliste um die Art `webdav` erweitert.
