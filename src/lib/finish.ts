@@ -20,7 +20,11 @@ export const restLabel = (n: number): string =>
 export function restFollow(item: Item): Follow | undefined {
   const n = openSteps(item);
   return n
-    ? { label: restLabel(n), change: { kind: "split_rest", id: item.id }, message: t("Rest added as a new task") }
+    ? {
+        label: restLabel(n),
+        change: { kind: "split_rest", id: item.id, note: t("Rest of {title}", { title: item.title.trim() }) },
+        message: t("Rest added as a new task"),
+      }
     : undefined;
 }
 

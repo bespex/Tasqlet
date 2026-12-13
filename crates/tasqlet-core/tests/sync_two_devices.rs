@@ -88,7 +88,10 @@ fn act(store: &mut Store, step: Step, n: i64) {
         Step::ToNext(i) => pick(i).map(Action::ToNext),
         Step::MoveBy(i, delta) => pick(i).map(|id| Action::MoveBy { id, delta }),
         Step::Finish(i) => pick(i).map(Action::Finish),
-        Step::SplitRest(i) => pick(i).map(Action::SplitRest),
+        Step::SplitRest(i) => pick(i).map(|id| Action::SplitRest {
+            id,
+            note: "rest".into(),
+        }),
         Step::SetWaiting(i, waiting) => pick(i).map(|id| Action::SetWaiting { id, waiting }),
         Step::Unpark(i) => pick(i).map(Action::Unpark),
         Step::SendTo(i, l) => {

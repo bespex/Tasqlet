@@ -485,8 +485,12 @@ mod tests {
                 .observe_batch(&doc_of(&self.store, self.state.since))
         }
 
+        /// Merge batches. Everything local must have been sent before, as [`Round`] does: what is
+        /// observed here would never reach the other device.
         fn receive(&mut self, batches: &[Batch]) {
-            self.state.observe(&doc_of(&self.store, self.state.since));
+            let unsent = self.state.observe(&doc_of(&self.store, self.state.since));
+            let joining = self.state.seen.is_empty(); // sends nothing first (A17)
+            assert!(joining || unsent.is_empty(), "send first: {unsent:?}");
             self.store = merge_into(&self.store, &mut self.state, batches);
             self.store
                 .check_invariants()
@@ -672,8 +676,9 @@ mod tests {
         });
         let moved = desk.send();
         desk.receive(&[finished]); // desk sees the intermediate "done" first
+        let recomputed = desk.send(); // e.g. "set aside", cleared by the "done"
         desk.receive(&[reopened]);
-        phone.receive(&[moved]);
+        phone.receive(&[moved, recomputed]);
         exchange(&mut desk, &mut phone);
         assert_same(&desk, &phone);
         // The reopening knew the finish and replaced it; the move is concurrent to the reopening,
@@ -997,7 +1002,9 @@ mod tests {
                 .all(|c| !c.path.ends_with("/@") || !c.value.is_null()),
             "nothing reported as deleted: {sent:?}"
         );
+        let converted = phone.send();
         phone.receive(std::slice::from_ref(&sent));
+        desk.receive(&[converted]);
         exchange(&mut desk, &mut phone);
         assert_same(&desk, &phone);
         assert_eq!(focus_titles(&phone), expected);

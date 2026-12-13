@@ -28,6 +28,8 @@ pub enum Act {
     /// The open steps of a finished item as a new task (D56).
     SplitRest {
         id: Id,
+        /// The line that points back to the finished task, in the language of the interface.
+        note: String,
     },
     /// Mark a task as waiting, or lift the mark (D58).
     SetWaiting {
@@ -120,7 +122,7 @@ impl Act {
         match self {
             Act::Start { id } => Action::Start(id),
             Act::Finish { id } => Action::Finish(id),
-            Act::SplitRest { id } => Action::SplitRest(id),
+            Act::SplitRest { id, note } => Action::SplitRest { id, note },
             Act::SetWaiting { id, waiting } => Action::SetWaiting { id, waiting },
             Act::Unpark { id } => Action::Unpark(id),
             Act::Pause => Action::Pause,

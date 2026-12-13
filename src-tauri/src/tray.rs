@@ -340,8 +340,10 @@ impl ksni::Tray for TasqletTray {
                 enabled: active,
                 activate: Box::new(|t: &mut Self| {
                     let current = t.app.state::<Data>().store().active().map(|it| it.id);
-                    if let Some(id) = current {
-                        let _ = data::apply(&t.app, Action::Finish(id));
+                    if let Some(id) = current
+                        && data::apply(&t.app, Action::Finish(id)).is_ok()
+                    {
+                        celebrate(&t.app);
                     }
                 }),
                 ..Default::default()

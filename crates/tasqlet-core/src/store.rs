@@ -34,7 +34,8 @@ pub enum Action {
     /// "Ist noch eine Idee": a set-aside task becomes an ordinary idea (D58).
     Unpark(Id),
     /// The open steps of a finished item become a new task at the end of "Danach" (D56).
-    SplitRest(Id),
+    /// `note` points back to it ("Rest von ‹Titel›"), worded by the interface in its language.
+    SplitRest { id: Id, note: String },
     /// "Ans Ende von Danach", "Zu Ideen": to the end of the given list.
     SendTo { id: Id, list: List },
     /// Start the coffee break.
@@ -276,7 +277,7 @@ impl Store {
             Action::ToNext(id) => self.to_next(id, now),
             Action::MoveBy { id, delta } => self.move_by(id, delta),
             Action::Finish(id) => self.finish(id, now),
-            Action::SplitRest(id) => self.split_rest(id, now),
+            Action::SplitRest { id, note } => self.split_rest(id, note, now),
             Action::SetWaiting { id, waiting } => self.set_waiting(id, waiting, now),
             Action::Unpark(id) => self.unpark(id, now),
             Action::SendTo { id, list } => self.send_to(id, list, now),
@@ -779,7 +780,7 @@ impl Store {
     /// the open steps in their order, a copy of every resource, and a note line that points back.
     /// The finished item stays as it was, with its open steps (the archive tells the truth), so
     /// steps are copied, never moved. A finished item without open steps stays untouched.
-    pub fn split_rest(&mut self, id: Id, now: DateTime<Utc>) -> Result<(), Error> {
+    pub fn split_rest(&mut self, id: Id, note: String, now: DateTime<Utc>) -> Result<(), Error> {
         let it = self.get(id).ok_or(Error::UnknownItem(id))?;
         if it.state != State::Done {
             return Err(Error::NotApplicable);
@@ -794,7 +795,7 @@ impl Store {
             return Err(Error::Unchanged);
         }
         let mut rest = NewItem::new(format!("{} (Rest)", it.title.trim()));
-        rest.note = format!("Rest von {}", it.title.trim());
+        rest.note = note;
         rest.checklist = open;
         rest.resources = it
             .resources
@@ -1191,10 +1192,10 @@ mod tests {
         s.toggle_check(a, first, t(2)).unwrap();
         s.add_resource(a, "https://example.org/x", t(2)).unwrap();
         s.finish(a, t(3)).unwrap();
-        s.split_rest(a, t(4)).unwrap();
+        s.split_rest(a, "Rest of a".into(), t(4)).unwrap();
         assert_eq!(focus(&s), ["b", "c", "a (Rest)"]);
         let rest = s.list(State::Focus).pop().unwrap().clone();
-        assert_eq!(rest.note, "Rest von a");
+        assert_eq!(rest.note, "Rest of a");
         assert!(!rest.active && rest.state == State::Focus);
         let texts: Vec<_> = rest.checklist.iter().map(|c| c.text.as_str()).collect();
         assert_eq!(texts, ["open one", "open two"]);
@@ -1213,14 +1214,17 @@ mod tests {
     #[test]
     fn split_rest_does_nothing_without_open_steps_or_before_done() {
         let (mut s, [a, b, ..]) = sample();
-        assert_eq!(s.split_rest(a, t(1)), Err(Error::NotApplicable));
+        assert_eq!(
+            s.split_rest(a, String::new(), t(1)),
+            Err(Error::NotApplicable)
+        );
         s.add_check(a, "x", t(1)).unwrap();
         let x = s.item(a).checklist[0].id;
         s.toggle_check(a, x, t(1)).unwrap();
         s.finish(a, t(2)).unwrap();
-        assert_eq!(s.split_rest(a, t(3)), Err(Error::Unchanged));
+        assert_eq!(s.split_rest(a, String::new(), t(3)), Err(Error::Unchanged));
         s.finish(b, t(2)).unwrap();
-        assert_eq!(s.split_rest(b, t(3)), Err(Error::Unchanged));
+        assert_eq!(s.split_rest(b, String::new(), t(3)), Err(Error::Unchanged));
         assert_eq!(focus(&s), ["c"]);
         ok(&s);
     }

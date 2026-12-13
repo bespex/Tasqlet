@@ -358,7 +358,7 @@ export async function act(change: Act): Promise<void> {
         active: false,
         last_active: false,
         order: 9999,
-        note: `Rest von ${done.title.trim()}`,
+        note: change.note,
         checklist: open.map((c) => ({ id: newId("mc"), text: c.text, done: false })),
         resources: done.resources.map((r) => ({ ...r, id: newId("mr"), used_at: null })),
         date: null,

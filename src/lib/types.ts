@@ -96,7 +96,7 @@ export interface Captured {
 export type Act =
   | { kind: "start"; id: string }
   | { kind: "finish"; id: string }
-  | { kind: "split_rest"; id: string }
+  | { kind: "split_rest"; id: string; note: string }
   | { kind: "set_waiting"; id: string; waiting: boolean }
   | { kind: "unpark"; id: string }
   | { kind: "pause" }

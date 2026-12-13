@@ -16,7 +16,11 @@ describe("finishing", () => {
     const out = finishOutcome(item([true, false, false]));
     expect(out.message).toBe("Done: CORE-418 Webhook-Auth");
     expect(out.follow?.label).toBe("2 steps open: as a new task");
-    expect(out.follow?.change).toEqual({ kind: "split_rest", id: expect.any(String) });
+    expect(out.follow?.change).toEqual({
+      kind: "split_rest",
+      id: expect.any(String),
+      note: "Rest of CORE-418 Webhook-Auth",
+    });
     expect(finishOutcome(item([true, true])).follow).toBeUndefined();
     expect(finishOutcome(item([])).follow).toBeUndefined();
   });

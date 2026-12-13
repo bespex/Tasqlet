@@ -37,6 +37,7 @@ export const de: Record<string, string> = {
   "Done: {title}": "Erledigt: {title}",
   "1 step open: as a new task": "1 Schritt offen: als neue Aufgabe",
   "{n} steps open: as a new task": "{n} Schritte offen: als neue Aufgabe",
+  "Rest of {title}": "Rest von {title}",
   "Rest added as a new task": "Rest als neue Aufgabe angelegt",
   "Done (1 step open)": "Erledigt (1 Schritt offen)",
   "Done ({n} steps open)": "Erledigt ({n} Schritte offen)",

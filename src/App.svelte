@@ -31,7 +31,7 @@
   import { setLang, systemLang, t } from "./lib/i18n";
   import { appearanceOf, applyAppearance } from "./lib/theme";
   import { MANY_IN_FOCUS } from "./lib/queue";
-  import { showToast, type ToastMessage } from "./lib/toast.svelte";
+  import { hideToast, showToast, type ToastMessage } from "./lib/toast.svelte";
   import { aiText } from "./lib/ai";
   import type { Follow } from "./lib/finish";
   import type { Act, Item, SearchScope, Snapshot, SyncRunProblem } from "./lib/types";
@@ -289,6 +289,9 @@
       if (follow) toast.more = { label: follow.label, run: () => void run(follow.change, follow.message) };
       if (finishing && moment) moment.toast = toast;
       else showToast(toast);
+    } else if (change.kind !== "set_note") {
+      // A silent step for undo: the "Undo" of an earlier message would now take this one back.
+      hideToast();
     }
     return true;
   }
@@ -325,6 +328,8 @@
   }
   /** What stays where it was while the place of the card is empty. */
   const holding = $derived(moment !== null && moment.phase !== "rise");
+  /** "Then": without the finished task, which is still in the data until the core has answered. */
+  const queued = $derived(holding ? focus.filter((i) => i.id !== moment?.item.id) : focus.slice(1));
 
   /** Opens a resource (or all of a task's), then leaves the way: the popover hides, the chips re-rank. */
   async function openFor(id: string, resource: string | null) {
@@ -496,11 +501,11 @@
             />
           </div>
         {/if}
-        {#if focus.length > (holding ? 0 : 1)}
-          <div class="head">{t("Then")}<span class="n">{counted(holding ? focus : focus.slice(1))}</span></div>
+        {#if queued.length}
+          <div class="head">{t("Then")}<span class="n">{counted(queued)}</span></div>
           <Queue
             bind:this={queue}
-            items={holding ? focus : focus.slice(1)}
+            items={queued}
             {run}
             open={(id, resource) => void openFor(id, resource)}
             onup={() => quick.focus()}

@@ -1,7 +1,7 @@
 //! The state at a glance, for the tray icon, its tooltip and the first menu line
 //! (`docs/KONZEPT.md` 4). Texts are made by the shell, which knows the language.
 
-use chrono::{DateTime, Local, NaiveTime, TimeZone, Utc};
+use chrono::{DateTime, Duration, Local, NaiveTime, TimeZone, Utc};
 
 use crate::model::{Item, State};
 use crate::store::Store;
@@ -39,9 +39,13 @@ pub struct Overview<'a> {
 /// midnight (a clock change at 00:00) starts at the first moment that exists.
 pub fn day_start(now: DateTime<Local>) -> DateTime<Utc> {
     let midnight = now.date_naive().and_time(NaiveTime::MIN);
-    Local
-        .from_local_datetime(&midnight)
-        .earliest()
+    // Clock changes skip whole quarters of an hour, usually one hour.
+    (0..=12)
+        .find_map(|n| {
+            Local
+                .from_local_datetime(&(midnight + Duration::minutes(15 * n)))
+                .earliest()
+        })
         .map_or_else(|| now.with_timezone(&Utc), |at| at.with_timezone(&Utc))
 }
 
@@ -143,9 +147,24 @@ mod tests {
         assert_eq!(o.next.map(|it| it.title.as_str()), Some("c"));
     }
 
+    /// Covers days without a midnight when run in a zone that has them, e.g. `TZ=America/Havana`.
+    #[test]
+    fn every_day_starts_on_itself_early() {
+        use chrono::{NaiveDate, Timelike};
+        let first = NaiveDate::from_ymd_opt(2025, 1, 1).unwrap();
+        for day in first.iter_days().take(730) {
+            let noon = Local
+                .from_local_datetime(&day.and_hms_opt(12, 0, 0).unwrap())
+                .earliest()
+                .unwrap();
+            let start = day_start(noon).with_timezone(&Local);
+            assert_eq!(start.date_naive(), day);
+            assert!(start.hour() <= 1, "{start}");
+        }
+    }
+
     #[test]
     fn done_today_counts_the_local_day_and_counts_back_on_undo() {
-        use chrono::Duration;
         let now = Local::now();
         let start = day_start(now);
         assert!(start <= now.with_timezone(&Utc));

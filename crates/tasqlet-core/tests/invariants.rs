@@ -74,7 +74,10 @@ fn resolve(step: Step, ids: &[Id]) -> Option<Action> {
         },
         Step::Finish(i) => Action::Finish(pick(i)?),
         Step::AddCheck(i, text) => Action::AddCheck { id: pick(i)?, text },
-        Step::SplitRest(i) => Action::SplitRest(pick(i)?),
+        Step::SplitRest(i) => Action::SplitRest {
+            id: pick(i)?,
+            note: "rest".into(),
+        },
         Step::SetWaiting(i, waiting) => Action::SetWaiting {
             id: pick(i)?,
             waiting,
