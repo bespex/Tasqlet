@@ -87,10 +87,10 @@ Ziel: Erledigen, Warten und Zurückstellen sehen aus und wirken wie am Desktop (
 
 Voraussetzung: Tasqlet 2.13 bis 2.16, je Aufgabe der entsprechende Schritt; T47 zusammen mit 2.15
 
-- [ ] T45 Moment des Erledigens und Wortlaut der Meldungen
-- [ ] T46 Reste beim Abschluss
-- [ ] T47 Kennzeichen „wartet“, „Zurückgestellt“ und „angefangen“
-- [ ] T48 „Heute erledigt“ als Zahl
+- [~] T45 Moment des Erledigens und Wortlaut der Meldungen
+- [~] T46 Reste beim Abschluss
+- [~] T47 Kennzeichen „wartet“, „Zurückgestellt“ und „angefangen“
+- [~] T48 „Heute erledigt“ als Zahl
 
 Prüfung: Eine am Desktop als wartend gekennzeichnete Aufgabe sieht am Handy gleich aus und umgekehrt; Erledigen fühlt sich auf beiden gleich an.
 

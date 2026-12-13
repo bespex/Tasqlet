@@ -19,6 +19,10 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarVisuals
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Row
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
@@ -56,6 +60,14 @@ import androidx.compose.ui.unit.IntOffset
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+/** A notice with a second action; it stays until dismissed or the ten seconds are over. */
+private class MoreVisuals(
+    override val message: String, override val actionLabel: String?, val more: NoticeMore,
+) : SnackbarVisuals {
+    override val withDismissAction = false
+    override val duration = SnackbarDuration.Indefinite
+}
+
 /** Height of the detail view's bottom bar, which a notice must not cover. */
 private val DETAIL_BAR = 84.dp
 
@@ -82,10 +94,15 @@ fun App(model: TasksModel, sync: SyncModel) {
     LaunchedEffect(model) {
         model.notice.collect { n ->
             val text = if (n.arg != null) context.getString(n.text, n.arg) else context.getString(n.text)
+            if (n.delayMs > 0) kotlinx.coroutines.delay(n.delayMs)
             snackbar.currentSnackbarData?.dismiss()
-            val result = snackbar.showSnackbar(
-                text, actionLabel = if (n.undo) undoLabel else null, duration = SnackbarDuration.Short,
-            )
+            val result = if (n.more == null) {
+                snackbar.showSnackbar(text, actionLabel = if (n.undo) undoLabel else null, duration = SnackbarDuration.Short)
+            } else {
+                // Two actions, ten seconds: long enough to find the rest of a task (R5).
+                withTimeoutOrNull(10_000) { snackbar.showSnackbar(MoreVisuals(text, if (n.undo) undoLabel else null, n.more)) }
+                    ?: SnackbarResult.Dismissed
+            }
             if (result == SnackbarResult.ActionPerformed) model.undo()
         }
     }
@@ -101,7 +118,10 @@ fun App(model: TasksModel, sync: SyncModel) {
     // The logo in every head opens the search over the area of the view it is in (A42).
     var searching by rememberSaveable { mutableStateOf(false) }
     val actions = remember(model) {
-        TaskActions(model::start, model::finish, model::toggleStep, model::addStep, model::toIdeas, cannotOpen) { open = it }
+        TaskActions(
+            model::start, { id, quiet -> model.finish(id, quiet) }, model::toggleStep, model::addStep, model::toIdeas,
+            model::setWaiting, model::unpark, cannotOpen,
+        ) { open = it }
     }
     // The logo is not known as a field: say so once.
     LaunchedEffect(Unit) {
@@ -120,18 +140,37 @@ fun App(model: TasksModel, sync: SyncModel) {
             SnackbarHost(snackbar, Modifier.padding(bottom = lift)) { data ->
                 // Swiped aside, the notice goes away at once.
                 var dx by remember(data) { mutableFloatStateOf(0f) }
-                Snackbar(
-                    data, shape = RoundedCornerShape(18.dp), containerColor = tq.toast,
-                    contentColor = tq.onToast, actionColor = tq.toastAction,
-                    modifier = Modifier.padding(horizontal = 6.dp)
-                        .offset { IntOffset(dx.roundToInt(), 0) }
-                        .graphicsLayer { alpha = 1f - (abs(dx) / size.width).coerceIn(0f, 1f) }
-                        .draggable(
-                            orientation = Orientation.Horizontal,
-                            state = rememberDraggableState { dx += it },
-                            onDragStopped = { if (abs(dx) > 120f) data.dismiss() else dx = 0f },
-                        ),
-                )
+                val side = Modifier.padding(horizontal = 6.dp)
+                    .offset { IntOffset(dx.roundToInt(), 0) }
+                    .graphicsLayer { alpha = 1f - (abs(dx) / size.width).coerceIn(0f, 1f) }
+                    .draggable(
+                        orientation = Orientation.Horizontal,
+                        state = rememberDraggableState { dx += it },
+                        onDragStopped = { if (abs(dx) > 120f) data.dismiss() else dx = 0f },
+                    )
+                val visuals = data.visuals
+                if (visuals is MoreVisuals) {
+                    // The second action beside "Rückgängig": it runs, then the notice goes.
+                    Snackbar(
+                        modifier = side, actionOnNewLine = true, shape = RoundedCornerShape(18.dp),
+                        containerColor = tq.toast, contentColor = tq.onToast,
+                        action = {
+                            Row {
+                                TextButton(onClick = { visuals.more.run(); data.dismiss() }) {
+                                    Text(visuals.more.label, color = tq.toastAction)
+                                }
+                                if (visuals.actionLabel != null) {
+                                    TextButton(onClick = { data.performAction() }) { Text(visuals.actionLabel, color = tq.toastAction) }
+                                }
+                            }
+                        },
+                    ) { Text(visuals.message) }
+                } else {
+                    Snackbar(
+                        data, shape = RoundedCornerShape(18.dp), containerColor = tq.toast,
+                        contentColor = tq.onToast, actionColor = tq.toastAction, modifier = side,
+                    )
+                }
             }
         },
     ) { padding ->

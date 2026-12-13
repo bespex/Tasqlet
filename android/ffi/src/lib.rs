@@ -71,6 +71,12 @@ pub struct Entry {
     pub links: Vec<Link>,
     /// When the entry was captured (milliseconds since 1970), shown on ideas.
     pub created_ms: i64,
+    /// Marked as waiting since then (A45): a mark on a focus task, never on the active one.
+    pub waiting_ms: Option<i64>,
+    /// Set aside from focus since then (A45): an idea that was a task; shown above the ideas.
+    pub parked_ms: Option<i64>,
+    /// Taken into focus before (A45): the badge is half filled.
+    pub started: bool,
 }
 
 /// What the lists show: focus in its order, ideas newest first.
@@ -79,6 +85,10 @@ pub struct Overview {
     pub entries: Vec<Entry>,
     pub on_break: bool,
     pub can_undo: bool,
+    /// Focus tasks that do not wait: the number the head shows (it informs, it is no goal).
+    pub focus_count: u32,
+    /// Tasks finished today, local day: a confirmation, no goal (A45).
+    pub done_today: u32,
 }
 
 /// A captured entry: its id and the lists with it.
@@ -275,6 +285,24 @@ impl Tasks {
         self.act(Action::Delete(id(&id_)?))
     }
 
+    /// Mark the task as waiting ("wartet") or lift the mark; marking sends it to the end of "Danach".
+    pub fn set_waiting(&self, id_: String, waiting: bool) -> Result<Overview, FfiError> {
+        self.act(Action::SetWaiting {
+            id: id(&id_)?,
+            waiting,
+        })
+    }
+
+    /// "Ist noch eine Idee": a set-aside task becomes an ordinary idea.
+    pub fn unpark(&self, id_: String) -> Result<Overview, FfiError> {
+        self.act(Action::Unpark(id(&id_)?))
+    }
+
+    /// The open steps of a task that was just finished as a new task at the end of "Danach".
+    pub fn split_rest(&self, id_: String) -> Result<Overview, FfiError> {
+        self.act(Action::SplitRest(id(&id_)?))
+    }
+
     /// Take the last change back.
     pub fn undo(&self) -> Result<Overview, FfiError> {
         let mut session = self.lock();
@@ -331,6 +359,8 @@ fn overview(session: &Session) -> Overview {
         entries,
         on_break: store.on_break(),
         can_undo: session.can_undo(),
+        focus_count: u32::try_from(store.overview().focus_count).unwrap_or(u32::MAX),
+        done_today: u32::try_from(store.done_today(Local::now())).unwrap_or(u32::MAX),
     }
 }
 
@@ -349,6 +379,9 @@ fn entry(it: &Item, list: ListKind) -> Entry {
         last_active: it.last_active,
         note: it.note.clone(),
         created_ms: it.created_at.timestamp_millis(),
+        waiting_ms: it.waiting_since.map(|at| at.timestamp_millis()),
+        parked_ms: it.parked_at.map(|at| at.timestamp_millis()),
+        started: it.started_at.is_some(),
         steps: it
             .checklist
             .iter()
@@ -544,6 +577,55 @@ mod tests {
         let store = Storage::open(dir.path()).unwrap().load().unwrap().store;
         let it = store.items().iter().find(|i| i.id.to_string() == plants);
         assert_eq!(it.unwrap().state, State::Done);
+    }
+
+    #[test]
+    fn waiting_set_aside_and_started_marks_are_shown_and_counted() {
+        let (_dir, tasks) = folder();
+        let o = tasks.overview();
+        let report = by_title(&o, "Write report").id.clone();
+        let call = by_title(&o, "Call Anna").id.clone();
+        assert!(by_title(&o, "Write report").started, "taken into focus");
+        assert!(!by_title(&o, "Call Anna").started);
+        assert_eq!(o.focus_count, 3);
+        // Waiting: to the end, not counted, lifts again.
+        let o = tasks.set_waiting(call.clone(), true).unwrap();
+        assert!(by_title(&o, "Call Anna").waiting_ms.is_some());
+        assert_eq!(o.focus_count, 2);
+        assert_eq!(titles(&o)[2], ("Call Anna", ListKind::Focus));
+        let o = tasks.set_waiting(call, false).unwrap();
+        assert!(by_title(&o, "Call Anna").waiting_ms.is_none());
+        assert_eq!(o.focus_count, 3);
+        // Set aside from focus, not an idea captured as one; "Ist noch eine Idee" lifts it.
+        let o = tasks.send_to(report.clone(), ListKind::Idea).unwrap();
+        assert!(by_title(&o, "Write report").parked_ms.is_some());
+        assert!(by_title(&o, "Garden idea").parked_ms.is_none());
+        let o = tasks.unpark(report).unwrap();
+        assert!(by_title(&o, "Write report").parked_ms.is_none());
+    }
+
+    #[test]
+    fn done_today_counts_and_the_rest_becomes_a_new_task() {
+        let (_dir, tasks) = folder();
+        let o = tasks.overview();
+        assert_eq!(o.done_today, 1, "the entry finished by the fixture");
+        let report = by_title(&o, "Write report").id.clone();
+        let o = tasks.finish(report.clone()).unwrap();
+        assert_eq!(o.done_today, 2);
+        let o = tasks.split_rest(report).unwrap();
+        let focus: Vec<_> = o
+            .entries
+            .iter()
+            .filter(|e| e.list == ListKind::Focus)
+            .collect();
+        assert_eq!(
+            focus.last().map(|e| e.title.as_str()),
+            Some("Write report (Rest)")
+        );
+        assert_eq!(by_title(&o, "Write report (Rest)").steps.len(), 2);
+        let o = tasks.undo().unwrap();
+        assert!(o.entries.iter().all(|e| e.title != "Write report (Rest)"));
+        assert_eq!(tasks.undo().unwrap().done_today, 1);
     }
 
     #[test]

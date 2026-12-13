@@ -12,7 +12,7 @@
     <string name="swipe_hint">← zu Ideen · wischen · in den Fokus →</string>
     <string name="undo">Rückgängig</string>
     <string name="notice_started">Im Fokus</string>
-    <string name="notice_finished">Geschafft ✓</string>
+    <string name="notice_finished">Erledigt: %1$s</string>
     <string name="notice_undone">Rückgängig gemacht</string>
     <string name="notice_failed">Das hat nicht geklappt: %1$s</string>
     <string name="notice_desktop_only">Lässt sich nur am Desktop öffnen</string>
@@ -172,4 +172,31 @@
     <string name="search_hint_first">Antippen zum Suchen</string>
     <string name="done_editing">Fertig</string>
     <string name="ready_tag">Bereit</string>
+    <string name="notice_set_aside">Zurückgestellt: %1$s</string>
+    <string name="notice_waiting">Wartet: %1$s</string>
+    <string name="notice_unparked">Wieder eine gewöhnliche Idee</string>
+    <string name="notice_rest_added">Rest als neue Aufgabe angelegt</string>
+    <plurals name="rest_open">
+        <item quantity="one">%d Schritt offen: als neue Aufgabe</item>
+        <item quantity="other">%d Schritte offen: als neue Aufgabe</item>
+    </plurals>
+    <string name="waiting_word">wartet</string>
+    <string name="set_waiting">Wartet, ich kann gerade nicht weiter</string>
+    <string name="stop_waiting">Wartet nicht mehr</string>
+    <string name="since_today">seit heute</string>
+    <string name="since_yesterday">seit gestern</string>
+    <plurals name="since_days">
+        <item quantity="one">seit %d Tag</item>
+        <item quantity="other">seit %d Tagen</item>
+    </plurals>
+    <plurals name="since_weeks">
+        <item quantity="one">seit %d Woche</item>
+        <item quantity="other">seit %d Wochen</item>
+    </plurals>
+    <string name="label_set_aside">Zurückgestellt</string>
+    <string name="still_idea">Ist noch eine Idee</string>
+    <string name="started_desc">Angefangen</string>
+    <string name="done_today">Heute erledigt: %1$d</string>
+    <string name="done_n">%1$d erledigt</string>
+    <string name="all_steps_done">Alle Schritte erledigt</string>
 </resources>

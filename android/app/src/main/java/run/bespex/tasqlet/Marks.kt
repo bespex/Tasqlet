@@ -87,6 +87,11 @@ val BulbMark: Symbol = { ink, _, w ->
 /** "Erledigt": a tick. */
 val TickMark: Symbol = { ink, _, w -> line("M5 12.5l4.5 4.5L19 7", ink, w) }
 
+/** "Wartet": an hourglass. */
+val HourglassMark: Symbol = { ink, _, w ->
+    line("M5 22h14M5 2h14M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2", ink, w)
+}
+
 /** "Bearbeiten": a pencil. */
 val EditMark: Symbol = { ink, _, w -> line("M4 20l1-4L16 5l3 3L8 19zM14 7l3 3", ink, w) }
 

@@ -10,17 +10,17 @@
 
 ## Aufgaben
 
-- [ ] T45 Moment des Erledigens und Wortlaut der Meldungen
+- [~] T45 Moment des Erledigens und Wortlaut der Meldungen
   - Fertig, wenn: Abfolge, letzter Haken und Texte denen des Desktops entsprechen und der Impuls `CONFIRM` nur beim Erledigen einer Aufgabe kommt.
   - Siehe: ../Tasqlet/docs/Review.md, R6, R7, R9 und R10
-- [ ] T46 Reste beim Abschluss
+- [~] T46 Reste beim Abschluss
   - Fertig, wenn: die Meldung neben „Rückgängig“ die offenen Schritte als neue Aufgabe anbietet. Trägt die Meldung keine zwei Aktionen, bleibt es beim Desktop; nicht halb bauen.
   - Siehe: ../Tasqlet/docs/Review.md, R5
-- [ ] T47 Kennzeichen „wartet“, „Zurückgestellt“ und „angefangen“
+- [~] T47 Kennzeichen „wartet“, „Zurückgestellt“ und „angefangen“
   - Warum: Der Core bekommt drei Felder; das Handy muss jedes Kennzeichen verstehen, das der Desktop setzt.
   - Fertig, wenn: die Kennzeichen nach dem Synchronisieren gleich aussehen, „wartet“ an der Fokus-Karte und in der geöffneten Aufgabe zu setzen ist, Wartendes nicht zählt und `tasqlet.rev` nachgezogen ist. Zusammen mit Tasqlet 2.15.
   - Siehe: ../Tasqlet/docs/Review.md, R1, R2, R4 und R11
-- [ ] T48 „Heute erledigt“ als Zahl
+- [~] T48 „Heute erledigt“ als Zahl
   - Fertig, wenn: die Zahl am Fuß von „Im Blick“ und im Leerzustand steht, ohne Liste dahinter (A12).
   - Siehe: ../Tasqlet/docs/Review.md, R8
 - [ ] T29 WebDAV-Anbieter

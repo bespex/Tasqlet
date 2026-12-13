@@ -19,8 +19,23 @@ import run.bespex.tasqlet.core.Overview
 import run.bespex.tasqlet.core.Tasks
 import java.io.File
 
-/** What the app says after a change; `undo` offers "Rückgängig". */
-data class Notice(val text: Int, val arg: String? = null, val undo: Boolean = false)
+/** A second action beside "Rückgängig", e.g. the rest of a finished task as a new task (A45). */
+class NoticeMore(val label: String, val run: () -> Unit)
+
+/**
+ * What the app says after a change; `undo` offers "Rückgängig". `delayMs` lets the quiet moment of
+ * finishing pass before it appears; with `more` it stays ten seconds instead of a few.
+ */
+data class Notice(
+    val text: Int, val arg: String? = null, val undo: Boolean = false,
+    val more: NoticeMore? = null, val delayMs: Long = 0,
+)
+
+/** A title for a message: cut to about 40 characters, with an ellipsis (Tasqlet R10). */
+internal fun short(title: String, max: Int = 40): String {
+    val t = title.trim()
+    return if (t.length > max) t.take(max - 1).trimEnd() + "…" else t
+}
 
 /**
  * Holds the core's entries for the screens. Every change goes through the core, which saves it;
@@ -60,7 +75,31 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
 
     /** "In den Fokus nehmen": the entry becomes the active task on #1 (A42). */
     fun start(id: String) = run(Notice(R.string.notice_started, undo = true)) { it.start(id) }
-    fun finish(id: String) = run(Notice(R.string.notice_finished, undo = true)) { it.finish(id) }
+    /**
+     * "Erledigt": the message names the task and, if steps were open, offers them as a new task. [quiet]
+     * is the finishing from the card, whose message waits for the moment of rest (R7).
+     */
+    fun finish(id: String, quiet: Boolean = false) {
+        val e = overview?.entries?.find { it.id == id }
+        val open = e?.steps?.count { !it.done } ?: 0
+        val more = if (e != null && open > 0) {
+            val label = getApplication<Application>().resources.getQuantityString(R.plurals.rest_open, open, open)
+            NoticeMore(label) { splitRest(id) }
+        } else null
+        run(Notice(R.string.notice_finished, short(e?.title ?: ""), undo = true, more = more, delayMs = if (quiet) 480 else 0)) { it.finish(id) }
+    }
+
+    /** The open steps of a finished task become a new task at the end of "Danach". */
+    fun splitRest(id: String) = run(Notice(R.string.notice_rest_added, undo = true)) { it.splitRest(id) }
+
+    /** "Wartet": a mark on a focus task, which then goes to the end of "Danach". */
+    fun setWaiting(id: String, waiting: Boolean) {
+        val title = overview?.entries?.find { it.id == id }?.title ?: ""
+        run(if (waiting) Notice(R.string.notice_waiting, short(title), undo = true) else null) { it.setWaiting(id, waiting) }
+    }
+
+    /** "Ist noch eine Idee": a set-aside task becomes an ordinary idea. */
+    fun unpark(id: String) = run(Notice(R.string.notice_unparked, undo = true)) { it.unpark(id) }
     fun toggleStep(id: String, step: String) = run(null) { it.toggleStep(id, step) }
     fun addStep(id: String, text: String) = run(null) { it.addStep(id, text) }
     fun undo() = run(Notice(R.string.notice_undone)) { it.undo() }
@@ -85,15 +124,16 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
     fun removeStep(id: String, step: String) = run(Notice(R.string.notice_step_removed, undo = true)) { it.removeStep(id, step) }
     fun addLink(id: String, target: String) = run(null, refused = R.string.notice_no_link) { it.addLink(id, target) }
     fun removeLink(id: String, link: String) = run(Notice(R.string.notice_link_removed, undo = true)) { it.removeLink(id, link) }
-    fun sendTo(id: String, list: ListKind) = run(
-        Notice(
-            when (list) {
-                ListKind.FOCUS -> R.string.notice_to_focus
-                ListKind.IDEA -> R.string.notice_to_idea
-            },
-            undo = true,
-        ),
-    ) { it.sendTo(id, list) }
+    fun sendTo(id: String, list: ListKind): Unit {
+        // A task set aside from focus says so and names the task (R10); anything else just moved.
+        val e = overview?.entries?.find { it.id == id }
+        val notice = when {
+            list == ListKind.IDEA && e?.list == ListKind.FOCUS -> Notice(R.string.notice_set_aside, short(e.title), undo = true)
+            list == ListKind.IDEA -> Notice(R.string.notice_to_idea, undo = true)
+            else -> Notice(R.string.notice_to_focus, undo = true)
+        }
+        run(notice) { it.sendTo(id, list) }
+    }
     /** "Zu Ideen": the swipe to the left (A42). */
     fun toIdeas(id: String) = sendTo(id, ListKind.IDEA)
     fun delete(id: String) = run(Notice(R.string.notice_deleted, undo = true)) { it.delete(id) }

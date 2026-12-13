@@ -178,14 +178,30 @@ fun DetailScreen(e: Entry, model: TasksModel, padding: PaddingValues, cannotOpen
     if (more) {
         ModalBottomSheet(onDismissRequest = { more = false }, containerColor = tq.surface) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
+                var first = true
+                // "Wartet" and "Ist noch eine Idee" are marks: they stay in the view (A45).
+                if (e.list == ListKind.FOCUS) {
+                    val waiting = e.waitingMs != null
+                    SheetAction("⏳", stringResource(if (waiting) R.string.stop_waiting else R.string.set_waiting), first = first, color = tq.ink) {
+                        more = false; model.setWaiting(e.id, !waiting)
+                    }
+                    first = false
+                }
+                if (e.parkedMs != null) {
+                    SheetAction("💡", stringResource(R.string.still_idea), first = first, color = tq.ink) {
+                        more = false; model.unpark(e.id)
+                    }
+                    first = false
+                }
                 val move = listOf(
                     Triple(ListKind.FOCUS, "☰", R.string.move_focus),
                     Triple(ListKind.IDEA, "💡", R.string.move_idea),
                 ).filter { it.first != e.list }
-                move.forEachIndexed { i, (list, icon, text) ->
-                    SheetAction(icon, stringResource(text), first = i == 0, color = tq.ink) {
+                move.forEach { (list, icon, text) ->
+                    SheetAction(icon, stringResource(text), first = first, color = tq.ink) {
                         more = false; model.sendTo(e.id, list); close()
                     }
+                    first = false
                 }
                 SheetAction("🗑", stringResource(R.string.delete), first = false, color = tq.accent) {
                     more = false; model.delete(e.id); close()

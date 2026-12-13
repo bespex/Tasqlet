@@ -136,9 +136,16 @@ fun Modifier.drop(shape: Shape, color: Color, glow: Color, shade: Float = 0.18f)
         .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = rim), Color.Transparent)), shape)
 }
 
-/** The short impulse of an action that settles something: done, now, saved (A37). */
+/** The short impulse of an action that settles something: now, saved, moved (A37). */
 @Composable
 fun rememberImpulse(): () -> Unit {
+    val view = LocalView.current
+    return remember(view) { { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK) } }
+}
+
+/** The impulse "confirmed": only for finishing a task, nowhere else, so it means exactly that (A45, R7). */
+@Composable
+fun rememberConfirm(): () -> Unit {
     val view = LocalView.current
     return remember(view) { { view.performHapticFeedback(HapticFeedbackConstants.CONFIRM) } }
 }
@@ -158,4 +165,13 @@ fun Modifier.springy(source: InteractionSource): Modifier {
         if (pressed) 0.93f else 1f, spring(dampingRatio = 0.38f, stiffness = 520f), label = "press",
     )
     return graphicsLayer { scaleX = scale; scaleY = scale }
+}
+
+/** Whether the user turned animations off in the system: then nothing glides, the rest stays (R7). */
+@Composable
+fun rememberReducedMotion(): Boolean {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return remember(context) {
+        android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    }
 }

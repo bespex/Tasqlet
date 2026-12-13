@@ -175,7 +175,10 @@ private fun Nothing(icon: String, text: String) {
 /** The view "Ideen": the open ideas, newest first (the core's order). Right takes one into focus. */
 @Composable
 fun IdeasScreen(overview: Overview, actions: TaskActions, padding: PaddingValues) {
-    val ideas = overview.entries.filter { it.list == ListKind.IDEA }
+    val all = overview.entries.filter { it.list == ListKind.IDEA }
+    // Tasks set aside from focus stand above the ideas, the longest set aside first, so nothing goes stale (A45).
+    val parked = all.filter { it.parkedMs != null }.sortedBy { it.parkedMs }
+    val ideas = all.filter { it.parkedMs == null }
     Browse(padding) {
         item(key = "title") {
             Header(
@@ -183,9 +186,33 @@ fun IdeasScreen(overview: Overview, actions: TaskActions, padding: PaddingValues
                 if (ideas.isEmpty()) null else pluralStringResource(R.plurals.ideas_count, ideas.size, ideas.size),
             )
         }
-        if (ideas.isEmpty()) item(key = "empty") { Nothing("💡", stringResource(R.string.empty_ideas)) }
+        if (parked.isNotEmpty()) {
+            item(key = "parked") { Label(stringResource(R.string.label_set_aside), parked.size) }
+            items(parked, key = { "p:" + it.id }) { e ->
+                SwipeRow(right = takeIntoFocus(e.id, actions), left = null) { ParkedRow(e) { actions.open(e.id) } }
+            }
+        }
+        if (ideas.isEmpty() && parked.isEmpty()) item(key = "empty") { Nothing("💡", stringResource(R.string.empty_ideas)) }
         items(ideas, key = { it.id }) { e ->
             SwipeRow(right = takeIntoFocus(e.id, actions), left = null) { IdeaCard(e) { actions.open(e.id) } }
+        }
+    }
+}
+
+/** A task set aside: a line like those under "Danach", with the age after it; it is a task, not a thought. */
+@Composable
+private fun ParkedRow(e: Entry, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 76.dp).clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(e.label, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, fontFamily = TitleFont)
+            val steps = if (e.steps.isEmpty()) null else "${e.steps.count { it.done }}/${e.steps.size}"
+            Text(
+                listOfNotNull(e.parkedMs?.let { sinceText(it) }, steps).joinToString(" · "),
+                color = tq.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 3.dp),
+            )
         }
     }
 }

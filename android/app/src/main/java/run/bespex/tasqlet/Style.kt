@@ -52,7 +52,25 @@ fun Header(title: String, detail: String?) {
     }
 }
 
-/** The head of "Im Blick": the title and what is open (the goal is zero). */
+/**
+ * How long something has waited or been set aside, in steps and without a verdict (A45, R2): "since today",
+ * "since yesterday", "since 5 days", from eight weeks "since 9 weeks". Never a colour, never a deadline.
+ */
+@Composable
+fun sinceText(ms: Long): String {
+    val zone = java.time.ZoneId.systemDefault()
+    val days = java.time.temporal.ChronoUnit.DAYS.between(
+        java.time.Instant.ofEpochMilli(ms).atZone(zone).toLocalDate(), java.time.LocalDate.now(zone),
+    ).coerceAtLeast(0).toInt()
+    return when {
+        days == 0 -> stringResource(R.string.since_today)
+        days == 1 -> stringResource(R.string.since_yesterday)
+        days < 56 -> pluralStringResource(R.plurals.since_days, days, days)
+        else -> pluralStringResource(R.plurals.since_weeks, days / 7, days / 7)
+    }
+}
+
+/** The head of "Im Blick": the title and what is open; the number informs, it is no goal (A45). */
 @Composable
 fun TasksHeader(open: Int) {
     Header(

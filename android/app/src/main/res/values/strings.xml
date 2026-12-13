@@ -13,7 +13,7 @@
     <string name="swipe_hint">← to ideas · swipe · into focus →</string>
     <string name="undo">Undo</string>
     <string name="notice_started">In focus</string>
-    <string name="notice_finished">Done ✓</string>
+    <string name="notice_finished">Done: %1$s</string>
     <string name="notice_undone">Undone</string>
     <string name="notice_failed">That did not work: %1$s</string>
     <string name="notice_desktop_only">This opens on the desktop only</string>
@@ -173,4 +173,31 @@
     <string name="search_hint_first">Tap to search</string>
     <string name="done_editing">Done</string>
     <string name="ready_tag">Ready</string>
+    <string name="notice_set_aside">Set aside: %1$s</string>
+    <string name="notice_waiting">Waiting: %1$s</string>
+    <string name="notice_unparked">Now an ordinary idea</string>
+    <string name="notice_rest_added">Rest added as a new task</string>
+    <plurals name="rest_open">
+        <item quantity="one">%d step open: as a new task</item>
+        <item quantity="other">%d steps open: as a new task</item>
+    </plurals>
+    <string name="waiting_word">waiting</string>
+    <string name="set_waiting">Waiting, I cannot go on</string>
+    <string name="stop_waiting">Stop waiting</string>
+    <string name="since_today">since today</string>
+    <string name="since_yesterday">since yesterday</string>
+    <plurals name="since_days">
+        <item quantity="one">since %d day</item>
+        <item quantity="other">since %d days</item>
+    </plurals>
+    <plurals name="since_weeks">
+        <item quantity="one">since %d week</item>
+        <item quantity="other">since %d weeks</item>
+    </plurals>
+    <string name="label_set_aside">Set aside</string>
+    <string name="still_idea">It is still an idea</string>
+    <string name="started_desc">Started earlier</string>
+    <string name="done_today">Done today: %1$d</string>
+    <string name="done_n">%1$d done</string>
+    <string name="all_steps_done">All steps done</string>
 </resources>
