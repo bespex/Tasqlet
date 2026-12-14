@@ -167,7 +167,7 @@ fun TasksScreen(overview: Overview, actions: TaskActions, padding: PaddingValues
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = 16.dp, end = 16.dp,
-            top = padding.calculateTopPadding() + 16.dp,
+            top = padding.calculateTopPadding(),
             bottom = padding.calculateBottomPadding() + 120.dp,
         ),
     ) {

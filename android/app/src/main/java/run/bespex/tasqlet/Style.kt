@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.paddingFromBaseline
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -34,6 +35,9 @@ val LocalOpenSearch = androidx.compose.runtime.staticCompositionLocalOf<() -> Un
 /** The day the ages are counted from; provided by the app, which looks again when it is opened. */
 val LocalToday = androidx.compose.runtime.compositionLocalOf<java.time.LocalDate> { java.time.LocalDate.now() }
 
+/** Space between the status bar and the head. */
+val HEAD_TOP = 8.dp
+
 /**
  * The head of a view: the logo on the left, which is the search field; on the right a [title] and
  * below it a line of [detail], right-aligned.
@@ -41,12 +45,13 @@ val LocalToday = androidx.compose.runtime.compositionLocalOf<java.time.LocalDate
 @Composable
 fun Header(title: String, detail: String?) {
     val search = LocalOpenSearch.current
-    Row(Modifier.fillMaxWidth().padding(start = 0.dp, end = 4.dp, top = 0.dp, bottom = 18.dp)) {
+    // The same head as in Maillet: the logo and the title stand at the same place on every view, so nothing jumps.
+    Row(Modifier.fillMaxWidth().padding(start = 0.dp, end = 4.dp, top = HEAD_TOP, bottom = 18.dp)) {
         Logo("TASQLET", stringResource(R.string.search_open), onClick = search)
-        Column(Modifier.weight(1f).padding(start = 12.dp, top = 4.dp), horizontalAlignment = Alignment.End) {
+        Column(Modifier.weight(1f).padding(start = 12.dp), horizontalAlignment = Alignment.End) {
             Text(
                 title, fontWeight = FontWeight.Light, fontSize = 26.sp, lineHeight = 30.sp, letterSpacing = (-0.3).sp,
-                textAlign = TextAlign.End,
+                textAlign = TextAlign.End, modifier = Modifier.paddingFromBaseline(top = LOGO_BASELINE),
             )
             if (detail != null) {
                 Text(detail, color = tq.muted, fontSize = 13.sp, textAlign = TextAlign.End, modifier = Modifier.padding(top = 4.dp))
