@@ -3,7 +3,7 @@
 Stand: 2026-12-07. Die Entscheidungen stehen in `ENTSCHEIDUNGEN.md` (A1 …), die Umsetzung in `ROADMAP.md`,
 Offenes in `TODO.md`. Gebaut ist noch nichts außer der Anbieterliste. Das Oberflächenbild ist der
 Click-Dummy `click-dummy/index.html` (Zielbild, kein Bauplan). Das Datenmodell des Desktops steht in
-`../Tasqlet/docs/KONZEPT.md`.
+`../Tasqlet-Desktop/docs/KONZEPT.md`.
 
 ## 1. Ziel und Umfang
 
@@ -124,7 +124,7 @@ baut, ist beim Bau zu prüfen; sonst ist die Signatur (SigV4) überschaubar selb
 Die Liste liegt im Repository `bespex/Data` (A15), Datei `storage-providers/v1/providers.json` mit
 Schema, und wird von dort über die Raw-Adresse des Zweigs `main` geladen. `Data` ist die zentrale Ablage
 geteilter Daten der Familie und ist je Datensatz als Ordner mit versionierten Unterordnern `v<N>/`
-aufgebaut (Aufbau in `../Data/README.md`). Ein neuer Anbieter erscheint ohne App-Release. Desktop und
+aufgebaut (Aufbau in `../../../Data/README.md`). Ein neuer Anbieter erscheint ohne App-Release. Desktop und
 Handy laden dieselbe Datei. Die Adresse steht an genau einer Stelle im Code. Ein Bruch im Format bekommt
 einen neuen Ordner `v2/`, `v1/` bleibt, solange veröffentlichte Apps ihn lesen. **Voraussetzung:** Die App
 lädt ohne Anmeldung, das Repository muss dafür öffentlich lesbar sein; der Nutzer stellt `Data` rechtzeitig auf öffentlich. Ein Eintrag enthält:
@@ -207,7 +207,7 @@ gemeinsame Testdateien gesichert (feste Pakete und erwarteter Endzustand, die be
 | Repository | Inhalt |
 |---|---|
 | `Tasqlet` (besteht) | Desktop, `tasqlet-core`, neu `tasqlet-sync` (Pakete, Zusammenführen, Verschlüsselung, `Transport`, Anbieter `folder`-Schnittstelle, `s3`; später `webdav`, `dropbox`) |
-| `Tasqlet-Android` (dieses Repository, öffentlich) | Kotlin-App, Crate `tasqlet-ffi` (UniFFI); bindet `tasqlet-core` und `tasqlet-sync` per Git-Tag ein, in der Entwicklung per Pfad (`../Tasqlet`); Konzept, Entscheidungen, Roadmap der Android-Version |
+| `Tasqlet-Android` (dieses Repository, öffentlich) | Kotlin-App, Crate `tasqlet-ffi` (UniFFI); bindet `tasqlet-core` und `tasqlet-sync` per Git-Tag ein, in der Entwicklung per Pfad (`../Tasqlet-Desktop`); Konzept, Entscheidungen, Roadmap der Android-Version |
 | `Data` (neu, wird öffentlich, sobald die Apps laden) | zentrale Ablage geteilter Daten der Familie: `storage-providers/` (Anbieterliste mit Schema und Prüfung); später u. a. die Maillet-Regeln |
 
 Gründe für getrennte Repositories: Gradle, Android SDK, eigene Release-Tags und eigene CI passen nicht

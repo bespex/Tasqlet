@@ -21,7 +21,7 @@ jobs:
         with:
           repository: bespex/Tasqlet
           ref: ${{ steps.core.outputs.rev }}
-          path: Tasqlet
+          path: Tasqlet-Desktop
 
       - uses: actions/setup-java@v5
         with:
