@@ -2,7 +2,7 @@
   import { icons } from "./lib/places";
   // Components page (plan 1.5, acceptance; plan 2.6): every component in a sample of colour themes and
   // styles from @bespex/themes, light and dark, to compare with the click dummy. All themes in all
-  // styles are on the kit's own gallery (../kit/themes/gallery). Open with
+  // styles are on the kit's own gallery (../../../kit/themes/gallery). Open with
   // http://localhost:1430/#bausteine.
   import { ArrowUpToLine } from "@lucide/svelte";
   import { t } from "./lib/i18n";

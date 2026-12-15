@@ -1,6 +1,6 @@
 <script lang="ts">
   // The logo of the app, the same as on the phone (D54): magnifier before the name, stroke under "TASQ", in one drawing from
-  // ../kit/docs/bedienkonzept/logo/tasqlet.svg (made by kit/tools/logo-paths.py). It opens the search, and closes it again.
+  // ../../../kit/docs/bedienkonzept/logo/tasqlet.svg (made by kit/tools/logo-paths.py). It opens the search, and closes it again.
   // The name takes the ink, magnifier and stroke the accent of the theme.
   import { t } from "../i18n";
   import { withKey } from "../keys";

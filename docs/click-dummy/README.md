@@ -5,7 +5,7 @@ Abgestimmter Entwurf vom 2026-11-24. Er zeigt, wie Tasqlet aussieht und bedient 
 
 > Überholt seit D53 (2026-12-13): „Zwischendurch“ und „Delegiert“ gibt es nicht mehr, der Reiter heißt
 > „Im Blick“. Für Begriffe und Wege gilt das gemeinsame Bedienkonzept
-> (`../kit/docs/bedienkonzept/KONZEPT.md`).
+> (`../../../kit/docs/bedienkonzept/KONZEPT.md`).
 
 ## Ansehen
 

@@ -1,8 +1,8 @@
 # Tasqlet: Review gegen die Ziele
 
 Stand 2026-12-13. Geprüft wurden `docs/KONZEPT.md`, `docs/ENTSCHEIDUNGEN.md`, das gemeinsame Bedienkonzept
-(`../kit/docs/bedienkonzept/KONZEPT.md`) und Konzept und Entscheidungen von Tasqlet für Android. Das Gegenstück
-für Maillet liegt in `../Maillet/docs/Review.md`; die Kennungen sind in beiden Dateien eigene (hier `R…`, dort `M…`).
+(`../../../kit/docs/bedienkonzept/KONZEPT.md`) und Konzept und Entscheidungen von Tasqlet für Android. Das Gegenstück
+für Maillet liegt in `../../Maillet/Maillet-Desktop/docs/Review.md`; die Kennungen sind in beiden Dateien eigene (hier `R…`, dort `M…`).
 Bilder zu den Vorschlägen: `../.scratch/review-vorschau/index.html` (lokal, nicht im Repository).
 
 Die Empfehlungen sind am 2026-12-13 **angenommen**: Wo unten Varianten stehen, gilt die empfohlene; die anderen
@@ -154,7 +154,7 @@ Ende von „Danach“, zählt nicht im Tray, und „In den Fokus nehmen“ hebt 
 zwei Übersichten. Ist das ein Fall, den die Apps lösen sollen?
 
 **Dafür spricht:** Ziel 1 will eine Übersicht. Das Konzept nennt die Übergabe schon (`KONZEPT.md` §10,
-`tasqlet add --link`), und das Kit plant sie (`../kit/ROADMAP.md` K7: `maillet://message/<id>`, „An Tasqlet“
+`tasqlet add --link`), und das Kit plant sie (`../../../kit/ROADMAP.md` K7: `maillet://message/<id>`, „An Tasqlet“
 erscheint nur, wenn Tasqlet installiert ist).
 
 **Dagegen spricht:** Beide Apps sollen für sich stehen. Eine Brücke ist nur am Desktop einfach, und jede Mail in
@@ -263,7 +263,7 @@ sofort nach. Auf den Erfolg folgt ohne Atempause die nächste Forderung, und Zie
   ihn, solange man will.
 - **Nie blockierend:** Der Zustand wechselt sofort im Core. Jede Taste und jeder Klick beendet die Abfolge und
   zeigt den Endzustand. Die Schnelleingabe nimmt währenddessen Text an.
-- **Tray:** Das Symbol zeigt etwa zwei Sekunden den grünen Punkt („fertig“, `../GESTALTUNG.md` §8), dann wieder
+- **Tray:** Das Symbol zeigt etwa zwei Sekunden den grünen Punkt („fertig“, `../../../GESTALTUNG.md` §8), dann wieder
   die Zahl, um eins kleiner.
 - **Kein Ton**, auch nicht einstellbar: Tasqlet liegt im Büro im Tray.
 - **Rückgängig** holt die Karte von rechts zurück.

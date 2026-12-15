@@ -55,7 +55,7 @@ Prüfung: Ein Skript legt eine Aufgabe mit Link an, sie erscheint sofort im Popo
 
 ## 2.6: Themen
 Status: in Arbeit
-Ziel: Farbthema und Stil kommen aus dem be spex kit (`../kit`, D38) und sind in den Einstellungen wählbar.
+Ziel: Farbthema und Stil kommen aus dem be spex kit (`../../../kit`, D38) und sind in den Einstellungen wählbar.
 Voraussetzung: Kit K1–K4
 
 - [x] Auswahl des Kits (`<sx-appearance>`) im Abschnitt „Erscheinungsbild“, wirkt sofort, gespeichert als `appearance` in `settings.json`; Vorgabe Leitstand (Fjord, Leisten abgesetzt, Aufgabe betont); Achsen `shape`, `structure`, `chrome`, `emphasis`.
@@ -70,7 +70,7 @@ Ergebnis: `tasqlet mcp` (stdio, `rmcp`) zeigt einem KI-Assistenten die Aufgabe i
 
 ## 2.8: Rahmen der be-spex-Familie
 Status: in Arbeit
-Ziel: Tasqlet folgt dem gemeinsamen Rahmen der Tray-Apps (D41, `../kit/ROADMAP.md` K9); Maillet folgt mit denselben Regeln (`../Maillet/ROADMAP.md` P1, P2).
+Ziel: Tasqlet folgt dem gemeinsamen Rahmen der Tray-Apps (D41, `../../../kit/ROADMAP.md` K9); Maillet folgt mit denselben Regeln (`../../Maillet/Maillet-Desktop/ROADMAP.md` P1, P2).
 Voraussetzung: Kit `ui-v0.1.0` für die Bausteine
 
 - [x] App-Symbol in der Kopfleiste, Werkzeuge Suche · Anheften · Einstellungen, Statusleiste statt der Hinweiszeile, Abschnittskopf „Danach“ über der Queue (2026-11-26).
@@ -104,8 +104,8 @@ Ziel: Desktop 0.7.0 und Android bauen auf demselben Core.
 Voraussetzung: 2.10, 2.11
 
 - [x] Entscheidung D53 (Zwischendurch und Delegieren entfallen; ersetzt D5 für `@`, D32 und D33 in diesen Teilen, Teile von D18, D22, D44, D45, D48, D51), `KONZEPT.md`, `README.md`, Karte in `CLAUDE.md`; Hinweis am Click-Dummy, dass das Bedienkonzept vorgeht.
-- [x] Tasqlet-Android T42 gleich nach dem Core-Commit: Zwischendurch und die Sonderfälle für Delegiertes aus `ffi` und Oberfläche, `tasqlet.rev` nachziehen (bis dahin baut Android lokal nicht, weil es `../Tasqlet` als Pfad einbindet).
-- [ ] Texte und Bilder auf der Webseite (`../bespex.github.io`).
+- [x] Tasqlet-Android T42 gleich nach dem Core-Commit: Zwischendurch und die Sonderfälle für Delegiertes aus `ffi` und Oberfläche, `tasqlet.rev` nachziehen (bis dahin baut Android lokal nicht, weil es `../Tasqlet-Desktop` als Pfad einbindet).
+- [ ] Texte und Bilder auf der Webseite (`../../../bespex.github.io`).
 - [x] Release 0.7.0, nur auf ausdrücklichen Wunsch.
 
 Prüfung: Desktop und Handy gleichen echte Daten ab und zeigen dieselben Einträge in derselben Reihenfolge unter denselben Namen.
@@ -181,7 +181,7 @@ Ziel: Daten lassen sich exportieren, Tasqlet ist über AUR verfügbar, Flatpak i
 Voraussetzung: keine
 
 - [ ] `tasqlet export --markdown`.
-- [ ] AUR-Paket (`../aur`).
+- [ ] AUR-Paket (`../../../aur`).
 - [ ] Flatpak-Machbarkeit (Tray, `xdg-open`) prüfen und entscheiden.
 
 Prüfung: Export erzeugt lesbares Markdown, AUR-Paket installiert, Flatpak-Entscheidung steht in `docs/ENTSCHEIDUNGEN.md`.
@@ -191,6 +191,6 @@ Status: offen
 Ziel: Eine Mail aus Maillet wird zur Aufgabe in Tasqlet (Konzept 10).
 Voraussetzung: 2.5 (CLI), Kit K7 (`docs/interop.md`)
 
-- [ ] Maillet: „An Tasqlet“ ruft `tasqlet add "<Betreff>" --link <eml>` auf (Änderung in `../Maillet`). HatRack spielt vorerst keine Rolle.
+- [ ] Maillet: „An Tasqlet“ ruft `tasqlet add "<Betreff>" --link <eml>` auf (Änderung in `../../Maillet/Maillet-Desktop`). HatRack spielt vorerst keine Rolle.
 
 Prüfung: Eine Mail aus Maillet erscheint als Aufgabe mit Betreff als Titel und der Mail als Chip.

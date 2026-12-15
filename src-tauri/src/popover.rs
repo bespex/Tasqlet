@@ -1,6 +1,6 @@
 //! The popover window: prepared hidden at startup, then only shown and hidden, never recreated
 //! (docs/KONZEPT.md 1.1, "Instant und leicht"). Showing emits `popover-shown`, so the webview can
-//! refresh. Behaviour and placement follow Maillet's popup (`../Maillet/src-tauri/src/app/windows.rs`):
+//! refresh. Behaviour and placement follow Maillet's popup (`../../Maillet/Maillet-Desktop/src-tauri/src/app/windows.rs`):
 //!
 //! - X11: next to the tray icon, above it if the panel is at the bottom, below it otherwise.
 //! - Wayland: compositors ignore positions; Tasqlet asks for the top right corner of the screen

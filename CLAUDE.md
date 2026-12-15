@@ -10,7 +10,7 @@ Svelte 5 + TypeScript (`src/`). Stand: Phase 0 und Schritte 1.1–1.10, 2.1 bis 
   „So läuft jeder Schritt“ unten. Offene Fragen und kleinere Aufgaben in `TODO.md`, Ideen in `IDEAS.md`.
 - `docs/KONZEPT.md`: die Vorgabe. Nur die Abschnitte lesen, die der Schritt nennt.
 - `docs/click-dummy/`: das Zielbild. Es ist Vorlage, kein Bauplan. Abweichungen nur nach Rückfrage.
-  Begriffe und Wege gibt das gemeinsame Bedienkonzept vor (`../kit/docs/bedienkonzept/KONZEPT.md`, D53), es geht dem Dummy vor.
+  Begriffe und Wege gibt das gemeinsame Bedienkonzept vor (`../../../kit/docs/bedienkonzept/KONZEPT.md`, D53), es geht dem Dummy vor.
 - `docs/ENTSCHEIDUNGEN.md`: was schon entschieden ist. Neue Entscheidungen dort eintragen.
 - `docs/archiv/`: Entwurf und Review, nur zur Nachvollziehbarkeit, nicht maßgeblich.
 
@@ -28,8 +28,8 @@ Svelte 5 + TypeScript (`src/`). Stand: Phase 0 und Schritte 1.1–1.10, 2.1 bis 
 5. **Abschließen.** Abnahme des Schritts vorführen, den Schritt in `ROADMAP.md` abhaken. Neue
    Erkenntnisse als Entscheidung in `docs/ENTSCHEIDUNGEN.md` festhalten, bei Bedarf `KONZEPT.md` anpassen.
 
-Vorlagen aus den Geschwisterprojekten nutzen, statt neu zu erfinden: `../Maillet` (Tray mit `ksni`,
-Popover-Positionierung, Packaging), `../CodeDeck` (Einzelinstanz-Socket, `--toggle`, Browser-Vorschau
+Vorlagen aus den Geschwisterprojekten nutzen, statt neu zu erfinden: `../../Maillet/Maillet-Desktop` (Tray mit `ksni`,
+Popover-Positionierung, Packaging), `../../../CodeDeck` (Einzelinstanz-Socket, `--toggle`, Browser-Vorschau
 mit Mock, Theme-Prüfung, i18n).
 
 **Testdesktops:** Cinnamon (X11, Linux Mint) als Hauptsystem, dazu KDE Plasma (Wayland) und GNOME
@@ -42,9 +42,9 @@ wird auf allen dreien abgenommen.
   `src/backend.ts`, jede Funktion dort mit Mock für die Browser-Vorschau.
 - Keine Abhängigkeit von einer Distribution, einem Display-Server oder Desktop. Desktop-Spezifisches
   gehört gekapselt in `src-tauri/`.
-- Farben und Stil nur über die Rollen `--sx-*` des be spex kit (`@bespex/themes`, `../kit`, D38), nie fest im
+- Farben und Stil nur über die Rollen `--sx-*` des be spex kit (`@bespex/themes`, `../../../kit`, D38), nie fest im
   Baustein; Eckenradien über `--sx-radius-s/m/l`. Eigene Variable nur `--tq-row-ink`.
-- Vorlagen aus `../Maillet` (Tray, Popover, Packaging) und `../CodeDeck` (Socket, `--toggle`,
+- Vorlagen aus `../../Maillet/Maillet-Desktop` (Tray, Popover, Packaging) und `../../../CodeDeck` (Socket, `--toggle`,
   Vorschau mit Mock) übernehmen, statt neu zu erfinden.
 
 ## Sprache
