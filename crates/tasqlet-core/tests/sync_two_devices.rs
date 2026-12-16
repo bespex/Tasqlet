@@ -1,4 +1,4 @@
-//! Property test (roadmap T14 of `Tasqlet-Android`): two devices act and sync through an
+//! Property test (roadmap T14 in `android/`): two devices act and sync through an
 //! encrypted folder in any interleaving. Afterwards both hold the same valid data, and another
 //! round changes nothing.
 

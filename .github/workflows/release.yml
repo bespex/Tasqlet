@@ -15,6 +15,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: desktop
     steps:
       - uses: actions/checkout@v7
 
@@ -28,6 +31,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: desktop/package-lock.json
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -38,7 +42,7 @@ jobs:
         run: |
           version=$(jq -r .version src-tauri/tauri.conf.json)
           npm_version=$(jq -r .version package.json)
-          cargo_version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          cargo_version=$(grep -m1 '^version' ../Cargo.toml | cut -d'"' -f2)
           for v in "$version" "$npm_version" "$cargo_version"; do
             if [ "v$v" != "$GITHUB_REF_NAME" ]; then
               echo "Tag $GITHUB_REF_NAME does not match the versions: tauri.conf.json $version, package.json $npm_version, Cargo.toml $cargo_version" >&2
@@ -66,8 +70,8 @@ jobs:
           version=$(jq -r .version $conf)
           name=$(jq -r .productName $conf)
           pkg=$(jq -r .mainBinaryName $conf)
-          # The Cargo workspace puts the build output into target/ at the root.
-          bundle=target/release/bundle
+          # The Cargo workspace puts the build output into target/ at the repository root.
+          bundle=../target/release/bundle
           mkdir -p dist-release
           cp "$bundle/deb/${name}_${version}_amd64.deb" "dist-release/${pkg}_${version}_amd64.deb"
           cp "$bundle/appimage/${name}_${version}_amd64.AppImage" "dist-release/"
@@ -79,7 +83,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: packages
-          path: dist-release/*
+          path: desktop/dist-release/*
 
       # The text of the release: release-notes/<version>.md (if there is one), then how to install;
       # the list of commits follows (generate_release_notes)
@@ -116,9 +120,9 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v3
         with:
-          files: dist-release/*
+          files: desktop/dist-release/*
           generate_release_notes: true
-          body_path: release-body.md
+          body_path: desktop/release-body.md
 
       # The APT repository (bespex/apt) rebuilds on a schedule, but GitHub runs scheduled workflows
       # only every few hours: the release asks for a run at once. Needs the secret APT_DISPATCH_TOKEN

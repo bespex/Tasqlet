@@ -1,4 +1,4 @@
-//! Tasqlet's side of the serverless sync (repository `Tasqlet-Android`, `docs/KONZEPT.md` 2): the
+//! Tasqlet's side of the serverless sync (`android/`, `docs/KONZEPT.md` 2): the
 //! [`Store`] as a flat [`Doc`] for `tasqlet-sync`, which knows nothing about items.
 //!
 //! Every field of an item is synced, `checklist` and `resources` per element. `order`, `active`,

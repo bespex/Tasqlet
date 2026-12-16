@@ -1,0 +1,144 @@
+package run.bespex.tasqlet
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+// The shared look of the bespex apps (A42): the symbols of the shared concept, drawn from the
+// same 24-unit paths as `../../../kit/docs/bedienkonzept/index.html`, and the logo that opens the search.
+
+private val parsed = HashMap<String, Path>()
+
+/** An SVG path on the 24-unit grid, parsed once. */
+private fun path(d: String): Path = parsed.getOrPut(d) { PathParser().parsePathString(d).toPath() }
+
+/** Draws the SVG path [d] (24-unit grid) as a fine line with round ends, or filled. */
+private fun DrawScope.line(d: String, color: Color, width: Float, fill: Boolean = false) {
+    val u = size.width / 24f
+    withTransform({ scale(u, u, pivot = Offset.Zero) }) {
+        if (fill) drawPath(path(d), color, style = androidx.compose.ui.graphics.drawscope.Fill)
+        drawPath(path(d), color, style = Stroke(width / u, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+/** A symbol: [ink] for the line, [mark] for the one part that "lives" (the accent when open). */
+typealias Symbol = DrawScope.(ink: Color, mark: Color, width: Float) -> Unit
+
+/** "Im Blick": viewfinder corners, the dot is the focus. */
+val NavInView: Symbol = { ink, mark, w ->
+    line("M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3", ink, w)
+    line("M14.6 12a2.6 2.6 0 1 1-5.2 0 2.6 2.6 0 0 1 5.2 0z", mark, w, fill = true)
+}
+
+/** "Ideen": a bulb whose filament lights up. */
+val NavIdeas: Symbol = { ink, mark, w ->
+    line("M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z", ink, w)
+    line("M10 12.6l2-3.2 2 3.2", mark, w)
+}
+
+/** "Einstellungen": two sliders, one knob in the accent. */
+val NavSettings: Symbol = { ink, mark, w ->
+    line("M4 7h9M19 7h1M4 17h1M11 17h9", ink, w)
+    line("M10.2 17a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 0 1 4.4 0z", ink, w)
+    line("M18.2 7a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 0 1 4.4 0z", mark, w)
+}
+
+/** "In den Fokus nehmen": a ring with a dot. */
+val FocusMark: Symbol = { ink, _, w ->
+    line("M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0z", ink, w)
+    line("M14.6 12a2.6 2.6 0 1 1-5.2 0 2.6 2.6 0 0 1 5.2 0z", ink, w, fill = true)
+}
+
+/** "Danach": a list. */
+val ListMark: Symbol = { ink, _, w -> line("M5 7h14M5 12h14M5 17h9", ink, w) }
+
+/** "Zu Ideen" and "Idee": the bulb. */
+val BulbMark: Symbol = { ink, _, w ->
+    line("M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z", ink, w)
+}
+
+/** "Erledigt": a tick. */
+val TickMark: Symbol = { ink, _, w -> line("M5 12.5l4.5 4.5L19 7", ink, w) }
+
+/** "Wartet": an hourglass. */
+val HourglassMark: Symbol = { ink, _, w ->
+    line("M5 22h14M5 2h14M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2", ink, w)
+}
+
+/** "Bearbeiten": a pencil. */
+val EditMark: Symbol = { ink, _, w -> line("M4 20l1-4L16 5l3 3L8 19zM14 7l3 3", ink, w) }
+
+/** A drawn [symbol] of [size]; one colour unless [mark] differs. */
+@Composable
+fun SymbolIcon(symbol: Symbol, ink: Color, modifier: Modifier = Modifier, mark: Color = ink, size: androidx.compose.ui.unit.Dp = 24.dp, stroke: Float = 1.7f) {
+    val u = with(LocalDensity.current) { size.toPx() / 24f }
+    Canvas(modifier.then(Modifier.width(size).height(size))) { symbol(ink, mark, stroke * u) }
+}
+
+/**
+ * The logo of the app as the kit draws it: the magnifier before the name, the stroke under "TASQ" (not under "LET"),
+ * both in the accent colour. The name is a path, not text, so it looks the same on every phone (`kit/docs/bedienkonzept/logo/tasqlet.svg`, made by `kit/tools/logo-paths.py`). It is the field of the search:
+ * at least 48 dp high, with a springy tap and a description for screen readers. [name] is only the word the description
+ * is about; the drawing is the one of this app.
+ */
+@Composable
+fun Logo(name: String, description: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val ink = tq.ink
+    val accent = tq.accent
+    val press = remember { MutableInteractionSource() }
+    val tick = rememberTick()
+    val word = remember { PathParser().parsePathString(LOGO_NAME).toPath() }
+    Box(
+        modifier.heightIn(min = LOGO_BOX).springy(press)
+            .clickable(interactionSource = press, indication = null, role = Role.Button) { tick(); onClick() }
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        // The drawing is 372 by 112 units, 40 dp high; the name is moved right by 68 units to leave room for the magnifier.
+        Canvas(Modifier.width((372f / 112f * LOGO_HEIGHT.value).dp).height(LOGO_HEIGHT)) {
+            val s = size.height / 112f
+            val w = 6.5f * s
+            withTransform({ scale(s, s, pivot = Offset.Zero); translate(68f, 0f) }) { drawPath(word, ink, style = androidx.compose.ui.graphics.drawscope.Fill) }
+            // Written as the kit's file does: the lens, its handle and the stroke under "TASQ".
+            drawCircle(accent, 23f * s, Offset(34f * s, 45f * s), style = Stroke(w))
+            drawLine(accent, Offset(50.3f * s, 61.3f * s), Offset(66f * s, 77f * s), w, StrokeCap.Round)
+            drawLine(accent, Offset(79.8f * s, 80f * s), Offset(237.7f * s, 80f * s), w, StrokeCap.Round)
+        }
+    }
+}
+
+/** Height of the drawing and of its tap area; the logo is centred in the area. */
+val LOGO_HEIGHT = 40.dp
+val LOGO_BOX = 48.dp
+/** Distance from the top of the tap area to the line the name stands on: titles beside the logo stand on it too. */
+val LOGO_BASELINE = (LOGO_BOX - LOGO_HEIGHT) / 2 + LOGO_HEIGHT * (64f / 112f)
+
+/** The name of the logo as a path in the units of the drawing (from the kit's SVG). */
+private const val LOGO_NAME = "M26.09 64H21.05V28.44H8.56V24.02H38.52V28.44H26.09ZM78.66 64 73.84 51.62H57.99L53.23 64H48.14L63.76 23.85H68.3L83.86 64ZM67.85 35.05Q67.68 34.6 67.29 33.42Q66.9 32.25 66.53 30.99Q66.17 29.73 65.94 29.06Q65.55 30.79 65.05 32.44Q64.54 34.1 64.21 35.05L59.67 47.14H72.33ZM121.03 53.3Q121.03 58.62 117.17 61.59Q113.3 64.56 106.75 64.56Q103.39 64.56 100.54 64.06Q97.68 63.55 95.78 62.66V57.84Q97.79 58.74 100.79 59.46Q103.78 60.19 106.98 60.19Q111.46 60.19 113.72 58.46Q115.99 56.72 115.99 53.75Q115.99 51.79 115.15 50.45Q114.31 49.1 112.27 47.96Q110.22 46.81 106.58 45.52Q101.49 43.67 98.88 40.98Q96.28 38.3 96.28 33.65Q96.28 30.46 97.9 28.19Q99.53 25.92 102.41 24.69Q105.3 23.46 109.05 23.46Q112.35 23.46 115.1 24.07Q117.84 24.69 120.08 25.7L118.51 30.01Q116.44 29.11 114 28.5Q111.57 27.88 108.94 27.88Q105.18 27.88 103.28 29.48Q101.38 31.07 101.38 33.7Q101.38 35.72 102.22 37.06Q103.06 38.41 104.96 39.47Q106.86 40.54 110.11 41.77Q113.64 43.06 116.08 44.54Q118.51 46.02 119.77 48.1Q121.03 50.17 121.03 53.3ZM172.98 43.95Q172.98 51.29 170.04 56.44Q167.1 61.59 161.34 63.55L170.91 73.52H163.69L155.96 64.5Q155.62 64.5 155.26 64.53Q154.9 64.56 154.56 64.56Q148.34 64.56 144.23 61.98Q140.11 59.41 138.1 54.76Q136.08 50.11 136.08 43.9Q136.08 37.74 138.1 33.14Q140.11 28.55 144.23 25.98Q148.34 23.4 154.62 23.4Q160.61 23.4 164.7 25.95Q168.78 28.5 170.88 33.12Q172.98 37.74 172.98 43.95ZM141.4 43.95Q141.4 51.51 144.59 55.85Q147.78 60.19 154.56 60.19Q161.39 60.19 164.53 55.85Q167.66 51.51 167.66 43.95Q167.66 36.39 164.53 32.11Q161.39 27.82 154.62 27.82Q147.84 27.82 144.62 32.11Q141.4 36.39 141.4 43.95ZM190.83 64V24.02H195.87V59.52H213.34V64ZM251.52 64H229.18V24.02H251.52V28.44H234.22V40.93H250.51V45.3H234.22V59.58H251.52ZM281.97 64H276.93V28.44H264.44V24.02H294.4V28.44H281.97Z"

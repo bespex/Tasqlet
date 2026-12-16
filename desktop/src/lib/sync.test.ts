@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import list from "../../crates/tasqlet-sync/providers/v1/providers.json";
+import list from "../../../crates/tasqlet-sync/providers/v1/providers.json";
 import { de } from "./i18n.de";
 import { setLang } from "./i18n";
 import { accessFields, endpointFields, problemText, saveText, storageText } from "./sync";

@@ -1,0 +1,47 @@
+[package]
+name = "tasqlet-ffi"
+description = "Bridge from the Tasqlet core to the Android app (UniFFI); no logic of its own"
+version = "0.1.0"
+authors = ["Bert Speckels <skrrytch@speckels.net>"]
+license = "MIT"
+edition = "2024"
+rust-version = "1.90"
+repository = "https://github.com/bespex/Tasqlet"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "tasqlet_ffi"
+
+[[bin]]
+# Generates the Kotlin bindings from the built library (`uniffi-bindgen generate --library`).
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+
+[dependencies]
+# The core of this repository; the desktop app builds against the same crates.
+tasqlet-core = { path = "../../crates/tasqlet-core" }
+# Sync over S3 with the provider list fetched over HTTPS (bundled root certificates, A18).
+tasqlet-sync = { path = "../../crates/tasqlet-sync", features = ["s3"] }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+thiserror = "2"
+uniffi = { version = "0.33", features = ["cli"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true
+
+[workspace]
+
+[dev-dependencies]
+serde_json = "1"
+tempfile = "3"
