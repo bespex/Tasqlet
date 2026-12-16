@@ -4,7 +4,7 @@ Ziel: Dieselben Aufgaben und Ideen wie am Desktop auf dem Handy sehen und änder
 
 Stand: 2026-12-13
 
-Details der Aufgaben in `TODO.md`, Entscheidungen (A…) in `docs/ENTSCHEIDUNGEN.md`. Die Anbieterliste liegt in `../../../Data`. Die Etappen E3 bis E5 entstehen zum Teil in `../Tasqlet-Desktop` (Crate `tasqlet-sync`, Einstellungen am Desktop).
+Details der Aufgaben in `TODO.md`, Entscheidungen (A…) in `docs/ENTSCHEIDUNGEN.md`. Die Anbieterliste liegt in `../../../Data`. Die Etappen E3 bis E5 entstehen zum Teil in `../desktop` und `../crates` (Crate `tasqlet-sync`, Einstellungen am Desktop).
 
 ## E1: Grundlagen
 
@@ -83,7 +83,7 @@ Prüfung: Abgleich über den App-Ordner, Änderungen kommen per Long-Poll an.
 
 Status: offen
 
-Ziel: Erledigen, Warten und Zurückstellen sehen aus und wirken wie am Desktop (`../Tasqlet-Desktop/docs/Review.md`).
+Ziel: Erledigen, Warten und Zurückstellen sehen aus und wirken wie am Desktop (`../desktop/docs/Review.md`).
 
 Voraussetzung: Tasqlet 2.13 bis 2.16, je Aufgabe der entsprechende Schritt; T47 zusammen mit 2.15
 

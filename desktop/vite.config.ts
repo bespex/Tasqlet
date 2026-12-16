@@ -10,6 +10,8 @@ export default defineConfig({
   server: {
     port: 1430,
     strictPort: true,
+    // The mock backend reads the bundled provider list from the crate beside desktop/.
+    fs: { allow: [".", "../crates/tasqlet-sync/providers"] },
     host: host || false,
     hmr: host ? { protocol: "ws", host, port: 1431 } : undefined,
     watch: { ignored: ["**/src-tauri/**", "**/crates/**", "**/target/**", "**/.scratch/**"] },

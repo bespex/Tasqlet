@@ -1,11 +1,8 @@
-node_modules
-/dist
+# Rust workspace
 /target
-/src-tauri/gen
-/.scratch
+# Local drafts
+.scratch/
+.claude/
 .DS_Store
+.idea/
 *.local
-vite.config.ts.timestamp-*
-.idea
-.vscode/*
-!.vscode/extensions.json

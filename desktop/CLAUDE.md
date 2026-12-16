@@ -1,7 +1,7 @@
 # Tasqlet
 
 Persönliches Fokus- und Notiz-Werkzeug im Linux-Tray: einfach erfassen, schnell überblicken, kurze
-Wege zu den Arbeitsmitteln. Tauri 2 (Rust, `src-tauri/`), Domäne in `crates/tasqlet-core/`, Frontend
+Wege zu den Arbeitsmitteln. Tauri 2 (Rust, `src-tauri/`), Domäne in `../crates/tasqlet-core/`, Frontend
 Svelte 5 + TypeScript (`src/`). Stand: Phase 0 und Schritte 1.1–1.10, 2.1 bis 2.5, schlanke Einstellungen, Release 0.2.0 und 0.3.0 (Rahmen der Familie, Popover oder Seitenleiste, D41, D42) fertig, 2.7 (MCP für die Aufgabe im Fokus) fertig, 2.6 Themenwahl über das Kit gebaut, Alltagstest läuft, gemeinsames Bedienkonzept (2.10, 2.11, D53) gebaut, Review umgesetzt (2.13 bis 2.16), Release 0.7.0, neues Logo (D59) in 0.7.1, aus 2.12 ist die Webseite offen, bei 1.4 steht die Abnahme am Desktop noch aus.
 
 ## Lesen, bevor gearbeitet wird
@@ -69,8 +69,8 @@ wird auf allen dreien abgenommen.
 
 ## Bauen und prüfen
 
-Cargo-Workspace im Root (`crates/tasqlet-core`, `crates/tasqlet-sync`, `src-tauri`), Frontend im Root (`src/`, Vite auf
-Port 1430). Voraussetzungen: Rust stable, Node.js 22, `libwebkit2gtk-4.1-dev`, `librsvg2-dev`, `libdbus-1-dev` (Schlüsselbund).
+Cargo-Workspace im Hauptordner (`crates/tasqlet-core`, `crates/tasqlet-sync`, `desktop/src-tauri`), Frontend in
+`desktop/` (`src/`, Vite auf Port 1430). `npm`-Befehle in `desktop/`, `cargo`-Befehle gehen überall im Repository. Voraussetzungen: Rust stable, Node.js 22, `libwebkit2gtk-4.1-dev`, `librsvg2-dev`, `libdbus-1-dev` (Schlüsselbund).
 
 ```sh
 npm run dev                      # UI im Browser mit Mock-Daten (http://localhost:1430)
@@ -83,7 +83,7 @@ mkdir -p dist && cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
-Dieselben Schritte laufen in der CI (`.github/workflows/ci.yml`). Vor einem Commit müssen alle grün sein.
+Dieselben Schritte laufen in der CI (`../.github/workflows/desktop.yml`). Vor einem Commit müssen alle grün sein.
 
 Ein lauffähiges Release-Binary nur über `npm run tauri build` (bzw. `-- --no-bundle`). Ein reines
 `cargo build --release` bettet das Frontend nicht ein und lädt stattdessen den Dev-Server (leeres Fenster).
@@ -92,8 +92,8 @@ Datenordner: `~/.local/share/tasqlet`, Konfiguration: `~/.config/tasqlet`; für 
 Die Versionen von `tauri` (Cargo) und `@tauri-apps/api` (npm) müssen in Major/Minor übereinstimmen.
 
 Release (D35): Version in `src-tauri/tauri.conf.json`, `package.json` (mit `npm install`, damit
-`package-lock.json` folgt) und `Cargo.toml` gleich setzen, `release-notes/<Version>.md` schreiben,
-committen, dann Tag `v<Version>` pushen. `.github/workflows/release.yml` baut `.deb` und AppImage,
+`package-lock.json` folgt) und `../Cargo.toml` gleich setzen, `release-notes/<Version>.md` schreiben,
+committen, dann Tag `v<Version>` pushen. `../.github/workflows/release.yml` baut `.deb` und AppImage,
 veröffentlicht das GitHub-Release und stößt das APT-Repository `bespex/apt` an (dort `repos.json`).
 Tag und Push nur auf ausdrücklichen Wunsch.
 Keine Testfenster auf dem Desktop des Nutzers öffnen, ohne es vorher anzukündigen; Oberfläche lieber in der
@@ -103,27 +103,27 @@ Browser-Vorschau prüfen.
 
 | Pfad | Zuständig für |
 |---|---|
-| `crates/tasqlet-core/src/model.rs` | Typen `Item`, `State`, `Resource`, `ChecklistItem`, `NewItem`, `Target` |
-| `crates/tasqlet-core/src/store.rs` | `Store`: Übergänge (`Action`), Invarianten (`check_invariants`) |
-| `crates/tasqlet-core/src/session.rs` | `Session`: Store mit Undo-Verlauf (50 Schritte) |
-| `crates/tasqlet-core/src/storage/` | `Storage` (Laden, Speichern in zwei Phasen, Archiv je Jahr, `.bak`), `Saver` (300 ms gebündelt), `watch` (Änderungen von außen), `migrate` (`schema`) |
-| `crates/tasqlet-core/src/legacy.rs` | Frühere Zustände (`intermezzo`, `delegated`) aus Dateien und von älteren Geräten als Aufgaben am Ende des Fokus (D53); muss bleiben, solange ältere Geräte synchronisieren |
-| `crates/tasqlet-core/src/quick.rs` | Schnelleingabe-Parser (`!Datum`, Links und Pfade) |
-| `crates/tasqlet-core/src/jira.rs` | Jira-Projekte aus Links lernen, Keys verlinken, vergessen (`~/.config/tasqlet/jira.json`) |
-| `crates/tasqlet-core/src/resources.rs` | Arbeitsmittel erkennen, Smart-Labels, Rang mit fester `Alt+n`-Ziffer |
-| `crates/tasqlet-core/tests/crash.rs` | Abnahme 1.2: `kill -9` mitten im Schreiben, Daten bleiben ladbar und vollständig |
-| `crates/tasqlet-core/tests/invariants.rs` | `proptest`: beliebige Aktionsfolgen halten alle Invarianten |
-| `crates/tasqlet-core/tests/sync_two_devices.rs` | `proptest`: zwei Geräte, beliebige Aktionen und Abgleiche über einen verschlüsselten Ordner, am Ende gleicher, gültiger, stabiler Stand |
-| `crates/tasqlet-core/src/search.rs` | Volltextsuche über alle Einträge (`search`, `recently_done`), Rang je Fundstelle |
-| `crates/tasqlet-core/src/cli.rs`, `src-tauri/src/cli.rs` | Kommandozeile `add`/`open`/`current`/`list`: Argumente und Ausführung im Core; Hülle führt sie in der App (Socket) oder direkt auf den Dateien aus |
-| `crates/tasqlet-core/src/ai.rs` | Werkzeuge für KI-Assistenten (MCP, D50): nur die Aufgabe im Fokus, ID-Prüfung, je Aufruf ein Undo-Schritt, Beschreibungen und Schemas, Prompt `review_task` |
+| `../crates/tasqlet-core/src/model.rs` | Typen `Item`, `State`, `Resource`, `ChecklistItem`, `NewItem`, `Target` |
+| `../crates/tasqlet-core/src/store.rs` | `Store`: Übergänge (`Action`), Invarianten (`check_invariants`) |
+| `../crates/tasqlet-core/src/session.rs` | `Session`: Store mit Undo-Verlauf (50 Schritte) |
+| `../crates/tasqlet-core/src/storage/` | `Storage` (Laden, Speichern in zwei Phasen, Archiv je Jahr, `.bak`), `Saver` (300 ms gebündelt), `watch` (Änderungen von außen), `migrate` (`schema`) |
+| `../crates/tasqlet-core/src/legacy.rs` | Frühere Zustände (`intermezzo`, `delegated`) aus Dateien und von älteren Geräten als Aufgaben am Ende des Fokus (D53); muss bleiben, solange ältere Geräte synchronisieren |
+| `../crates/tasqlet-core/src/quick.rs` | Schnelleingabe-Parser (`!Datum`, Links und Pfade) |
+| `../crates/tasqlet-core/src/jira.rs` | Jira-Projekte aus Links lernen, Keys verlinken, vergessen (`~/.config/tasqlet/jira.json`) |
+| `../crates/tasqlet-core/src/resources.rs` | Arbeitsmittel erkennen, Smart-Labels, Rang mit fester `Alt+n`-Ziffer |
+| `../crates/tasqlet-core/tests/crash.rs` | Abnahme 1.2: `kill -9` mitten im Schreiben, Daten bleiben ladbar und vollständig |
+| `../crates/tasqlet-core/tests/invariants.rs` | `proptest`: beliebige Aktionsfolgen halten alle Invarianten |
+| `../crates/tasqlet-core/tests/sync_two_devices.rs` | `proptest`: zwei Geräte, beliebige Aktionen und Abgleiche über einen verschlüsselten Ordner, am Ende gleicher, gültiger, stabiler Stand |
+| `../crates/tasqlet-core/src/search.rs` | Volltextsuche über alle Einträge (`search`, `recently_done`), Rang je Fundstelle |
+| `../crates/tasqlet-core/src/cli.rs`, `src-tauri/src/cli.rs` | Kommandozeile `add`/`open`/`current`/`list`: Argumente und Ausführung im Core; Hülle führt sie in der App (Socket) oder direkt auf den Dateien aus |
+| `../crates/tasqlet-core/src/ai.rs` | Werkzeuge für KI-Assistenten (MCP, D50): nur die Aufgabe im Fokus, ID-Prüfung, je Aufruf ein Undo-Schritt, Beschreibungen und Schemas, Prompt `review_task` |
 | `src-tauri/src/mcp.rs`, `src-tauri/src/ai.rs` | `tasqlet mcp`: App-neutraler stdio-Server (`rmcp`, soll ins Kit-Crate K6); Aufruf über den Socket der App oder direkt auf den Dateien, Ereignis `ai-changed` |
-| `crates/tasqlet-sync/` | Abgleich ohne Server für Tasqlet auf Android (Konzept und Roadmap im Repository `Tasqlet-Android`): `Transport` mit Namensregeln (`Key`), Ordner-Anbieter, `conformance::check` für jeden Anbieter; Uhr (`hlc`), flaches Datenmodell (`doc`), `SyncState` (`sync-state.json`) mit Änderungen aus dem Vergleich, Zusammenführen von Bündeln mit Mengen gleichzeitiger Werte (`merge`, `Policy`), Verschlüsselung (`crypto`), Tresor mit Paketen, Snapshots, Bestätigungen und Verdichten (`vault`), S3-Anbieter mit eigener SigV4-Signatur hinter dem Merkmal `s3` (`s3`, Tests gegen echten Dienst über `S3_TEST_*`), Verbindungstest der Einrichtung (`probe`), Anbieterliste aus dem Repository `Data` mit Prüfung, Zwischenspeicher und mitgelieferter Kopie `providers/v1/providers.json` (`providers`, Abruf hinter dem Merkmal `http`; die Kopie vor einem Release aus `Data` erneuern), Einrichtung eines Geräts: `sync.json` ohne Geheimnisse, Geräte-ID, Passphrase-Vorschlag aus der EFF-Wortliste (`words/`), Tresor anlegen oder beitreten (`setup`), Kopplungscode für ein weiteres Gerät mit strenger Prüfung beim Lesen (`pairing`, A29); kennt keine Aufgaben |
-| `crates/tasqlet-core/src/sync.rs` | `Store` als flaches Dokument für den Abgleich (`doc_of`), Regeln für Gleichzeitiges (`TasqletPolicy`), Zusammenführen mit Neuberechnung der Invarianten (`merge_into`), eine Abgleichsrunde (`sync_round`, in Schritten `Round`: senden und holen, zusammenführen ohne Speicherzugriff, Rest senden; Beitritt mit leerem Zustand nach A17) |
-| `crates/tasqlet-core/src/overview.rs` | Stand auf einen Blick (Modus, Zahl, aktuelle und nächste Aufgabe) für das Tray |
+| `../crates/tasqlet-sync/` | Abgleich ohne Server für Tasqlet auf Android (Konzept und Roadmap in `../android/`): `Transport` mit Namensregeln (`Key`), Ordner-Anbieter, `conformance::check` für jeden Anbieter; Uhr (`hlc`), flaches Datenmodell (`doc`), `SyncState` (`sync-state.json`) mit Änderungen aus dem Vergleich, Zusammenführen von Bündeln mit Mengen gleichzeitiger Werte (`merge`, `Policy`), Verschlüsselung (`crypto`), Tresor mit Paketen, Snapshots, Bestätigungen und Verdichten (`vault`), S3-Anbieter mit eigener SigV4-Signatur hinter dem Merkmal `s3` (`s3`, Tests gegen echten Dienst über `S3_TEST_*`), Verbindungstest der Einrichtung (`probe`), Anbieterliste aus dem Repository `Data` mit Prüfung, Zwischenspeicher und mitgelieferter Kopie `providers/v1/providers.json` (`providers`, Abruf hinter dem Merkmal `http`; die Kopie vor einem Release aus `Data` erneuern), Einrichtung eines Geräts: `sync.json` ohne Geheimnisse, Geräte-ID, Passphrase-Vorschlag aus der EFF-Wortliste (`words/`), Tresor anlegen oder beitreten (`setup`), Kopplungscode für ein weiteres Gerät mit strenger Prüfung beim Lesen (`pairing`, A29); kennt keine Aufgaben |
+| `../crates/tasqlet-core/src/sync.rs` | `Store` als flaches Dokument für den Abgleich (`doc_of`), Regeln für Gleichzeitiges (`TasqletPolicy`), Zusammenführen mit Neuberechnung der Invarianten (`merge_into`), eine Abgleichsrunde (`sync_round`, in Schritten `Round`: senden und holen, zusammenführen ohne Speicherzugriff, Rest senden; Beitritt mit leerem Zustand nach A17) |
+| `../crates/tasqlet-core/src/overview.rs` | Stand auf einen Blick (Modus, Zahl, aktuelle und nächste Aufgabe) für das Tray |
 | `src-tauri/src/lib.rs` | Start (Einzelinstanz, `--toggle`), Tauri-Builder, Commands (`schema_version`, `snapshot`) |
 | `src-tauri/src/act.rs` | Befehl `act`: Änderungen an einem Eintrag (Karte) als `Action` an den Core |
-| `crates/tasqlet-core/src/settings.rs`, `src-tauri/src/prefs.rs`, `autostart.rs` | `settings.json` (Sprache, Popover-Position, Fensterform und Seite, `appearance`), Befehle der Einstellungen, Autostart-Eintrag |
+| `../crates/tasqlet-core/src/settings.rs`, `src-tauri/src/prefs.rs`, `autostart.rs` | `settings.json` (Sprache, Popover-Position, Fensterform und Seite, `appearance`), Befehle der Einstellungen, Autostart-Eintrag |
 | `src-tauri/src/hotkey.rs`, `src/lib/keys.ts` | Globale Taste zum Ein-/Ausblenden (X11, D36); Tastenkombinationen aufnehmen und anzeigen |
 | `src-tauri/src/open.rs` | Befehle `open_resource`, `open_all`: `xdg-open`, `used_at` setzen (D30) |
 | `src-tauri/src/search.rs` | Befehl `search` (Treffer im Snapshot-Format) |
@@ -138,7 +138,7 @@ Browser-Vorschau prüfen.
 | `src-tauri/src/platform.rs` | X11 oder Wayland, Fenster aktivieren (`x11rb`), Tray-Host vorhanden? |
 | `src-tauri/src/i18n.rs` | Texte der Hülle (Tray) auf Deutsch und Englisch |
 | `src-tauri/tauri.conf.json` | Fenster `popover` (700 px wie Maillet, rahmenlos, D39), Bundle `.deb`/AppImage, Identifier `eu.spex.tasqlet` |
-| `src-tauri/tasqlet.desktop`, `.github/workflows/release.yml`, `release-notes/` | Vorlage des Menüeintrags; Release bei Tag `v*`; Text je Version |
+| `src-tauri/tasqlet.desktop`, `../.github/workflows/release.yml`, `release-notes/` | Vorlage des Menüeintrags; Release bei Tag `v*`; Text je Version |
 | `src-tauri/icons/icon.svg` | Quelle der App-Symbole (`npx tauri icon src-tauri/icons/icon.svg -o src-tauri/icons`) |
 | `src/lib/backend.ts` | alle Aufrufe an Rust, mit Mock (`inTauri`, `mock`) |
 | `src/lib/types.ts`, `src/lib/mock-data.ts` | Datenmodell aus Sicht der UI, Beispieldaten aus dem Dummy |
@@ -159,4 +159,4 @@ Browser-Vorschau prüfen.
 
 ## Aufgaben, Ideen, Roadmap
 
-Offene Punkte und geplante Aufgaben stehen in `TODO.md`, Ideen in `IDEAS.md`, eine von der KI geplante Roadmap (optional) in `ROADMAP.md` (Repository-Hauptordner; Aufbau und Regeln in `~/.claude/CLAUDE.md`). Alle drei landen im Git-Repository: keine Zugangsdaten, privaten Daten, internen URLs, Hostnamen oder IPs. Ideen aus `IDEAS.md` nur nach ausdrücklicher Freigabe umsetzen.
+Offene Punkte und geplante Aufgaben stehen in `TODO.md`, Ideen in `IDEAS.md`, eine von der KI geplante Roadmap (optional) in `ROADMAP.md` (in `desktop/`; Aufbau und Regeln in `~/.claude/CLAUDE.md`). Alle drei landen im Git-Repository: keine Zugangsdaten, privaten Daten, internen URLs, Hostnamen oder IPs. Ideen aus `IDEAS.md` nur nach ausdrücklicher Freigabe umsetzen.

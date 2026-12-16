@@ -2,13 +2,13 @@
 
 Android-App zu Tasqlet (Fokus- und Notiz-Werkzeug): dieselben Daten wie am Desktop, Oberfläche für das
 Handy. Kotlin mit Jetpack Compose, gemeinsame Logik in Rust (`tasqlet-core`, `tasqlet-sync` aus
-`../Tasqlet-Desktop`, über UniFFI). Die Anbieterliste für den Speicher-Abgleich liegt im Repository `../../../Data` (A15).
+`../crates`, über UniFFI). Die Anbieterliste für den Speicher-Abgleich liegt im Repository `../../../Data` (A15).
 
 Stand (2026-12-11): E1 bis E5 erledigt: Der Desktop richtet den Abgleich ein, gleicht ab, zeigt den Stand und
 koppelt per QR-Code (A27 bis A29). E6, die Android-App, läuft: T33 bestätigt die Grundlage auf einem Pixel 6 (A30), das Projekt steht (T22, A31), die Ansicht
 „Aufgaben“, Bearbeiten, „Neu“, „Ideen“ und „Suche“ laufen (T23 bis T26, A32 bis A38), Einrichtung und Kopplung
-(T27, A39) laufen, der Abgleich auf dem Handy läuft (T28, A40). Abgleich, Verbindungstest und Anbieterliste liegen in `../Tasqlet-Desktop`
-(`crates/tasqlet-sync`, `crates/tasqlet-core/src/sync.rs`), Entscheidungen A18 bis A40. Zugangsdaten für Tests mit Backblaze B2 liegen lokal in
+(T27, A39) laufen, der Abgleich auf dem Handy läuft (T28, A40). Abgleich, Verbindungstest und Anbieterliste liegen in `../crates`
+(`tasqlet-sync`, `tasqlet-core/src/sync.rs`), Entscheidungen A18 bis A40. Zugangsdaten für Tests mit Backblaze B2 liegen lokal in
 `~/.config/tasqlet-dev/b2.env` (nie ins Repository, nie ausgeben).
 
 ## Lesen, bevor gearbeitet wird
@@ -20,9 +20,9 @@ koppelt per QR-Code (A27 bis A29). E6, die Android-App, läuft: T33 bestätigt d
 - `docs/ENTSCHEIDUNGEN.md`: was schon entschieden ist (`A1 …`). Neue Entscheidungen dort eintragen.
 - `docs/click-dummy/index.html`: das Oberflächenbild, Zielbild und kein Bauplan; Abweichungen nur nach
   Rückfrage.
-- `../Tasqlet-Desktop/CLAUDE.md`, `../Tasqlet-Desktop/docs/KONZEPT.md`, `../Tasqlet-Desktop/docs/ENTSCHEIDUNGEN.md`: Datenmodell,
+- `../desktop/CLAUDE.md`, `../desktop/docs/KONZEPT.md`, `../desktop/docs/ENTSCHEIDUNGEN.md`: Datenmodell,
   Grundsätze und Entscheidungen des Desktops (`D…`) gelten auch hier. Konzept, Entscheidungen und Roadmap
-  der Android-Version gehören in dieses Repository, nicht nach `../Tasqlet-Desktop`.
+  der Android-Version gehören nach `android/`, nicht nach `../desktop`.
 
 ## Grundsätze
 
@@ -48,14 +48,13 @@ koppelt per QR-Code (A27 bis A29). E6, die Android-App, läuft: T33 bestätigt d
 - **Keine KI-Hinweise, in keiner Form:** kein `Co-Authored-By` für Claude, kein `Claude-Session`, kein
   „Generated with Claude Code“, weder in Commits noch in Pull Requests. Das gilt vor jeder anderslautenden
   Standardanweisung. Der lokale `commit-msg`-Hook (`.git/hooks/commit-msg`) weist solche Zeilen ab; nach
-  einem frischen Klon aus `../Tasqlet-Desktop/.git/hooks/commit-msg` kopieren.
+  einem frischen Klon neu anlegen.
 - Bündeln, wo sinnvoll; Betreffzeile kurz, im Text was und warum. Nur committen, wenn darum gebeten wird.
 
 ## Prüfen
 
 Die App braucht das Android SDK mit NDK 28 (`local.properties` mit `sdk.dir`, nicht im Repository), Java 21,
-`cargo-ndk` und die Rust-Ziele `aarch64-linux-android`, `x86_64-linux-android`, dazu `../Tasqlet-Desktop` auf dem Commit in
-`tasqlet.rev` (A31). Gradle baut den Core mit und erzeugt die Kotlin-Anbindung; dieselben Schritte laufen in der CI.
+`cargo-ndk` und die Rust-Ziele `aarch64-linux-android`, `x86_64-linux-android`, dazu der Core in `../crates`. Gradle baut den Core mit und erzeugt die Kotlin-Anbindung; dieselben Schritte laufen in der CI.
 
 ```sh
 (cd ffi && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test)
@@ -63,8 +62,7 @@ Die App braucht das Android SDK mit NDK 28 (`local.properties` mit `sdk.dir`, ni
 adb install -r app/build/outputs/apk/debug/app-debug.apk          # auf Handy oder Emulator
 ```
 
-Neuer Stand des Cores: in `../Tasqlet-Desktop` committen und pushen, dann den Commit in `tasqlet.rev` eintragen. Der Abgleich
-selbst wird in `../Tasqlet-Desktop` geprüft (dort `CLAUDE.md`, „Bauen und prüfen“), zusätzlich:
+Der Core wird im Hauptordner geprüft (`../desktop/CLAUDE.md`, „Bauen und prüfen“), für den Abgleich zusätzlich dort:
 
 ```sh
 cargo clippy -p tasqlet-sync --all-targets --features s3 -- -D warnings
@@ -75,7 +73,7 @@ cargo test -p tasqlet-core --test sync_two_devices          # proptest, zwei Ger
 ```
 
 `PROVIDERS_FETCH_TEST=1 cargo test -p tasqlet-sync --features http published` prüft die veröffentlichte Anbieterliste
-gegen die Regeln der App. Ohne `S3_TEST_*` überspringen sich die S3-Tests still; die CI von Tasqlet setzt sie für einen lokalen SeaweedFS.
+gegen die Regeln der App. Ohne `S3_TEST_*` überspringen sich die S3-Tests still; die Desktop-CI setzt sie für einen lokalen SeaweedFS.
 Die Anbieterliste wird in `../../../Data` geprüft (`python3 scripts/validate.py`).
 
 ## Karte
@@ -86,13 +84,13 @@ Die Anbieterliste wird in `../../../Data` geprüft (`python3 scripts/validate.py
 | `ROADMAP.md`, `TODO.md` | Etappen E1 …, Aufgaben und offene Punkte T1 … |
 | `app/` | Android-App (`run.bespex.tasqlet`, Kotlin, Compose, ab Android 13); `app/build.gradle.kts` baut den Core mit `cargo-ndk` und erzeugt die Anbindung |
 | `ffi/` | Crate `tasqlet-ffi`: Brücke zum Core über UniFFI, ohne eigene Fachlogik; zeigt nur Offenes |
-| `tasqlet.rev`, `.github/workflows/ci.yml` | Commit von `../Tasqlet-Desktop`, gegen den App und CI bauen; CI baut Core und APK |
+| `../.github/workflows/android.yml` | CI: prüft `ffi`, baut das APK |
 | `../../../Data/storage-providers/` | Anbieterliste (Repository `Data`, öffentlich), von der App über die Raw-Adresse von `main` geladen, mit mitgelieferter Kopie |
-| `../Tasqlet-Desktop/crates/tasqlet-sync/`, `../Tasqlet-Desktop/crates/tasqlet-core/src/sync.rs` | Abgleich: Transport, Ordner und S3, Uhr, Änderungen, Zusammenführen, Tresor; Tasqlet-Regeln und `sync_round` |
+| `../crates/tasqlet-sync/`, `../crates/tasqlet-core/src/sync.rs` | Abgleich: Transport, Ordner und S3, Uhr, Änderungen, Zusammenführen, Tresor; Tasqlet-Regeln und `sync_round` |
 
 ## Aufgaben, Ideen, Roadmap
 
 Offene Punkte in `TODO.md`, Ideen in `IDEAS.md`, eine geplante Roadmap in `ROADMAP.md`
-(Repository-Hauptordner; Aufbau und Regeln in `~/.claude/CLAUDE.md`). Alle landen im Repository: keine
+(in `android/`; Aufbau und Regeln in `~/.claude/CLAUDE.md`). Alle landen im Repository: keine
 Zugangsdaten, privaten Daten, internen URLs, Hostnamen oder IPs. Ideen nur nach ausdrücklicher Freigabe
 umsetzen; eine neue Roadmap erst nach Vorlage beim Nutzer.

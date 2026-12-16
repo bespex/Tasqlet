@@ -6,7 +6,7 @@ authors = ["Bert Speckels <skrrytch@speckels.net>"]
 license = "MIT"
 edition = "2024"
 rust-version = "1.90"
-repository = "https://github.com/bespex/Tasqlet-Android"
+repository = "https://github.com/bespex/Tasqlet"
 publish = false
 
 [lib]
@@ -19,11 +19,10 @@ name = "uniffi-bindgen"
 path = "src/bin/uniffi-bindgen.rs"
 
 [dependencies]
-# The core at the commit in `../tasqlet.rev` (A31): a sibling checkout of the Tasqlet repository,
-# in CI checked out at exactly that commit.
-tasqlet-core = { path = "../../Tasqlet-Desktop/crates/tasqlet-core" }
+# The core of this repository; the desktop app builds against the same crates.
+tasqlet-core = { path = "../../crates/tasqlet-core" }
 # Sync over S3 with the provider list fetched over HTTPS (bundled root certificates, A18).
-tasqlet-sync = { path = "../../Tasqlet-Desktop/crates/tasqlet-sync", features = ["s3"] }
+tasqlet-sync = { path = "../../crates/tasqlet-sync", features = ["s3"] }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 thiserror = "2"
 uniffi = { version = "0.33", features = ["cli"] }

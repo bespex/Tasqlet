@@ -1,4 +1,4 @@
-//! The objects of one sync in a storage (A3, `docs/KONZEPT.md` 2.1 of `Tasqlet-Android`):
+//! The objects of one sync in a storage (A3, `android/docs/KONZEPT.md` 2.1):
 //!
 //! ```text
 //! tasqlet/meta.json                 format, key derivation, salt, key check (no secret)

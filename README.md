@@ -64,14 +64,18 @@ Desktop in `~/.config/Claude/claude_desktop_config.json`, then restart it:
 
 The prompt `review_task` asks the assistant to review the task in focus.
 
-The plan and the concept are in [`docs/`](docs/) (German).
+The plan and the concept are in [`desktop/docs/`](desktop/docs/) (German).
 
 ## Development
 
 Requirements: Rust (stable), Node.js 22, and the Tauri system libraries
 (`libwebkit2gtk-4.1-dev`, `librsvg2-dev`).
 
+One repository for both apps: `crates/` (core and sync), `desktop/` (this app),
+[`android/`](android/README.md) (the companion app).
+
 ```sh
+cd desktop
 npm install
 npm run dev          # UI in the browser with mock data, http://localhost:1430
 ./run.sh             # the desktop app with hot reload (--release: optimized build)

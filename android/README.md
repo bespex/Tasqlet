@@ -1,6 +1,6 @@
 # Tasqlet Android
 
-The Android companion of [Tasqlet](https://github.com/bespex/Tasqlet), a personal focus and notes tool:
+The Android companion of [Tasqlet](../README.md), a personal focus and notes tool:
 the same tasks and ideas as on the desktop, on your phone, synced through storage you choose, end-to-end
 encrypted.
 

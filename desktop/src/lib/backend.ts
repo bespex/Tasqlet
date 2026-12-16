@@ -8,7 +8,7 @@ import { systemLang } from "./i18n";
 import { mockSnapshot } from "./mock-data";
 import { mockParse } from "./mock-quick";
 import { mockRecentlyDone, mockSearch, searchTerms } from "./mock-search";
-import providerList from "../../crates/tasqlet-sync/providers/v1/providers.json";
+import providerList from "../../../crates/tasqlet-sync/providers/v1/providers.json";
 import type {
   Act,
   AiChange,
