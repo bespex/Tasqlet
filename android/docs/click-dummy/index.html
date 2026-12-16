@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tasqlet Android – Click-Dummy (Entwurf)</title>
+<style>
+:root{color-scheme:light dark;
+--page:light-dark(#f4f3ef,#111215);--sf:light-dark(#ffffff,#1c1e23);--sf2:light-dark(#f3f2ee,#262930);--sf3:light-dark(#e9e8e3,#31343b);
+--line:light-dark(#e6e4de,#2f3239);--ink:light-dark(#1d1f23,#f0efec);--mut:light-dark(#6b6f76,#9fa4ac);
+--acc:light-dark(#d4432a,#ff7d60);--accs:light-dark(#fdeee9,#3a231e);--onacc:light-dark(#fff,#1a0d09);
+--amb:light-dark(#9c600c,#eab762);--ambs:light-dark(#fbefd9,#3a2f1b);--ok:light-dark(#2f7d4f,#6cc58f);--oks:light-dark(#e3f3e9,#1d3326)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#d9d7d1,#08090b);color:var(--ink);font:16px/1.45 Inter,"Noto Sans",system-ui,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .1s}
+button:active{transform:scale(.97)}
+.stage{display:grid;grid-template-columns:auto 300px;gap:32px;justify-content:center;align-items:start;padding:24px 16px}
+@media(max-width:760px){.stage{display:block;padding:0}.side{display:none}}
+.phone{width:390px;height:800px;border-radius:40px;border:10px solid #050505;background:var(--page);position:relative;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 60px #0006}
+@media(max-width:760px){.phone{width:100vw;height:100dvh;border:0;border-radius:0;box-shadow:none}}
+.sb{height:28px;display:flex;justify-content:space-between;align-items:center;padding:0 24px;font-size:12px;font-weight:600;flex:none}
+.top{height:52px;flex:none;display:flex;align-items:center;justify-content:flex-end;gap:4px;padding:0 10px}
+.ib{width:48px;height:48px;border-radius:50%;border:0;background:none;font-size:26px;display:grid;place-items:center;position:relative;color:var(--ink)}
+.ib:active{background:var(--sf3)}
+.ib .dot{position:absolute;top:11px;right:11px;width:9px;height:9px;border-radius:50%;background:var(--ok);border:2px solid var(--page)}
+.ib.busy .dot{background:var(--amb);animation:p 1s infinite}
+@keyframes p{50%{opacity:.3}}
+.content{flex:1;overflow-y:auto;padding:0 16px 120px;scrollbar-width:none}
+.big{font-size:34px;line-height:1.05;margin:0 4px 4px;font-weight:800;letter-spacing:-.025em}
+.sub{margin:0 4px 18px;color:var(--mut);font-size:15px}
+.nav{position:absolute;left:0;right:0;bottom:0;height:78px;display:flex;align-items:flex-start;padding-top:6px;background:linear-gradient(transparent,var(--page) 32%);z-index:10}
+.nav>div{flex:1;display:flex;justify-content:center}
+.tab{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mut);padding:6px 18px;border-radius:16px;font-weight:600}
+.tab span{font-size:23px;line-height:1.1}
+.tab.on{color:var(--acc)}
+.plus{width:68px;height:68px;border-radius:24px;border:0;background:var(--acc);color:var(--onacc);font-size:38px;font-weight:300;margin-top:-22px;box-shadow:0 8px 22px color-mix(in srgb,var(--acc) 45%,transparent)}
+.lbl{font-size:13px;font-weight:700;color:var(--mut);letter-spacing:.04em;margin:30px 6px 12px;display:flex;justify-content:space-between}
+.hero{background:var(--sf);border-radius:28px;padding:20px 18px 18px;box-shadow:0 1px 0 var(--line),0 12px 30px light-dark(#0001,#0004);position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0 0 auto;height:6px;background:var(--acc)}
+.eyebrow{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--acc);margin-bottom:10px}
+.eyebrow.ready{color:var(--amb)}
+.hero h2{font-size:24px;line-height:1.2;margin:0 0 14px;letter-spacing:-.015em}
+.meter{height:8px;border-radius:4px;background:var(--sf3);overflow:hidden;margin-bottom:6px}
+.meter i{display:block;height:100%;background:var(--ok);border-radius:4px;transition:width .35s cubic-bezier(.3,1.4,.5,1)}
+.mt{font-size:13px;color:var(--mut);margin-bottom:6px}
+.ck{display:flex;align-items:center;gap:14px;padding:6px 4px;min-height:60px;border-top:1px solid var(--line);cursor:pointer}
+.ck:first-of-type{border-top:0}
+.box{width:34px;height:34px;border-radius:11px;border:2.5px solid var(--mut);flex:none;display:grid;place-items:center;font-size:20px;color:transparent;transition:background .15s,border-color .15s}
+.ck.d .box{background:var(--ok);border-color:var(--ok);color:#fff}
+.ck.pop .box{animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.6)}100%{transform:scale(1)}}
+.ck .tx{flex:1;font-size:17px;line-height:1.3}
+.ck.d .tx{color:var(--mut);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mut) 50%,transparent)}
+.ck textarea.tx{border:0;background:none;outline:0;resize:none;field-sizing:content;min-height:28px;padding:0;margin:12px 0;line-height:1.3;overflow:hidden}
+.ck .x{border:0;background:none;color:var(--mut);font-size:20px;width:44px;height:44px;border-radius:50%}
+.addrow{display:flex;align-items:center;gap:14px;padding:4px;min-height:60px;border-top:1px solid var(--line)}
+.addrow .plusbox{width:34px;height:34px;border-radius:11px;border:2.5px dashed var(--line);display:grid;place-items:center;color:var(--mut);font-size:22px;flex:none}
+.addrow input{flex:1;height:56px;border:0;background:none;outline:0;font-size:17px}
+.addrow input::placeholder{color:var(--mut)}
+.note{color:var(--mut);font-size:16px;white-space:pre-wrap;margin:12px 4px 4px;line-height:1.5}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}
+.chip{border:0;background:var(--sf2);border-radius:16px;min-height:50px;padding:0 16px;font-size:15px;font-weight:500;display:flex;gap:8px;align-items:center;color:var(--ink)}
+.btns{display:flex;gap:10px;margin-top:16px}
+.btn{flex:1;min-height:56px;border-radius:18px;border:0;background:var(--sf2);font-weight:700;font-size:16px}
+.btn.pri{background:var(--acc);color:var(--onacc)}
+.btn.ok{background:var(--ok);color:#fff}
+.btn.pulse{animation:glow 1.6s infinite}
+@keyframes glow{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--ok) 25%,transparent)}}
+.sw{position:relative;margin-bottom:10px;border-radius:22px;overflow:hidden;touch-action:pan-y}
+.sw .bgL,.sw .bgR{position:absolute;inset:0;display:flex;align-items:center;padding:0 24px;font-weight:700;color:#fff;opacity:0}
+.sw .bgL{background:var(--acc);justify-content:flex-start}.sw .bgR{background:var(--ok);justify-content:flex-end}
+.row{display:flex;align-items:center;gap:14px;padding:16px 18px;background:var(--sf);border:0;border-radius:22px;min-height:76px;width:100%;text-align:left;position:relative;transition:transform .2s}
+.row.drag{transition:none}
+.row .n{width:34px;height:34px;border-radius:12px;background:var(--sf2);display:grid;place-items:center;font-size:14px;font-weight:800;color:var(--mut);flex:none}
+.row .t{flex:1;font-size:17px;line-height:1.3;font-weight:500}
+.row small{display:block;color:var(--mut);font-size:13px;font-weight:400;margin-top:3px}
+.row .go{color:var(--mut);font-size:22px}
+.hint{color:var(--mut);font-size:13px;text-align:center;margin:4px 0 0}
+.pills{display:flex;gap:10px;overflow-x:auto;margin:0 -16px;padding:2px 16px 8px;scrollbar-width:none;scroll-snap-type:x proximity}
+.pill{flex:none;scroll-snap-align:start;border:0;background:var(--ambs);color:var(--amb);border-radius:20px;min-height:56px;padding:0 20px;font-size:16px;font-weight:700;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idea{display:block;width:100%;text-align:left;border:0;background:var(--sf);border-radius:24px;padding:18px;margin-bottom:12px}
+.idea b{display:block;font-size:18px;line-height:1.25;letter-spacing:-.01em}
+.idea p{margin:8px 0 0;color:var(--mut);font-size:15px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}
+.idea small{display:block;margin-top:10px;color:var(--mut);font-size:13px}
+.empty{color:var(--mut);text-align:center;padding:60px 20px;font-size:17px}
+.empty b{display:block;font-size:44px;margin-bottom:8px}
+.search{width:100%;height:60px;border-radius:20px;border:0;background:var(--sf);padding:0 20px;font-size:18px;outline:0;margin-bottom:4px}
+.ov{position:absolute;inset:0;background:var(--page);z-index:20;display:flex;flex-direction:column;animation:in .22s ease-out}
+@keyframes in{from{transform:translateX(40px);opacity:0}}
+.ov.up{animation:upo .25s ease-out}
+@keyframes upo{from{transform:translateY(40px);opacity:0}}
+.fld{width:100%;border:0;background:var(--sf);border-radius:22px;padding:16px 18px;resize:none;font-size:17px;line-height:1.5;outline:0}
+.fld.title{font-size:25px;font-weight:800;letter-spacing:-.02em;line-height:1.2;background:none;padding:4px}
+.actbar{flex:none;display:flex;gap:10px;padding:12px 16px 20px;background:linear-gradient(transparent,var(--page) 20%)}
+.actbar .btn{min-height:58px}
+.actbar .more{flex:none;width:58px}
+.cap{display:flex;flex-direction:column;flex:1;padding:0 16px;min-height:0}
+.cap textarea{flex:1;border:0;background:none;outline:0;resize:none;font-size:22px;line-height:1.4;padding:4px;letter-spacing:-.01em}
+.cap textarea::placeholder{color:var(--mut)}
+.caphint{color:var(--mut);font-size:14px;padding:0 4px 10px;line-height:1.5}
+.microw{display:flex;align-items:center;gap:14px;padding:6px 4px 14px}
+.mic{width:68px;height:68px;border-radius:50%;border:0;background:var(--sf2);font-size:28px;flex:none}
+.mic.on{background:var(--acc);animation:p 1s infinite}
+.tgt{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px 20px}
+.tgt button{min-height:72px;border-radius:20px;border:0;background:var(--sf);font-weight:700;font-size:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.tgt button small{font-weight:400;color:var(--mut);font-size:12px}
+.tgt button.main{background:var(--acc);color:var(--onacc)}.tgt button.main small{color:inherit;opacity:.85}
+.tgt button:disabled{opacity:.4}
+.scrim{position:absolute;inset:0;background:#0008;z-index:30;animation:fade .15s}
+@keyframes fade{from{opacity:0}}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:31;background:var(--sf);border-radius:30px 30px 0 0;padding:12px 16px 24px;animation:up .22s ease-out;max-height:92%;overflow-y:auto}
+@keyframes up{from{transform:translateY(60px);opacity:0}}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--sf3);margin:0 auto 14px}
+.sheet h3{margin:0 4px 8px;font-size:22px}
+.act{display:flex;align-items:center;gap:14px;width:100%;min-height:62px;border:0;background:none;font-size:18px;text-align:left;padding:0 6px;border-top:1px solid var(--line)}
+.act:first-of-type{border-top:0}.act span{font-size:24px;width:32px;text-align:center}
+.act.warn{color:var(--acc)}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:14px 4px;border-top:1px solid var(--line);font-size:16px}
+.kv:first-of-type{border-top:0}.kv span:last-child{color:var(--mut);text-align:right}
+.toast{position:absolute;left:14px;right:14px;bottom:96px;z-index:40;background:#25272c;color:#fff;border-radius:18px;padding:6px 8px 6px 18px;display:flex;align-items:center;gap:10px;min-height:56px;animation:up .2s;box-shadow:0 8px 24px #0006}
+.toast span{flex:1;font-size:16px}.toast button{border:0;background:none;color:#ffb09f;font-weight:800;padding:0 14px;min-height:48px;font-size:16px}
+.side{position:sticky;top:24px;font-size:13px;color:var(--mut)}
+.side h2{font-size:16px;color:var(--ink);margin:0 0 6px}
+.side p{margin:0 0 12px}
+.side button{display:block;width:100%;text-align:left;margin:0 0 6px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--sf);font-size:13px}
+.side .no{color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone" id="phone">
+    <div class="sb"><span>9:41</span><span>▂▄▆ 5G ▮</span></div>
+    <div class="top"><button class="ib" data-a="tab" data-v="search" aria-label="Suche">⌕</button><button class="ib" id="syncbtn" data-a="sync" aria-label="Abgleich">⟳<i class="dot"></i></button></div>
+    <div class="content" id="content"></div>
+    <nav class="nav">
+      <div><button class="tab" data-a="tab" data-v="tasks"><span>☰</span>Aufgaben</button></div>
+      <div><button class="plus" data-a="capture" aria-label="Neu">+</button></div>
+      <div><button class="tab" data-a="tab" data-v="ideas"><span>💡</span>Ideen</button></div>
+    </nav>
+  </div>
+  <aside class="side">
+    <h2>Tasqlet Android (Entwurf)</h2>
+    <p>Klickbarer Entwurf, keine echten Daten. Gleiches Modell wie am Desktop (ein Fokus, Reihenfolge, Zwischendurch, Ideen), Oberfläche für den Daumen.</p>
+    <button data-a="tab" data-v="tasks">Aufgaben: Fokus, Queue, Zwischendurch</button>
+    <button data-a="capture">Neu erfassen (Vollbild, Sprache)</button>
+    <button data-a="open" data-id="memleak">Aufgabe bearbeiten</button>
+    <button data-a="tab" data-v="ideas">Ideen</button>
+    <button data-a="sync">Abgleich-Status</button>
+    <button data-a="theme">Hell / Dunkel umschalten</button>
+    <p style="margin-top:14px"><b>Bedienung:</b> Zeilen unter „Danach“ nach <b>rechts</b> wischen = übernehmen, nach <b>links</b> = erledigt. Checkboxen 34 px in Zeilen von 60 px; Titel scrollen mit.</p>
+    <p><b class="no">Bewusst nicht dabei:</b> Delegieren und alles Delegierte (unsichtbar), Tray, Hotkey, Zeiten, Fristen. Die Bildschirmtastatur ist hier nicht abgebildet; die Eingabefläche ist so gebaut, dass sie über ihr noch genug Platz hat.</p>
+  </aside>
+</div>
+<script>
+const $=s=>document.querySelector(s), phone=$('#phone');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const H=36e5,D=24*H,now=Date.now();let uid=0;
+const mk=o=>({id:'i'+(++uid),title:'',state:'idea',active:false,last:false,order:0,note:'',checklist:[],resources:[],created:now,...o});
+const ck=a=>a.map(([text,done])=>({text,done:!!done}));
+let items=[
+ mk({id:'core',title:'CORE-418: Webhook-Authentifizierung umstellen',state:'focus',active:true,order:0,note:'Staging nutzt noch X-Legacy. Erst Token-Flow prüfen, dann umstellen.',checklist:ck([['Alten Token-Flow prüfen',1],['Neuen Header in Staging testen'],['Secret rotieren'],['Doku anpassen']]),resources:[{label:'CORE-418',icon:'🎫'},{label:'PR #42',icon:'⎇'}]}),
+ mk({title:'Release-Notes für v2.4 finalisieren',state:'focus',order:1,checklist:ck([['Changelog aus Git ziehen',1],['Breaking Changes markieren',1],['Upgrade-Hinweise schreiben'],['Review durch Produkt']])}),
+ mk({title:'Angebot für Kunde X gegenlesen',state:'focus',order:2}),
+ mk({id:'memleak',title:'Memory-Leak im Worker-Pool prüfen',state:'focus',order:3,note:'Heap wächst nur unter Last über 200 req/s.',resources:[{label:'Issue #212',icon:'⎇'}]}),
+ mk({title:'TLS-Zertifikat für Staging verlängern',state:'focus',order:4}),
+ mk({title:'VPN-Token erneuern',state:'intermezzo'}),mk({title:'Paketschein drucken',state:'intermezzo',order:1}),mk({title:'Rückruf Hausverwaltung',state:'intermezzo',order:2}),mk({title:'Kaffeemaschine entkalken',state:'intermezzo',order:3}),
+ mk({title:'CLI-Tool für Log-Analyse bauen',created:now-2*H,note:'- evtl. in Rust statt Python wegen Startzeit\n- Filter nach Trace-ID muss per Pipe funktionieren'}),
+ mk({title:'Dark-Mode für Maillet',created:now-3*D,note:'- Farben aus dem System-Theme übernehmen\n- Kontrast der Code-Karte prüfen',checklist:ck([['Farbrollen sammeln']])}),
+ mk({title:'Backup-Skript prüfen',created:now-6*D,note:'- läuft seit Oktober nicht mehr?'}),
+ mk({title:'Tasqlet mit HatRack koppeln',created:now-9*D}),
+ mk({title:'Nginx-Logrotation korrigieren',state:'done',created:now-2*D,note:'copytruncate statt create.'}),
+ mk({title:'Folien für Architektur-Review',state:'done',created:now-5*D}),
+ mk({title:'Load-Test-Umgebung aufsetzen',state:'delegated',note:'Delegiert, auf dem Handy unsichtbar.'})
+];
+let view='tasks',stack=[],sheet=null,sheetId=null,toastT=null,undo=[],q='',popKey='';
+const vis=()=>items.filter(i=>i.state!=='delegated'&&i.state!=='done');
+const list=s=>items.filter(i=>i.state===s).sort((a,b)=>s==='idea'?b.created-a.created:a.order-b.order);
+const get=id=>items.find(i=>i.id===id);
+function norm(){['focus','intermezzo'].forEach(s=>list(s).forEach((i,n)=>i.order=n));items.forEach(i=>{if(i.state!=='focus'){i.active=false;i.last=false}})}
+function snap(){undo.push(JSON.stringify(items));if(undo.length>50)undo.shift()}
+function toast(msg,canUndo=true){clearTimeout(toastT);$('.toast')?.remove();const t=document.createElement('div');t.className='toast';t.innerHTML=`<span>${esc(msg)}</span>${canUndo?'<button data-a="undo">Rückgängig</button>':''}`;phone.append(t);toastT=setTimeout(()=>t.remove(),4200)}
+function take(id){const it=get(id),cur=list('focus')[0];if(cur&&cur.active&&cur!==it)cur.last=true;items.forEach(i=>{if(i!==it&&i.state==='focus')i.active=false});
+ if(it.state==='focus')list('focus').forEach(i=>{if(i.order<it.order)i.order++});else list('focus').forEach(i=>i.order++);
+ it.state='focus';it.order=0;it.active=true;it.last=false;norm()}
+function setState(id,s){const it=get(id);it.state=s;it.order=999;it.active=false;it.last=false;norm()}
+function parse(text){const ls=text.split('\n');const res=[];
+ const lk=l=>l.replace(/https?:\/\/\S+/g,u=>{res.push({label:u.replace(/^https?:\/\/(www\.)?/,'').slice(0,26),icon:'🔗'});return''}).trim();
+ const title=lk(ls[0])||ls[0].trim();return{title,rest:ls.slice(1).map(lk),res}}
+function capture(text,target){text=text.trim();if(!text)return;snap();const p=parse(text);const bul=p.rest.filter(l=>/^[-*] /.test(l)),other=p.rest.filter(l=>!/^[-*] /.test(l)&&l.trim());
+ const it=mk({title:p.title,resources:p.res,state:'focus',order:999});
+ if(target==='idea')it.note=p.rest.join('\n').trim();else{it.checklist=bul.map(l=>({text:l.slice(2),done:false}));it.note=other.join('\n')}
+ items.push(it);
+ if(target==='now')take(it.id);else if(target==='focus')norm();else setState(it.id,target==='inter'?'intermezzo':'idea');
+ sheet=null;stack=[];view=target==='idea'?'ideas':'tasks';render();$('#content').scrollTop=0;
+ toast({now:'Jetzt: übernommen',focus:'Ans Ende des Fokus gelegt',inter:'Für zwischendurch gespeichert',idea:'Als Idee gespeichert'}[target])}
+const age=t=>{const h=Math.round((now-t)/H);return h<1?'gerade eben':h<24?`vor ${h} Std.`:`vor ${Math.round(h/24)} Tagen`};
+const cnt=i=>i.checklist.filter(c=>c.done).length;
+const ckrow=(i,c,n,edit)=>`<div class="ck ${c.done?'d':''} ${popKey===i.id+n?'pop':''}" data-a="chk" data-id="${i.id}" data-n="${n}"><div class="box">✓</div>${edit?`<textarea class="tx" rows="1" data-ck="${n}" data-id="${i.id}">${esc(c.text)}</textarea><button class="x" data-a="ckdel" data-id="${i.id}" data-n="${n}" aria-label="Entfernen">×</button>`:`<div class="tx">${esc(c.text)}</div>`}</div>`;
+function hero(i){const n=i.checklist.length,d=cnt(i),all=n>0&&d===n;
+ return`<div class="hero"><div class="eyebrow ${i.active?'':'ready'}">${i.active?'● Im Fokus':'◔ Bereit'}</div><h2>${esc(i.title)}</h2>
+ ${n?`<div class="meter"><i style="width:${d/n*100}%"></i></div><div class="mt">${d} von ${n} erledigt</div>`:''}
+ ${i.checklist.map((c,k)=>ckrow(i,c,k)).join('')}
+ <div class="addrow"><div class="plusbox">+</div><input placeholder="Schritt hinzufügen" data-hadd="${i.id}" enterkeyhint="done"></div>
+ ${i.note?`<div class="note">${esc(i.note)}</div>`:''}
+ ${i.resources.length?`<div class="chips">${i.resources.map(r=>`<button class="chip" data-a="res">${r.icon} ${esc(r.label)}</button>`).join('')}</div>`:''}
+ <div class="btns">${i.active?'':`<button class="btn pri" data-a="take" data-id="${i.id}">▶ Starten</button>`}<button class="btn" data-a="open" data-id="${i.id}">Bearbeiten</button><button class="btn ok ${all?'pulse':''}" data-a="done" data-id="${i.id}">✓ Erledigt</button></div></div>`}
+function sw(i,inner){return`<div class="sw" data-sw="${i.id}"><div class="bgL">▶ Übernehmen</div><div class="bgR">Erledigt ✓</div>${inner}</div>`}
+function tasks(){const f=list('focus'),it=list('intermezzo');
+ let h=`<h1 class="big">Aufgaben</h1><p class="sub">${f.length?f.length+(f.length>1?' im Fokus':' im Fokus')+(it.length?` · ${it.length} zwischendurch`:''):'Heute ist Luft.'}</p>`;
+ if(!f.length)return h+`<div class="empty"><b>☕</b>Nichts im Fokus.<br>Tippe auf + und lege los.</div>`+inter(it);
+ h+=hero(f[0]);
+ if(f.length>1){h+=`<div class="lbl"><span>DANACH</span><span>${f.length-1}</span></div>`+f.slice(1).map((i,n)=>sw(i,`<button class="row" data-a="open" data-id="${i.id}"><span class="n">${n+2}</span><span class="t">${esc(i.title)}${i.last?'<small>↩ zuletzt dran</small>':''}${i.checklist.length?`<small>${cnt(i)} von ${i.checklist.length} Schritten</small>`:''}</span><span class="go">›</span></button>`)).join('')+`<p class="hint">← erledigt · wischen · übernehmen →</p>`}
+ return h+inter(it)}
+function inter(it){return it.length?`<div class="lbl"><span>⚡ ZWISCHENDURCH</span><span>${it.length}</span></div><div class="pills">${it.map(i=>`<button class="pill" data-a="open" data-id="${i.id}">${esc(i.title)}</button>`).join('')}</div>`:''}
+function ideas(){const l=list('idea');return`<h1 class="big">Ideen</h1><p class="sub">${l.length} gesammelt</p>`+(l.length?l.map(i=>`<button class="idea" data-a="open" data-id="${i.id}"><b>${esc(i.title)}</b>${i.note?`<p>${esc(i.note)}</p>`:''}<small>${age(i.created)}${i.checklist.length?` · ${i.checklist.length} Schritte`:''}</small></button>`).join(''):`<div class="empty"><b>💡</b>Noch keine Ideen.</div>`)}
+function search(){const r=q.trim()?vis().filter(i=>(i.title+' '+i.note+' '+i.checklist.map(c=>c.text).join(' ')).toLowerCase().includes(q.toLowerCase())):[];
+ const nm={idea:'💡 Idee',focus:'Fokus',intermezzo:'⚡ Zwischendurch'};
+ return`<h1 class="big">Suche</h1><p class="sub">Aufgaben, Zwischendurch und Ideen</p><input class="search" id="q" placeholder="Suchen …" value="${esc(q)}" autocomplete="off"><div class="lbl"><span>${q.trim()?r.length+' TREFFER':''}</span></div>`+(r.length?r.map(i=>`<div class="sw"><button class="row" data-a="open" data-id="${i.id}"><span class="t">${esc(i.title)}<small>${nm[i.state]}</small></span><span class="go">›</span></button></div>`).join(''):`<div class="empty"><b>🔍</b>${q.trim()?'Nichts gefunden.':'Tippe, um in Aufgaben und Ideen zu suchen.'}</div>`)}
+function detail(id){const i=get(id);if(!i)return'';const s=i.state,nm={idea:'Idee',focus:'Aufgabe',intermezzo:'Zwischendurch',done:'Erledigt'}[s];
+ return`<div class="ov" id="ov"><div class="top" style="justify-content:space-between"><button class="ib" data-a="back" aria-label="Zurück">‹</button><span style="color:var(--mut);font-weight:600">${nm}</span><button class="ib" data-a="more" data-id="${id}" aria-label="Mehr">⋯</button></div>
+ <div class="content" style="padding-bottom:30px"><textarea class="fld title" rows="2" data-f="title" data-id="${id}" placeholder="Titel">${esc(i.title)}</textarea>
+ <div class="lbl"><span>CHECKLISTE</span>${i.checklist.length?`<span>${cnt(i)}/${i.checklist.length}</span>`:''}</div>
+ <div class="hero" style="padding:8px 14px;box-shadow:none"><style>.hero::before{display:none}</style>${i.checklist.map((c,n)=>ckrow(i,c,n,true)).join('')}<div class="addrow" style="${i.checklist.length?'':'border-top:0'}"><div class="plusbox">+</div><input id="addck" placeholder="Schritt hinzufügen" data-hadd="${id}" enterkeyhint="done"></div></div>
+ <div class="lbl"><span>NOTIZ</span></div><textarea class="fld" rows="7" data-f="note" data-id="${id}" placeholder="Notiz … (Diktieren per Mikrofontaste)">${esc(i.note)}</textarea>
+ <div class="lbl"><span>ARBEITSMITTEL</span></div><div class="chips" style="margin-top:0">${i.resources.map(r=>`<button class="chip" data-a="res">${r.icon} ${esc(r.label)}</button>`).join('')}<button class="chip" data-a="addres" style="color:var(--mut)">＋ Link</button></div></div>
+ <div class="actbar">${s==='done'?`<button class="btn pri" data-a="mv" data-k="focus" data-id="${id}">Wieder aufnehmen</button>`:`<button class="btn pri" data-a="take" data-id="${id}">${i.active?'Im Fokus':'▶ Jetzt'}</button><button class="btn ok" data-a="done" data-id="${id}">✓ Erledigt</button>`}</div></div>`}
+function capView(){return`<div class="ov up" id="capov"><div class="top" style="justify-content:space-between"><button class="ib" data-a="close" aria-label="Schließen">✕</button><span style="color:var(--mut);font-weight:600">Neu</span><span style="width:48px"></span></div>
+ <div class="cap"><textarea id="cap" placeholder="Was ist dran?"></textarea>
+ <div class="microw"><button class="mic" id="mic" data-a="mic" aria-label="Diktieren">🎤</button><div class="caphint">Erste Zeile = Titel. Zeilen mit „- “ werden Schritte, Links werden Arbeitsmittel. Diktieren geht auch mit der Mikrofontaste der Tastatur.</div></div></div>
+ <div class="tgt"><button class="main" data-a="cap" data-t="now">▶ Jetzt<small>sofort übernehmen</small></button><button data-a="cap" data-t="focus">Fokus<small>ans Ende der Liste</small></button><button data-a="cap" data-t="inter">⚡ Zwischendurch<small>kleine Sache</small></button><button data-a="cap" data-t="idea">💡 Idee<small>ohne Eile</small></button></div></div>`}
+function moreSheet(){const i=get(sheetId),s=i.state;return`<div class="scrim" data-a="close"></div><div class="sheet"><div class="grab"></div>
+ ${s!=='focus'?`<button class="act" data-a="mv" data-k="focus" data-id="${i.id}"><span>☰</span>Ans Ende des Fokus</button>`:''}${s!=='intermezzo'?`<button class="act" data-a="mv" data-k="inter" data-id="${i.id}"><span>⚡</span>Zwischendurch</button>`:''}${s!=='idea'?`<button class="act" data-a="mv" data-k="idea" data-id="${i.id}"><span>💡</span>Zur Idee machen</button>`:''}
+ <button class="act warn" data-a="del" data-id="${i.id}"><span>🗑</span>Löschen</button></div>`}
+function syncSheet(){return`<div class="scrim" data-a="close"></div><div class="sheet"><div class="grab"></div><h3>Abgleich</h3>
+ <div class="kv"><span>Ablage</span><span>Nextcloud (WebDAV)</span></div><div class="kv"><span>Schutz</span><span>Ende-zu-Ende verschlüsselt</span></div>
+ <div class="kv"><span>Geräte</span><span>Desktop, dieses Handy</span></div><div class="kv"><span>Zuletzt</span><span>vor 2 Min., 3 Änderungen geholt</span></div><div class="kv"><span>Konflikte</span><span>1 Notiz mit Konfliktkopie</span></div>
+ <div class="btns"><button class="btn pri" data-a="dosync">Jetzt abgleichen</button></div></div>`}
+function render(keep){
+ const c=$('#content'),sc=keep?c.scrollTop:0,top=stack[stack.length-1];
+ document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+ c.innerHTML={tasks,ideas,search}[view]();c.scrollTop=sc;
+ phone.querySelectorAll('.ov,.scrim,.sheet').forEach(e=>{const sc2=e.querySelector?.('.content')?.scrollTop;e.remove()});
+ if(top)phone.insertAdjacentHTML('beforeend',detail(top));
+ if(sheet==='cap'){phone.insertAdjacentHTML('beforeend',capView());setTimeout(()=>$('#cap')?.focus(),60)}
+ if(sheet==='sync')phone.insertAdjacentHTML('beforeend',syncSheet());
+ if(sheet==='more')phone.insertAdjacentHTML('beforeend',moreSheet());
+ popKey=''}
+function rerender(){const c=$('#content').scrollTop,o=$('#ov .content')?.scrollTop;render(true);if(o!=null&&$('#ov .content'))$('#ov .content').scrollTop=o}
+function mut(fn,msg){snap();fn();norm();if(msg)toast(msg);rerender()}
+phone.addEventListener('input',e=>{const t=e.target;
+ if(t.id==='q'){q=t.value;const p=t.selectionStart;$('#content').innerHTML=search();const n=$('#q');n.focus();n.setSelectionRange(p,p)}
+ if(t.dataset.f)get(t.dataset.id)[t.dataset.f]=t.value;
+ if(t.dataset.ck!=null)get(t.dataset.id).checklist[+t.dataset.ck].text=t.value});
+phone.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.dataset.ck!=null){e.preventDefault();$('#ov [data-hadd]')?.focus();return}if(e.key==='Enter'&&t.dataset.hadd&&t.value.trim()){snap();get(t.dataset.hadd).checklist.push({text:t.value.trim(),done:false});const id=t.dataset.hadd,inDetail=!!t.closest('#ov');rerender();(inDetail?$('#ov [data-hadd]'):$('#content [data-hadd]'))?.focus()}});
+phone.addEventListener('click',e=>{if(e.target.closest('.ck input'))return;});
+// swipe on queue rows
+(()=>{let d=null;
+ phone.addEventListener('pointerdown',e=>{const w=e.target.closest('[data-sw]');if(!w)return;const r=w.querySelector('.row');d={w,r,x:e.clientX,y:e.clientY,dx:0,on:false};});
+ phone.addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(!d.on){if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.5){d.on=true;d.r.classList.add('drag');d.w.setPointerCapture?.(e.pointerId)}else return}
+ d.dx=dx;d.r.style.transform=`translateX(${dx}px)`;d.w.querySelector('.bgL').style.opacity=dx>0?1:0;d.w.querySelector('.bgR').style.opacity=dx<0?1:0});
+ const end=()=>{if(!d)return;const {w,r,dx,on}=d,id=w.dataset.sw;d=null;r.classList.remove('drag');
+  if(on){w._blk=true;setTimeout(()=>w._blk=false,50);if(dx>110){r.style.transform='translateX(110%)';setTimeout(()=>mut(()=>take(id),'Übernommen'),160)}else if(dx<-110){r.style.transform='translateX(-110%)';setTimeout(()=>mut(()=>setState(id,'done'),'Geschafft ✓'),160)}else r.style.transform=''}};
+ phone.addEventListener('pointerup',end);phone.addEventListener('pointercancel',end);
+ phone.addEventListener('click',e=>{if(e.target.closest('[data-sw]')?._blk){e.stopPropagation();e.preventDefault()}},true)})();
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
+ switch(a){
+ case'tab':view=b.dataset.v;stack=[];sheet=null;q='';render();break;
+ case'capture':sheet='cap';render();break;
+ case'close':sheet=null;render(true);break;
+ case'open':stack=[id];sheet=null;render(true);break;
+ case'back':stack.pop();render(true);break;
+ case'chk':{if(e.target.closest('input,textarea')||e.target.closest('.x'))break;const c=get(id).checklist[+b.dataset.n];snap();c.done=!c.done;popKey=c.done?id+b.dataset.n:'';const o=$('#ov .content')?.scrollTop,sc=$('#content').scrollTop;render(true);$('#content').scrollTop=sc;if(o!=null)$('#ov .content').scrollTop=o;popKey='';break}
+ case'ckdel':{snap();get(id).checklist.splice(+b.dataset.n,1);rerender();break}
+ case'take':mut(()=>{take(id)},'Übernommen');if(stack.length){stack=[];view='tasks';render();$('#content').scrollTop=0}break;
+ case'done':{mut(()=>setState(id,'done'),'Geschafft ✓');stack=[];sheet=null;render(true);break}
+ case'mv':{const k=b.dataset.k;mut(()=>setState(id,{focus:'focus',inter:'intermezzo',idea:'idea'}[k]),{focus:'Ans Ende des Fokus',inter:'Zwischendurch',idea:'Zur Idee gemacht'}[k]);stack=[];sheet=null;render(true);break}
+ case'more':sheet='more';sheetId=id;render(true);break;
+ case'del':snap();items=items.filter(i=>i.id!==id);norm();stack=[];sheet=null;render(true);toast('Gelöscht');break;
+ case'undo':if(undo.length){items=JSON.parse(undo.pop());stack=stack.filter(get);rerender();toast('Rückgängig gemacht',false)}break;
+ case'cap':capture($('#cap').value,b.dataset.t);break;
+ case'mic':{const m=$('#mic');m.classList.add('on');setTimeout(()=>{m.classList.remove('on');const c=$('#cap');if(!c)return;c.value+=(c.value?'\n':'')+'Angebot für Kunde Y bis Freitag fertig machen\n- Preise prüfen\n- Rabatt klären';c.focus()},1400);break}
+ case'sync':sheet='sync';render(true);break;
+ case'dosync':{const s=$('#syncbtn');sheet=null;render(true);s.classList.add('busy');setTimeout(()=>{$('#syncbtn').classList.remove('busy');toast('Abgeglichen: 1 Änderung vom Desktop',false)},1500);break}
+ case'theme':{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='light'?'dark':'light';break}
+ case'addres':toast('Link einfügen oder aus anderer App teilen',false);break;
+ case'res':toast('Öffnet in Browser oder App',false);break}
+});
+render();
+</script>
+</body>
+</html>

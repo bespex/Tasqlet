@@ -1,0 +1,262 @@
+package run.bespex.tasqlet
+
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import android.os.Bundle
+import androidx.activity.compose.BackHandler
+import run.bespex.tasqlet.core.CaptureTarget
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarVisuals
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Row
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/** A notice with a second action; it stays until dismissed or the ten seconds are over. */
+private class MoreVisuals(
+    override val message: String, override val actionLabel: String?, val more: NoticeMore,
+) : SnackbarVisuals {
+    override val withDismissAction = false
+    override val duration = SnackbarDuration.Indefinite
+}
+
+/** Height of the detail view's bottom bar, which a notice must not cover. */
+private val DETAIL_BAR = 84.dp
+
+/** Room for the "+" below a notice in the task view. */
+private val PLUS_ROOM = 84.dp
+
+class MainActivity : ComponentActivity() {
+    private val model: TasksModel by viewModels()
+    private val sync: SyncModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        sync.attach(model)
+        setContent { TasqletTheme { App(model, sync) } }
+    }
+}
+
+@androidx.compose.runtime.Composable
+fun App(model: TasksModel, sync: SyncModel) {
+    val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val undoLabel = stringResource(R.string.undo)
+    LaunchedEffect(model) {
+        // The latest notice replaces the one on screen at once: "Rückgängig" takes back the last change,
+        // so it must never stand beside the name of an earlier one.
+        model.notice.collectLatest { n ->
+            if (n == null) return@collectLatest
+            val text = if (n.arg != null) context.getString(n.text, n.arg) else context.getString(n.text)
+            if (n.delayMs > 0) kotlinx.coroutines.delay(n.delayMs)
+            val result = if (n.more == null) {
+                snackbar.showSnackbar(text, actionLabel = if (n.undo) undoLabel else null, duration = SnackbarDuration.Short)
+            } else {
+                // Two actions, ten seconds: long enough to find the rest of a task (R5).
+                withTimeoutOrNull(10_000) { snackbar.showSnackbar(MoreVisuals(text, if (n.undo) undoLabel else null, n.more)) }
+                    ?: SnackbarResult.Dismissed
+            }
+            if (result == SnackbarResult.ActionPerformed) model.undo()
+        }
+    }
+    LaunchedEffect(sync) { sync.notice.collect { model.say(it) } }
+    LifecycleStartEffect(sync) {
+        model.looked()
+        sync.looked()
+        onStopOrDispose { sync.leaving() }
+    }
+    val cannotOpen = { model.say(R.string.notice_desktop_only) }
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    var tab by rememberSaveable { mutableStateOf(Tab.TASKS) }
+    var capturing by rememberSaveable { mutableStateOf(false) }
+    // The logo in every head opens the search over the area of the view it is in (A42).
+    var searching by rememberSaveable { mutableStateOf(false) }
+    val actions = remember(model) {
+        TaskActions(
+            model::start, { id, quiet -> model.finish(id, quiet) }, model::toggleStep, model::addStep, model::toIdeas,
+            model::setWaiting, model::unpark, cannotOpen,
+        ) { open = it }
+    }
+    // The logo is not known as a field: say so once.
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("hints", android.content.Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("search", false)) {
+            prefs.edit().putBoolean("search", true).apply()
+            model.say(R.string.search_hint_first)
+        }
+    }
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = tq.page,
+        snackbarHost = {
+            // In the detail view the notice sits above the bar with "In den Fokus nehmen" and "Erledigt".
+            val lift by animateDpAsState(if (open != null) DETAIL_BAR else PLUS_ROOM, label = "lift")
+            SnackbarHost(snackbar, Modifier.padding(bottom = lift)) { data ->
+                // Swiped aside, the notice goes away at once.
+                var dx by remember(data) { mutableFloatStateOf(0f) }
+                val side = Modifier.padding(horizontal = 6.dp)
+                    .offset { IntOffset(dx.roundToInt(), 0) }
+                    .graphicsLayer { alpha = 1f - (abs(dx) / size.width).coerceIn(0f, 1f) }
+                    .draggable(
+                        orientation = Orientation.Horizontal,
+                        state = rememberDraggableState { dx += it },
+                        onDragStopped = { if (abs(dx) > 120f) data.dismiss() else dx = 0f },
+                    )
+                val visuals = data.visuals
+                if (visuals is MoreVisuals) {
+                    // The second action beside "Rückgängig": it runs, then the notice goes.
+                    Snackbar(
+                        modifier = side, actionOnNewLine = true, shape = RoundedCornerShape(18.dp),
+                        containerColor = tq.toast, contentColor = tq.onToast,
+                        action = {
+                            Row {
+                                TextButton(onClick = { visuals.more.run(); data.dismiss() }) {
+                                    Text(visuals.more.label, color = tq.toastAction)
+                                }
+                                if (visuals.actionLabel != null) {
+                                    TextButton(onClick = { data.performAction() }) { Text(visuals.actionLabel, color = tq.toastAction) }
+                                }
+                            }
+                        },
+                    ) { Text(visuals.message) }
+                } else {
+                    Snackbar(
+                        data, shape = RoundedCornerShape(18.dp), containerColor = tq.toast,
+                        contentColor = tq.onToast, actionColor = tq.toastAction, modifier = side,
+                    )
+                }
+            }
+        },
+    ) { padding ->
+        val overview = model.overview
+        val error = model.loadError
+        when {
+            error != null -> Text(stringResource(R.string.load_failed, error), modifier = Modifier.padding(padding).padding(24.dp))
+            overview != null -> {
+                androidx.compose.runtime.CompositionLocalProvider(LocalOpenSearch provides { searching = true }, LocalToday provides model.today) {
+                    when (tab) {
+                        Tab.TASKS -> PullToSync(sync, padding) { TasksScreen(overview, actions, padding) }
+                        Tab.IDEAS -> PullToSync(sync, padding) { IdeasScreen(overview, actions, padding) }
+                        Tab.SETTINGS -> SettingsScreen(padding, sync, model::say)
+                    }
+                }
+                BackHandler(enabled = tab != Tab.TASKS) { tab = Tab.TASKS }
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    BottomBar(tab, { tab = it }, parked = overview.entries.count { it.parkedMs != null }, alert = sync.failure != null) { capturing = true }
+                }
+                val entry = open?.let { id -> overview.entries.find { it.id == id } }
+                AnimatedVisibility(
+                    visible = entry != null,
+                    enter = slideInHorizontally { it / 8 } + fadeIn(),
+                    exit = slideOutHorizontally { it / 8 } + fadeOut(),
+                ) {
+                    // Keep showing the last entry while the view slides out.
+                    var shown by remember { mutableStateOf(entry) }
+                    if (entry != null) shown = entry
+                    shown?.let { DetailScreen(it, model, padding, cannotOpen) { open = null } }
+                }
+                AnimatedVisibility(
+                    visible = searching,
+                    enter = slideInVertically { it / 10 } + fadeIn(),
+                    exit = slideOutVertically { it / 10 } + fadeOut(),
+                ) {
+                    // The hit opens in the detail view and the search stays behind it.
+                    SearchScreen(overview, model::search, tab, padding, { open = it }) { searching = false }
+                }
+                AnimatedVisibility(
+                    visible = capturing,
+                    enter = slideInVertically { it / 10 } + fadeIn(),
+                    exit = slideOutVertically { it / 10 } + fadeOut(),
+                ) {
+                    // Show where the new entry went.
+                    val capture = { text: String, target: CaptureTarget ->
+                        model.capture(text, target)
+                        tab = if (target == CaptureTarget.IDEA) Tab.IDEAS else Tab.TASKS
+                    }
+                    CaptureScreen(padding, capture) { capturing = false }
+                }
+                AnimatedVisibility(
+                    visible = sync.flow != null,
+                    enter = slideInVertically { it / 10 } + fadeIn(),
+                    exit = slideOutVertically { it / 10 } + fadeOut(),
+                ) {
+                    // Keep showing the last run while the screen slides out.
+                    var shown by remember { mutableStateOf(sync.flow) }
+                    sync.flow?.let { shown = it }
+                    shown?.let { SetupScreen(it, sync, padding) }
+                }
+            }
+        }
+    }
+}
+
+/** Pulling a list down at its top syncs (A10); without a setup there is nothing to pull. */
+@OptIn(ExperimentalMaterial3Api::class)
+@androidx.compose.runtime.Composable
+private fun PullToSync(
+    sync: SyncModel, padding: androidx.compose.foundation.layout.PaddingValues,
+    content: @androidx.compose.runtime.Composable () -> Unit,
+) {
+    if (sync.setup == null) return content()
+    val state = rememberPullToRefreshState()
+    PullToRefreshBox(
+        isRefreshing = sync.pulling, onRefresh = sync::syncNow, state = state,
+        indicator = {
+            PullToRefreshDefaults.Indicator(
+                state, sync.pulling,
+                Modifier.align(Alignment.TopCenter).padding(top = padding.calculateTopPadding()),
+                containerColor = tq.surface, color = tq.accent,
+            )
+        },
+    ) { content() }
+}
