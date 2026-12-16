@@ -28,7 +28,7 @@ Svelte 5 + TypeScript (`src/`). Stand: Phase 0 und Schritte 1.1–1.10, 2.1 bis 
 5. **Abschließen.** Abnahme des Schritts vorführen, den Schritt in `ROADMAP.md` abhaken. Neue
    Erkenntnisse als Entscheidung in `docs/ENTSCHEIDUNGEN.md` festhalten, bei Bedarf `KONZEPT.md` anpassen.
 
-Vorlagen aus den Geschwisterprojekten nutzen, statt neu zu erfinden: `../../Maillet/Maillet-Desktop` (Tray mit `ksni`,
+Vorlagen aus den Geschwisterprojekten nutzen, statt neu zu erfinden: `../../Maillet/desktop` (Tray mit `ksni`,
 Popover-Positionierung, Packaging), `../../../CodeDeck` (Einzelinstanz-Socket, `--toggle`, Browser-Vorschau
 mit Mock, Theme-Prüfung, i18n).
 
@@ -44,7 +44,7 @@ wird auf allen dreien abgenommen.
   gehört gekapselt in `src-tauri/`.
 - Farben und Stil nur über die Rollen `--sx-*` des be spex kit (`@bespex/themes`, `../../../kit`, D38), nie fest im
   Baustein; Eckenradien über `--sx-radius-s/m/l`. Eigene Variable nur `--tq-row-ink`.
-- Vorlagen aus `../../Maillet/Maillet-Desktop` (Tray, Popover, Packaging) und `../../../CodeDeck` (Socket, `--toggle`,
+- Vorlagen aus `../../Maillet/desktop` (Tray, Popover, Packaging) und `../../../CodeDeck` (Socket, `--toggle`,
   Vorschau mit Mock) übernehmen, statt neu zu erfinden.
 
 ## Sprache

@@ -2,7 +2,7 @@
 
 Stand 2026-12-13. Geprüft wurden `docs/KONZEPT.md`, `docs/ENTSCHEIDUNGEN.md`, das gemeinsame Bedienkonzept
 (`../../../kit/docs/bedienkonzept/KONZEPT.md`) und Konzept und Entscheidungen von Tasqlet für Android. Das Gegenstück
-für Maillet liegt in `../../Maillet/Maillet-Desktop/docs/Review.md`; die Kennungen sind in beiden Dateien eigene (hier `R…`, dort `M…`).
+für Maillet liegt in `../../Maillet/desktop/docs/Review.md`; die Kennungen sind in beiden Dateien eigene (hier `R…`, dort `M…`).
 Bilder zu den Vorschlägen: `../.scratch/review-vorschau/index.html` (lokal, nicht im Repository).
 
 Die Empfehlungen sind am 2026-12-13 **angenommen**: Wo unten Varianten stehen, gilt die empfohlene; die anderen

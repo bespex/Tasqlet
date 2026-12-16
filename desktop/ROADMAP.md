@@ -70,7 +70,7 @@ Ergebnis: `tasqlet mcp` (stdio, `rmcp`) zeigt einem KI-Assistenten die Aufgabe i
 
 ## 2.8: Rahmen der be-spex-Familie
 Status: in Arbeit
-Ziel: Tasqlet folgt dem gemeinsamen Rahmen der Tray-Apps (D41, `../../../kit/ROADMAP.md` K9); Maillet folgt mit denselben Regeln (`../../Maillet/Maillet-Desktop/ROADMAP.md` P1, P2).
+Ziel: Tasqlet folgt dem gemeinsamen Rahmen der Tray-Apps (D41, `../../../kit/ROADMAP.md` K9); Maillet folgt mit denselben Regeln (`../../Maillet/desktop/ROADMAP.md` P1, P2).
 Voraussetzung: Kit `ui-v0.1.0` für die Bausteine
 
 - [x] App-Symbol in der Kopfleiste, Werkzeuge Suche · Anheften · Einstellungen, Statusleiste statt der Hinweiszeile, Abschnittskopf „Danach“ über der Queue (2026-11-26).
@@ -191,6 +191,6 @@ Status: offen
 Ziel: Eine Mail aus Maillet wird zur Aufgabe in Tasqlet (Konzept 10).
 Voraussetzung: 2.5 (CLI), Kit K7 (`docs/interop.md`)
 
-- [ ] Maillet: „An Tasqlet“ ruft `tasqlet add "<Betreff>" --link <eml>` auf (Änderung in `../../Maillet/Maillet-Desktop`). HatRack spielt vorerst keine Rolle.
+- [ ] Maillet: „An Tasqlet“ ruft `tasqlet add "<Betreff>" --link <eml>` auf (Änderung in `../../Maillet/desktop`). HatRack spielt vorerst keine Rolle.
 
 Prüfung: Eine Mail aus Maillet erscheint als Aufgabe mit Betreff als Titel und der Mail als Chip.
