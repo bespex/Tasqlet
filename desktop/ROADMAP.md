@@ -179,7 +179,7 @@ Voraussetzung: Core-Teil von INHALT (`markdown.rs`, `SetChecklist`)
 - [x] Beschreibung als Markdown-Editor mit leiser Hervorhebung, Listen fortsetzen, `Tab`, `/`-Menü, Einfügen als Markdown-Liste; schwebende Gliederung ab drei Überschriften.
 - [x] Liste: Umschalter Liste ↔ Markdown, Speichern mit `set_checklist` und Meldung; Kopieren als Markdown.
 - [ ] „Öffnen mit …“: Betrachter in den Einstellungen, Marq erkennen, Datei in `$XDG_RUNTIME_DIR/tasqlet/`, beim Schließen löschen.
-- [ ] Popover: drei Dichten für „Danach“, Karte mit Beschreibung als Textfeld und Liste mit Umschalter; Symbole der Ziele (◉, Danach, 💡).
+- [x] Popover: drei Dichten für „Danach“ (ein Umschalter `DensitySwitch` für Popover und Arbeitsbereich), Karte mit Beschreibung als Textfeld und Liste mit Umschalter; Symbole der Ziele (◉, Danach, 💡).
 - [ ] Hinweis beim ersten Auftreten einer Konfliktkopie (INHALT 4.8).
 
 Prüfung: Eine Checkliste als Markdown umgestellt und zurück behält die IDs (Abgleich mit dem Handy zeigt keine Doppelten); Vorschau und Titel ohne Markdown-Zeichen in allen Listen; Bildschirmfotos der Vorschau gegen den Dummy.

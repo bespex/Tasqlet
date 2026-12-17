@@ -9,6 +9,7 @@
   import { convertMessage, finishOutcome, type Follow } from "../finish";
   import { t } from "../i18n";
   import { icons } from "../places";
+  import { previewCount, view } from "../view.svelte";
   import { withKey } from "../keys";
   import { dropIndex, moveDelta } from "../queue";
   import type { Act, Item } from "../types";
@@ -178,7 +179,7 @@
       total={item.checklist.length}
       selected={item.id === selected}
       dragging={drag?.id === item.id}
-      preview={item.preview ?? []}
+      preview={(item.preview ?? []).slice(0, previewCount[view.density])}
       onselect={() => (selected = item.id)}
       onopen={() => onelaborate(item.id)}
       ongrip={(e) => startDrag(e, item.id)}
@@ -212,7 +213,7 @@
           aria-label={item.state === "idea" ? t("Is a task") : t("Is an idea")}
           onclick={(e) => (e.stopPropagation(), void convert(item))}
         >
-          {#if item.state === "idea"}<icons.view size={16} />{:else}<icons.idea size={16} />{/if}
+          {#if item.state === "idea"}<icons.then size={16} />{:else}<icons.idea size={16} />{/if}
         </button>
         <button
           class="ib"

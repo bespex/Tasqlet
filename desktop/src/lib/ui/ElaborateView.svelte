@@ -5,9 +5,10 @@
   import { Search, X } from "@lucide/svelte";
   import { t } from "../i18n";
   import { icons } from "../places";
-  import { previewCount, keepView, view, type Density } from "../view.svelte";
+  import { previewCount, view } from "../view.svelte";
   import type { Act, Item, State } from "../types";
   import Badge from "./Badge.svelte";
+  import DensitySwitch from "./DensitySwitch.svelte";
   import ElabEditor from "./ElabEditor.svelte";
 
   let {
@@ -75,11 +76,6 @@
         : t("{n} bullet points", { n })
       : t("Checklist {d}/{n}", { d, n });
   };
-  const densities: { id: Density; label: () => string }[] = [
-    { id: "compact", label: () => t("Compact") },
-    { id: "normal", label: () => t("Normal") },
-    { id: "full", label: () => t("Full") },
-  ];
   const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 </script>
 
@@ -100,20 +96,7 @@
           }}
         />
       </label>
-      <div class="seg" role="group" aria-label={t("Density")}>
-        {#each densities as d (d.id)}
-          <button
-            class:on={view.density === d.id}
-            title={d.label()}
-            onclick={() => {
-              view.density = d.id;
-              keepView();
-            }}
-          >
-            {d.label()}
-          </button>
-        {/each}
-      </div>
+      <DensitySwitch />
     </div>
     <div class="lists">
       {#each groups as g (g.state)}
@@ -184,12 +167,15 @@
   }
   .tools {
     flex: none;
-    display: grid;
+    display: flex;
+    align-items: center;
     gap: 6px;
     padding: 8px 8px 6px;
     border-bottom: 1px solid var(--sx-line);
   }
   .find {
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -209,28 +195,6 @@
     color: var(--sx-ink);
     font: inherit;
     font-size: 13px;
-  }
-  .seg {
-    display: flex;
-    border: 1px solid var(--sx-line-strong);
-    border-radius: var(--sx-radius-m);
-    overflow: hidden;
-  }
-  .seg button {
-    flex: 1;
-    border: 0;
-    background: none;
-    color: var(--sx-ink-2);
-    font: inherit;
-    font-size: 11.5px;
-    padding: 3px 0;
-  }
-  .seg button + button {
-    border-left: 1px solid var(--sx-line-strong);
-  }
-  .seg button.on {
-    background: var(--sx-accent-soft);
-    color: var(--sx-accent-ink);
   }
   .lists {
     flex: 1;

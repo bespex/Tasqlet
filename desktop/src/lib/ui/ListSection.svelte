@@ -71,6 +71,11 @@
     return { start, line: v.slice(start, at) };
   }
   function mdKey(e: KeyboardEvent) {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      area?.blur();
+      return;
+    }
     if (e.key !== "Enter" || e.isComposing || e.ctrlKey || e.altKey || !area) return;
     e.preventDefault();
     const v = area.value;
@@ -233,7 +238,7 @@
   }
 </script>
 
-<section class="sec">
+<section class="sec" class:compact>
   <div class="sh">
     <span class="name">{kind === "task" ? t("Checklist") : t("Bullet points")}</span>
     {#if count}<span class="n">{count}</span>{/if}
@@ -334,6 +339,10 @@
           if (e.key === "Enter" && !e.isComposing) {
             e.preventDefault();
             void add();
+          } else if (e.key === "Escape") {
+            e.stopPropagation();
+            addText = "";
+            e.currentTarget.blur();
           } else if (e.key === "ArrowUp") {
             const inputs = rows?.querySelectorAll<HTMLInputElement>("input.text");
             inputs?.[inputs.length - 1]?.focus();
@@ -345,6 +354,19 @@
 </section>
 
 <style>
+  /* In the card of the popover: a little tighter and smaller. */
+  .compact {
+    margin: 0 0 10px;
+  }
+  .compact .sh {
+    height: 30px;
+  }
+  /* The user's words in the serif, as everywhere in the popover (D52). */
+  .compact .text,
+  .compact .add input {
+    font-family: var(--tq-words);
+    font-size: 14.5px;
+  }
   .sec {
     margin: 0 0 14px;
     border: 1px solid var(--sx-line);

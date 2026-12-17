@@ -39,6 +39,7 @@
   import type { Act, Item, SearchScope, Snapshot, SyncRunProblem } from "./lib/types";
   import { runText } from "./lib/sync";
   import Notice from "./lib/ui/Notice.svelte";
+  import DensitySwitch from "./lib/ui/DensitySwitch.svelte";
   import ElaborateView from "./lib/ui/ElaborateView.svelte";
   import QuickEntry from "./lib/ui/QuickEntry.svelte";
   import SettingsView from "./lib/ui/SettingsView.svelte";
@@ -526,6 +527,8 @@
         {#if queued.length}
           <div class="head">
             {view === "idea" ? t("More ideas") : t("Then")}<span class="n">{queued.length}</span>
+            <span class="grow"></span>
+            <DensitySwitch />
           </div>
           <Queue
             bind:this={queue}
@@ -783,6 +786,9 @@
     letter-spacing: 1.3px;
     text-transform: uppercase;
     color: var(--sx-ink-2);
+  }
+  .head .grow {
+    flex: 1;
   }
   .head .n {
     font-weight: 500;

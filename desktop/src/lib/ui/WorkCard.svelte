@@ -1,6 +1,6 @@
 <script lang="ts">
   // The card in focus (D20, D62): #1 of "In view" or of the ideas. A small mark ("In focus", "Idea in
-  // focus"), badge and title, then resources, checklist and note, and at the foot the verbs as labelled
+  // focus"), badge and title, then description, list (D64) and resources, and at the foot the verbs as labelled
   // buttons, as Maillet shows them on an opened mail: convert on the left, elaborate in the middle, delete,
   // set aside and Done on the right.
   import { onDestroy, tick, untrack } from "svelte";
@@ -13,6 +13,7 @@
   import { short } from "../text";
   import type { Act, Item } from "../types";
   import Chip from "./Chip.svelte";
+  import ListSection from "./ListSection.svelte";
   import Section from "./Section.svelte";
   import Badge from "./Badge.svelte";
   import { keyLabel, withKey } from "../keys";
@@ -42,8 +43,8 @@
   } = $props();
 
   const idea = $derived(item.state === "idea");
-  /** The note grows with its text up to five lines (20 px each, plus padding and border), then scrolls. */
-  const NOTE_MAX_PX = 5 * 20 + 12 + 2;
+  /** The description grows with its text up to five lines (21 px each, plus padding), then scrolls. */
+  const NOTE_MAX_PX = 5 * 21 + 16;
 
   const steps = $derived(item.checklist.filter((c) => c.done).length);
   /** Every step is done (at least one): the ✓ invites to finish (R6). Nothing finishes by itself (D4). */
@@ -88,32 +89,20 @@
     close();
   }
 
-  // --- adding resources and steps (a "+" under the label opens the entry) ---
+  // --- adding resources (a "+" under the label opens the entry) ---
   let resMenu = $state(false);
   let addingResource = $state(false);
   let resourceText = $state("");
   let resourceInput = $state<HTMLInputElement>();
-  let addingStep = $state(false);
-  let stepText = $state("");
-  let stepInput = $state<HTMLInputElement>();
   async function openAdd() {
     resMenu = false;
     addingResource = true;
     await tick();
     resourceInput?.focus();
   }
-  async function openStep() {
-    addingStep = true;
-    await tick();
-    stepInput?.focus();
-  }
   async function addResource() {
     const target = resourceText.trim();
     if (target && (await run({ kind: "add_resource", id: item.id, target }))) resourceText = "";
-  }
-  async function addStep() {
-    const text = stepText.trim();
-    if (text && (await run({ kind: "add_check", id: item.id, text }))) stepText = "";
   }
 
   // --- note: grows with its content, saves while typing ---
@@ -229,6 +218,23 @@
     {/if}
   </div>
 
+  <section class="sec">
+    <div class="sh">{t("Description")}</div>
+    <textarea
+      class="note"
+      rows="1"
+      spellcheck="false"
+      bind:this={noteField}
+      bind:value={note}
+      placeholder={t("Description (Markdown) …")}
+      aria-label={t("Description")}
+      oninput={onNoteInput}
+      onblur={flushNote}
+      onkeydown={(e) => closeOnEscape(e, () => noteField?.blur())}></textarea>
+  </section>
+
+  <ListSection {item} {run} compact />
+
   <Section label={t("Resources")} onadd={openAdd} empty={!item.resources.length && !addingResource}>
     <div class="chips">
       {#each item.resources.slice(0, 3) as r (r.id)}
@@ -297,54 +303,9 @@
     {/if}
   </Section>
 
-  <Section label={t("Checklist")} onadd={openStep} empty={!item.checklist.length && !addingStep}>
-    {#if item.checklist.length}
-      <ul class="steps">
-        {#each item.checklist as step (step.id)}
-          <li>
-            <label class:done={step.done}>
-              <input
-                type="checkbox"
-                checked={step.done}
-                onchange={() => run({ kind: "toggle_check", id: item.id, check: step.id })}
-              />
-              <span>{step.text}</span>
-            </label>
-          </li>
-        {/each}
-      </ul>
-    {/if}
-    {#if addingStep}
-      <input
-        class="add"
-        bind:this={stepInput}
-        bind:value={stepText}
-        placeholder={t("New step …")}
-        aria-label={t("Add step")}
-        onkeydown={(e) => {
-          if (e.key === "Enter") void addStep();
-          closeOnEscape(e, () => (addingStep = false));
-        }}
-      />
-    {/if}
-  </Section>
-
-  <Section label={t("Note")}>
-    <textarea
-      class="note"
-      rows="1"
-      bind:this={noteField}
-      bind:value={note}
-      placeholder={t("Keywords, results …")}
-      aria-label={t("Note")}
-      oninput={onNoteInput}
-      onblur={flushNote}
-      onkeydown={(e) => closeOnEscape(e, () => noteField?.blur())}></textarea>
-  </Section>
-
   <footer class="bar">
     <button class="act" onclick={convert}>
-      {#if idea}<icons.view size={14} />{t("Is a task")}{:else}<icons.idea size={14} />{t("Is an idea")}{/if}
+      {#if idea}<icons.then size={14} />{t("Is a task")}{:else}<icons.idea size={14} />{t("Is an idea")}{/if}
     </button>
     <span class="sp"></span>
     <button class="act quiet" title={withKey(t("Elaborate"), "Ctrl+E")} onclick={onelaborate}>
@@ -509,17 +470,8 @@
     border-color: var(--sx-ok);
     color: var(--sx-on-ok);
   }
-  .steps input:checked {
-    animation: tick 120ms ease-out;
-  }
-  @keyframes tick {
-    from {
-      transform: scale(0.85);
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
-    .act.pulse,
-    .steps input:checked {
+    .act.pulse {
       animation: none;
     }
   }
@@ -534,8 +486,10 @@
     border-radius: var(--sx-radius-l);
     padding: 5px 8px;
   }
-  .add:focus,
   .note:focus {
+    outline: 0;
+  }
+  .add:focus {
     outline: 0;
     border-color: var(--sx-accent);
   }
@@ -620,31 +574,27 @@
     flex-wrap: wrap;
     gap: 6px;
   }
-  .steps {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 4px;
+  /* Description and list as fields, as in the workspace (D64). */
+  .sec {
+    margin: 12px 0 10px;
+    border: 1px solid var(--sx-line);
+    border-radius: var(--sx-radius-l);
+    background: var(--sx-surface);
   }
-  .steps label {
+  .sh {
     display: flex;
-    gap: 8px;
-    align-items: flex-start;
-    font-family: var(--tq-words);
-    font-size: 14.5px;
-  }
-  .steps input {
-    /* Long step text must not squeeze the box (it is a flex item). */
-    flex: none;
-    margin-top: 3px;
-    accent-color: var(--sx-accent);
-  }
-  .steps .done span {
-    color: var(--sx-ink-3);
-    text-decoration: line-through;
+    align-items: center;
+    height: 30px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--sx-line);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sx-ink-2);
   }
   .note {
+    display: block;
     width: 100%;
     box-sizing: border-box;
     resize: none;
@@ -652,11 +602,11 @@
     font-family: var(--tq-words);
     font-size: 14.5px;
     line-height: 21px;
-    background: var(--sx-field);
+    background: none;
     color: var(--sx-ink);
-    border: 1px solid var(--sx-line);
-    border-radius: var(--sx-radius-l);
-    padding: 6px 8px;
+    border: 0;
+    border-radius: 0 0 var(--sx-radius-l) var(--sx-radius-l);
+    padding: 8px 14px;
     overflow-y: auto;
   }
   .bar {
