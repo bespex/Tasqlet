@@ -3,7 +3,7 @@
 <!-- Status: [ ] offen, [~] in Arbeit, [x] erledigt. Etappen in Reihenfolge der Umsetzung. -->
 
 Ziel: Tasqlet ist ein alltagstaugliches Fokus- und Notiz-Werkzeug im Linux-Tray mit drei Geschwindigkeiten, Delegation, Themen und Linux-Feinschliff (Vorgabe `docs/KONZEPT.md`, Zielbild `docs/click-dummy/`).
-Stand: 2026-12-13
+Stand: 2026-12-16
 
 Arbeitsweise je Schritt und Testdesktops stehen in `CLAUDE.md`. Entscheidungen (D…) in `docs/ENTSCHEIDUNGEN.md`.
 
@@ -155,6 +155,19 @@ Voraussetzung: 2.13
 - [x] Zeile am Fuß von „Im Blick“, Klick öffnet das Erledigte in der Suche; Zahl im Leerzustand.
 
 Prüfung: Die Zeile erscheint nach dem ersten Erledigen, zählt mit Rückgängig zurück und ist am nächsten Tag weg.
+
+## 2.17: Ein Modell mit Android
+Status: in Arbeit
+Ziel: Aufgaben und Ideen wie am Handy (Tasqlet-Android A48), Layout und Navigation wie Maillet am Desktop (D61, D62).
+Voraussetzung: 2.16
+
+- [x] Core: Ideen mit eigener Reihenfolge (`ToFront`, `ToBack`, `IdeaLast`, `move_by` auch für Ideen).
+- [x] Popover: beide Reiter mit Karte im Fokus und Liste dahinter; Verben als beschriftete Knöpfe auf der Karte, Schnellaktionen beim Überfahren, Tasten wie in Maillet.
+- [x] Kaffeepause als eigene Ansicht (Tasse im Kopf, `Strg+P`); Starten, Wartet und „Zurückgestellt“ nicht mehr in der Oberfläche; Tray ohne Pause.
+- [ ] Abnahme am Desktop, danach Release zusammen mit der Android-App.
+- [ ] Arbeitsbereich (`Strg+E`) ausbauen: alle Aufgaben und Ideen gleichzeitig sehen und bearbeiten; Inhalt nach `../docs/INHALT.md` (D63), erst Click-Dummy, dann eigener Schritt.
+
+Prüfung: Eine am Handy umsortierte Idee steht am Desktop an derselben Stelle und umgekehrt; Fokus, Zurückstellen, Umwandeln und Erledigt wirken in beiden Reitern gleich; die Pause zeigt keine Aufgaben.
 
 ## 3.1: `tasqlet capture`
 Status: offen

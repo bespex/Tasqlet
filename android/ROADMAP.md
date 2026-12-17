@@ -2,7 +2,7 @@
 
 Ziel: Dieselben Aufgaben und Ideen wie am Desktop auf dem Handy sehen und ändern, abgeglichen über selbst gewählten Speicher, Ende-zu-Ende verschlüsselt (Vorgabe `docs/KONZEPT.md`, Zielbild `docs/click-dummy/`).
 
-Stand: 2026-12-13
+Stand: 2026-12-16
 
 Details der Aufgaben in `TODO.md`, Entscheidungen (A…) in `docs/ENTSCHEIDUNGEN.md`. Die Anbieterliste liegt in `../../../Data`. Die Etappen E3 bis E5 entstehen zum Teil in `../desktop` und `../crates` (Crate `tasqlet-sync`, Einstellungen am Desktop).
 
@@ -93,6 +93,20 @@ Voraussetzung: Tasqlet 2.13 bis 2.16, je Aufgabe der entsprechende Schritt; T47 
 - [~] T48 „Heute erledigt“ als Zahl
 
 Prüfung: Eine am Desktop als wartend gekennzeichnete Aufgabe sieht am Handy gleich aus und umgekehrt; Erledigen fühlt sich auf beiden gleich an.
+
+## E10: Neue Bedienung
+
+Status: in Arbeit
+
+Ziel: Aufgaben und Ideen gleich bedienen: Kachel im Fokus, Liste wie in Maillet, geöffneter Eintrag wie eine Mail, Neu als Formular, Kaffeepause (A48).
+
+Voraussetzung: E6
+
+- [x] T49 Ideen mit eigener Reihenfolge im Core (Tasqlet D61), Brücke mit In den Fokus nehmen, Zurückstellen, Neu als Formular und Zeitpunkt der letzten Änderung
+- [x] T50 Kachel, Liste, geöffneter Eintrag, Neu und Kaffeepause auf dem Handy
+- [ ] T51 Abnahme am Handy
+
+Prüfung: Am Handy durchgespielt: Fokus, Zurückstellen, Umwandeln (auch im geöffneten Eintrag), Wischen, langes Drücken, Neu mit beiden Zielen, Pause; eine am Handy umsortierte Idee kommt am Desktop an, ohne dass dort etwas anders aussieht.
 
 ## Später
 

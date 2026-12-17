@@ -15,7 +15,7 @@ use tasqlet_core::quick;
 use tasqlet_core::search::{self, Scope};
 use tasqlet_core::storage::Storage;
 use tasqlet_core::{
-    Action, Error as CoreError, Id, Item, List, Session, State, Target, title_icon,
+    Action, Error as CoreError, Id, Item, List, NewItem, Session, State, Target, title_icon,
 };
 
 /// The lists the phone shows.
@@ -69,8 +69,10 @@ pub struct Entry {
     pub note: String,
     pub steps: Vec<Step>,
     pub links: Vec<Link>,
-    /// When the entry was captured (milliseconds since 1970), shown on ideas.
+    /// When the entry was captured (milliseconds since 1970), shown on the opened entry.
     pub created_ms: i64,
+    /// When the entry was last changed (milliseconds since 1970), shown on the opened entry.
+    pub updated_ms: i64,
     /// Marked as waiting since then (A45): a mark on a focus task, never on the active one.
     pub waiting_ms: Option<i64>,
     /// Set aside from focus since then (A45): an idea that was a task; shown above the ideas.
@@ -79,7 +81,7 @@ pub struct Entry {
     pub started: bool,
 }
 
-/// What the lists show: focus in its order, ideas newest first.
+/// What the lists show: focus and ideas, each in its order (A48).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct Overview {
     pub entries: Vec<Entry>,
@@ -165,6 +167,51 @@ impl Tasks {
     /// "Übernehmen": make the entry the active task on #1.
     pub fn start(&self, id_: String) -> Result<Overview, FfiError> {
         self.act(Action::Start(id(&id_)?))
+    }
+
+    /// "In den Fokus nehmen" (A48): a task becomes the active one on #1, an idea goes to the top
+    /// of the ideas and stays an idea.
+    pub fn take_into_focus(&self, id_: String) -> Result<Overview, FfiError> {
+        let id = id(&id_)?;
+        let idea = self.lock().store().get(id).map(|it| it.state) == Some(State::Idea);
+        self.act(if idea {
+            Action::ToFront(id)
+        } else {
+            Action::Start(id)
+        })
+    }
+
+    /// "Zurückstellen" (A48): to the end of its own list, task or idea; the next one moves up.
+    pub fn to_back(&self, id_: String) -> Result<Overview, FfiError> {
+        self.act(Action::ToBack(id(&id_)?))
+    }
+
+    /// "Neu" (A48): a title and a description, as a task or as an idea, on top ("Fokus") or at the
+    /// end ("Eingereiht"). A task on top is taken into focus. Returns the new entry's id.
+    pub fn add_entry(
+        &self,
+        title: String,
+        note: String,
+        task: bool,
+        front: bool,
+    ) -> Result<Captured, FfiError> {
+        let title = title.trim();
+        if title.is_empty() {
+            return Err(FfiError::Refused {
+                detail: "a new entry needs a title".into(),
+            });
+        }
+        let target = match (task, front) {
+            (true, true) => Target::Now,
+            (true, false) => Target::Focus,
+            (false, true) => Target::Idea,
+            (false, false) => Target::IdeaLast,
+        };
+        let mut item = NewItem::new(title);
+        item.note = note.trim().to_owned();
+        let id = item.id.to_string();
+        let overview = self.act(Action::Add { item, target })?;
+        Ok(Captured { id, overview })
     }
 
     /// "Erledigt".
@@ -382,6 +429,7 @@ fn entry(it: &Item, list: ListKind) -> Entry {
         last_active: it.last_active,
         note: it.note.clone(),
         created_ms: it.created_at.timestamp_millis(),
+        updated_ms: it.updated_at.timestamp_millis(),
         waiting_ms: it.waiting_since.map(|at| at.timestamp_millis()),
         parked_ms: it.parked_at.map(|at| at.timestamp_millis()),
         started: it.started_at.is_some(),
@@ -409,7 +457,7 @@ fn entry(it: &Item, list: ListKind) -> Entry {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tasqlet_core::{NewItem, Store, Target};
+    use tasqlet_core::{Store, Target};
 
     /// A folder with: report (active, two steps), call, plants, garden (idea) and a done
     /// entry.
@@ -753,6 +801,42 @@ mod tests {
         ));
         let o = tasks.undo().unwrap();
         assert!(o.entries.iter().all(|e| e.title != "Fahrrad"));
+    }
+
+    #[test]
+    fn focus_back_and_new_entries_work_in_both_lists() {
+        let (dir, tasks) = folder();
+        let o = tasks
+            .add_entry("Beet".into(), "  Sonne prüfen ".into(), false, false)
+            .unwrap();
+        let beet = o.id.clone();
+        let ideas = |o: &Overview| {
+            o.entries
+                .iter()
+                .filter(|e| e.list == ListKind::Idea)
+                .map(|e| e.label.clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(ideas(&o.overview).last().map(String::as_str), Some("Beet"));
+        let o = tasks.take_into_focus(beet.clone()).unwrap();
+        assert_eq!(ideas(&o)[0], "Beet");
+        let e = o.entries.iter().find(|e| e.id == beet).unwrap();
+        assert_eq!((e.list, e.note.as_str()), (ListKind::Idea, "Sonne prüfen"));
+        assert!(e.updated_ms >= e.created_ms);
+        let o = tasks.to_back(beet.clone()).unwrap();
+        assert_eq!(ideas(&o).last().map(String::as_str), Some("Beet"));
+        // A task on top is the active one.
+        let o = tasks
+            .add_entry("Jetzt".into(), String::new(), true, true)
+            .unwrap()
+            .overview;
+        assert!(o.entries[0].active && o.entries[0].label == "Jetzt");
+        assert!(
+            tasks
+                .add_entry("  ".into(), String::new(), true, false)
+                .is_err()
+        );
+        assert_eq!(reread(&dir).entries, tasks.overview().entries);
     }
 
     #[test]

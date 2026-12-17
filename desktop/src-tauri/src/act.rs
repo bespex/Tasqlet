@@ -49,6 +49,10 @@ pub enum Act {
     ToBack {
         id: Id,
     },
+    /// An idea to the top of the ideas ("In den Fokus nehmen", A48).
+    ToFront {
+        id: Id,
+    },
     ToNext {
         id: Id,
     },
@@ -129,6 +133,7 @@ impl Act {
             Act::Resume => Action::Resume,
             Act::SendTo { id, to } => Action::SendTo { id, list: list(to) },
             Act::ToBack { id } => Action::ToBack(id),
+            Act::ToFront { id } => Action::ToFront(id),
             Act::ToNext { id } => Action::ToNext(id),
             Act::MoveBy { id, delta } => Action::MoveBy { id, delta },
             Act::Rename { id, title } => Action::Rename { id, title },

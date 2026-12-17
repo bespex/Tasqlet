@@ -42,13 +42,20 @@ const newId = (prefix: string) => `${prefix}${Date.now()}-${++lastId}`;
 
 /** The browser preview's own little store: sample data, changed by capture and undo. */
 const preview = {
-  snapshot: mockSnapshot(new Date(), sampleLang()),
+  snapshot: sample(),
   history: [] as Snapshot[],
   listeners: new Set<() => void>(),
   changed() {
     this.listeners.forEach((l) => l());
   },
 };
+
+/** The sample data, ordered as the core repairs it on loading (ideas from before their order, D61). */
+function sample(): Snapshot {
+  const snap = mockSnapshot(new Date(), sampleLang());
+  renumber(snap.items);
+  return snap;
+}
 
 /** The language of the preview's sample data: the one set in the preview, else the system's. */
 function sampleLang(): "de" | "en" {
@@ -83,7 +90,7 @@ export const mock = {
   },
   /** Back to the sample data (tests). */
   reset() {
-    preview.snapshot = mockSnapshot(new Date(), sampleLang());
+    preview.snapshot = sample();
     preview.history = [];
   },
 };
@@ -276,8 +283,12 @@ export async function capture(text: string, key: CaptureKey): Promise<Captured> 
     [item, ...rest].forEach((x, i) => (x.order = i));
   } else if (state === "focus") {
     item.order = items.filter((i) => i.state === state).length;
+  } else {
+    // A new idea stands on top of the ideas, as in the core (D61).
+    item.order = -1;
   }
   items.push(item);
+  renumber(items);
   preview.changed();
   const position = state === "focus" ? focus().findIndex((i) => i.id === item.id) + 1 : null;
   return { title: item.title, placed, position, replaced };
@@ -292,12 +303,16 @@ export async function undo(): Promise<void> {
   preview.changed();
 }
 
-/** Closes the gaps in the order of focus, the active item first (preview only). */
+/** Closes the gaps in the order of focus (the active item first) and of the ideas (newest first on a tie,
+ *  as data from before their order), preview only. */
 function renumber(items: Item[]): void {
-  items
-    .filter((i) => i.state === "focus")
-    .sort((a, b) => Number(b.active) - Number(a.active) || a.order - b.order)
-    .forEach((i, n) => (i.order = n));
+  for (const state of ["focus", "idea"] as const)
+    items
+      .filter((i) => i.state === state)
+      .sort(
+        (a, b) => Number(b.active) - Number(a.active) || a.order - b.order || b.created_at.localeCompare(a.created_at),
+      )
+      .forEach((i, n) => (i.order = n));
 }
 
 /** Carries out a change to one item. Rejects if the core would refuse it. */
@@ -399,10 +414,17 @@ export async function act(change: Act): Promise<void> {
       item.parked_at = null;
       break;
     }
+    case "to_front": {
+      const item = find(change.id);
+      if (item.state !== "idea" || item.order === 0) throw new Error("not applicable");
+      item.order = -1;
+      break;
+    }
     case "to_back": {
       const item = find(change.id);
-      const last = Math.max(...items.filter((i) => i.state === "focus").map((i) => i.order));
-      if (item.state !== "focus" || item.order === last) throw new Error("not applicable");
+      if (item.state !== "focus" && item.state !== "idea") throw new Error("not applicable");
+      const last = Math.max(...items.filter((i) => i.state === item.state).map((i) => i.order));
+      if (item.order === last) throw new Error("not applicable");
       snap.on_break = snap.on_break && !item.active;
       item.active = false;
       item.last_active = false;
@@ -424,10 +446,16 @@ export async function act(change: Act): Promise<void> {
     }
     case "move_by": {
       const item = find(change.id);
-      const queue = items.filter((i) => i.state === "focus").sort((a, b) => a.order - b.order);
+      const queue = items.filter((i) => i.state === item.state).sort((a, b) => a.order - b.order);
       const from = queue.indexOf(item);
       const to = from + change.delta;
-      if (item.state !== "focus" || from < 1 || to < 1 || to >= queue.length || change.delta === 0)
+      if (
+        (item.state !== "focus" && item.state !== "idea") ||
+        from < 1 ||
+        to < 1 ||
+        to >= queue.length ||
+        change.delta === 0
+      )
         throw new Error("not applicable");
       queue.splice(to, 0, queue.splice(from, 1)[0]);
       queue.forEach((i, n) => (i.order = n));

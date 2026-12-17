@@ -333,4 +333,23 @@ export const de: Record<string, string> = {
   "Into focus right away. The current task moves to #2.":
     "Sofort in den Fokus. Die bisherige Aufgabe rückt auf Platz 2.",
   "At the end of “Then”. What you are working on stays.": "Ans Ende von „Danach“. Woran du gerade bist, bleibt.",
+  // The new way of working (D62)
+  "Is an idea": "Ist eine Idee",
+  "Is a task": "Ist eine Aufgabe",
+  "Put back": "Zurückstellen",
+  "To the end of the list": "Ans Ende der Liste",
+  "Sure?": "Sicher?",
+  "Sure? Delete": "Sicher? Löschen",
+  "Deleted: {title}": "Gelöscht: {title}",
+  "Now an idea: {title}": "Jetzt eine Idee: {title}",
+  "Now a task: {title}": "Jetzt eine Aufgabe: {title}",
+  "Idea in focus": "Idee im Fokus",
+  "More ideas": "Weitere Ideen",
+  "In focus: {title}": "Im Fokus: {title}",
+  "Coffee break.": "Kaffeepause.",
+  "The tasks will wait. Nothing runs away.": "Die Aufgaben warten. Nichts läuft weg.",
+  Queued: "Eingereiht",
+  "Queued as #{n}": "Eingereiht als Nr. {n}",
+  "Ctrl ⇧ ⏎ in the quick entry puts a task into focus.":
+    "Strg ⇧ ⏎ in der Schnelleingabe nimmt eine Aufgabe in den Fokus.",
 };

@@ -15,7 +15,7 @@ pub type Id = Ulid;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum State {
-    /// Raw thought, a growing note. Tab "Ideen", newest first.
+    /// Raw thought, a growing note. Tab "Ideen", in an order of its own (Tasqlet-Android A48).
     Idea,
     /// Urgent, in a fixed order (#1, #2, …). Tab "Im Blick": the card "Im Fokus" and "Danach".
     Focus,
@@ -24,9 +24,9 @@ pub enum State {
 }
 
 impl State {
-    /// Whether items in this state form a list with a gap-free `order` (only focus).
+    /// Whether items in this state form a list with a gap-free `order` (focus and ideas).
     pub fn is_ordered(self) -> bool {
-        self == State::Focus
+        matches!(self, State::Focus | State::Idea)
     }
 }
 
@@ -80,7 +80,7 @@ pub struct Item {
     /// Only in focus, at most one: the task left when another one was taken over.
     #[serde(default)]
     pub last_active: bool,
-    /// Gap-free from 0 within focus; 0 in the other states.
+    /// Gap-free from 0 within focus and within the ideas; 0 when done.
     #[serde(default)]
     pub order: u32,
     #[serde(default)]
@@ -201,8 +201,10 @@ pub enum Target {
     Now,
     /// End of the focus list; the current work stays.
     Focus,
-    /// Into the ideas.
+    /// To the top of the ideas, where new ideas have always appeared.
     Idea,
+    /// To the end of the ideas ("Eingereiht" on the phone).
+    IdeaLast,
 }
 
 /// Content of an item to be added. The id is chosen up front, so adding is deterministic and the

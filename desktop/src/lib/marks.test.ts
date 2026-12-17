@@ -39,7 +39,7 @@ describe("the marks in the preview follow the core", () => {
     const parked = mock.snapshot().items.find((i) => i.id === first.id)!;
     expect(parked.waiting_since).toBeNull();
     expect(parked.parked_at).toBeTruthy();
-    expect(placeOf(parked)).toBe("parked");
+    expect(placeOf(parked)).toBe("idea");
   });
 
   it("an idea that was captured as an idea is not set aside, and unpark clears the mark", async () => {

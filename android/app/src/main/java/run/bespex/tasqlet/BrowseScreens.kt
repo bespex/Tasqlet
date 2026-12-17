@@ -85,7 +85,7 @@ enum class Tab { TASKS, IDEAS, SETTINGS }
  * right of it, so the "+" always stays in the middle (A42).
  */
 @Composable
-internal fun BottomBar(tab: Tab, select: (Tab) -> Unit, parked: Int, alert: Boolean, capture: () -> Unit) {
+internal fun BottomBar(tab: Tab, select: (Tab) -> Unit, alert: Boolean, capture: () -> Unit) {
     val line = tq.line
     // A calm strip on the page colour, parted from the list by a hairline (A38).
     Row(
@@ -95,7 +95,7 @@ internal fun BottomBar(tab: Tab, select: (Tab) -> Unit, parked: Int, alert: Bool
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TabButton(stringResource(R.string.tab_tasks), tab == Tab.TASKS, Modifier.weight(1f), NavInView) { select(Tab.TASKS) }
-        TabButton(stringResource(R.string.tab_ideas), tab == Tab.IDEAS, Modifier.weight(1f), NavIdeas, count = parked) { select(Tab.IDEAS) }
+        TabButton(stringResource(R.string.tab_ideas), tab == Tab.IDEAS, Modifier.weight(1f), NavIdeas) { select(Tab.IDEAS) }
         PlusButton(Modifier, capture)
         Spacer(Modifier.weight(1f))
         // A dot on "Einstellungen" while the last sync failed.
@@ -177,75 +177,6 @@ private fun Nothing(icon: String, text: String) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(icon, fontSize = 44.sp)
         Text(text, color = tq.muted, fontSize = 17.sp, textAlign = TextAlign.Center)
-    }
-}
-
-/** The view "Ideen": the open ideas, newest first (the core's order). Right takes one into focus. */
-@Composable
-fun IdeasScreen(overview: Overview, actions: TaskActions, padding: PaddingValues) {
-    val all = overview.entries.filter { it.list == ListKind.IDEA }
-    // Tasks set aside from focus stand above the ideas, the longest set aside first, so nothing goes stale (A45).
-    val parked = all.filter { it.parkedMs != null }.sortedBy { it.parkedMs }
-    val ideas = all.filter { it.parkedMs == null }
-    Browse(padding) {
-        item(key = "title") {
-            Header(
-                stringResource(R.string.tab_ideas),
-                if (ideas.isEmpty()) null else pluralStringResource(R.plurals.ideas_count, ideas.size, ideas.size),
-            )
-        }
-        if (parked.isNotEmpty()) {
-            item(key = "parked") { Label(stringResource(R.string.label_set_aside), parked.size) }
-            items(parked, key = { "p:" + it.id }) { e ->
-                SwipeRow(right = takeIntoFocus(e.id, actions), left = null) { ParkedRow(e) { actions.open(e.id) } }
-            }
-        }
-        if (ideas.isEmpty() && parked.isEmpty()) item(key = "empty") { Nothing("💡", stringResource(R.string.empty_ideas)) }
-        if (parked.isNotEmpty() && ideas.isNotEmpty()) {
-            item(key = "ideas") { Label(stringResource(R.string.tab_ideas), ideas.size) }
-        }
-        items(ideas, key = { it.id }) { e ->
-            SwipeRow(right = takeIntoFocus(e.id, actions), left = null) { IdeaCard(e) { actions.open(e.id) } }
-        }
-    }
-}
-
-/** A task set aside: a line like those under "Danach", with the age after it; it is a task, not a thought. */
-@Composable
-private fun ParkedRow(e: Entry, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 76.dp).clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(e.label, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, fontFamily = TitleFont)
-            val steps = if (e.steps.isEmpty()) null else "${e.steps.count { it.done }}/${e.steps.size}"
-            Text(
-                listOfNotNull(e.parkedMs?.let { sinceText(it) }, steps).joinToString(" · "),
-                color = tq.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 3.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun IdeaCard(e: Entry, onClick: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 16.dp),
-    ) {
-        // An idea may be a note alone, without a title.
-        if (e.title.isNotEmpty()) Text(e.title, fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.Medium, fontFamily = TitleFont)
-        if (e.note.isNotBlank()) {
-            Text(
-                e.note, color = tq.muted, fontSize = 15.sp, lineHeight = 21.sp, fontFamily = TitleFont, maxLines = 3, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = if (e.title.isEmpty()) 0.dp else 8.dp),
-            )
-        }
-        val now = System.currentTimeMillis()
-        val age = if (now - e.createdMs < DateUtils.MINUTE_IN_MILLIS) stringResource(R.string.just_now)
-        else DateUtils.getRelativeTimeSpanString(e.createdMs, now, DateUtils.MINUTE_IN_MILLIS).toString()
-        val steps = if (e.steps.isEmpty()) null else pluralStringResource(R.plurals.steps, e.steps.size, e.steps.size)
-        Text(listOfNotNull(age, steps).joinToString(" · "), color = tq.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
     }
 }
 

@@ -92,6 +92,27 @@ val HourglassMark: Symbol = { ink, _, w ->
     line("M5 22h14M5 2h14M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2", ink, w)
 }
 
+/** "In Aufgabe umwandeln": a box with a tick (A48). */
+val TaskMark: Symbol = { ink, _, w -> line("M5 5h14v14H5zM8.5 12.2l2.4 2.4 4.6-5", ink, w) }
+
+/** "Zurückstellen": down to the end of the list (A48). */
+val ParkMark: Symbol = { ink, _, w -> line("M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14", ink, w) }
+
+/** "Löschen": a bin. */
+val TrashMark: Symbol = { ink, _, w -> line("M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3", ink, w) }
+
+/** The previous and the next entry. */
+val PrevMark: Symbol = { ink, _, w -> line("M15 5l-7 7 7 7", ink, w) }
+val NextMark: Symbol = { ink, _, w -> line("M9 5l7 7-7 7", ink, w) }
+
+/** "Mehr": three dots. */
+val MoreMark: Symbol = { ink, _, w -> line("M5 12h.01M12 12h.01M19 12h.01", ink, w * 1.8f) }
+
+/** "Kaffeepause": a cup with steam (A48). */
+val CupMark: Symbol = { ink, _, w ->
+    line("M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5c-.6.8.6 1.7 0 2.5M11.5 3.5c-.6.8.6 1.7 0 2.5", ink, w)
+}
+
 /** "Bearbeiten": a pencil. */
 val EditMark: Symbol = { ink, _, w -> line("M4 20l1-4L16 5l3 3L8 19zM14 7l3 3", ink, w) }
 
@@ -109,7 +130,7 @@ fun SymbolIcon(symbol: Symbol, ink: Color, modifier: Modifier = Modifier, mark: 
  * is about; the drawing is the one of this app.
  */
 @Composable
-fun Logo(name: String, description: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun Logo(name: String, description: String, modifier: Modifier = Modifier, back: Boolean = false, onClick: () -> Unit) {
     val ink = tq.ink
     val accent = tq.accent
     val press = remember { MutableInteractionSource() }
@@ -127,8 +148,14 @@ fun Logo(name: String, description: String, modifier: Modifier = Modifier, onCli
             val w = 6.5f * s
             withTransform({ scale(s, s, pivot = Offset.Zero); translate(68f, 0f) }) { drawPath(word, ink, style = androidx.compose.ui.graphics.drawscope.Fill) }
             // Written as the kit's file does: the lens, its handle and the stroke under "TASQ".
-            drawCircle(accent, 23f * s, Offset(34f * s, 45f * s), style = Stroke(w))
-            drawLine(accent, Offset(50.3f * s, 61.3f * s), Offset(66f * s, 77f * s), w, StrokeCap.Round)
+            if (back) {
+                // On a sub view the angle "‹" stands where the magnifier is, from the capitals to the stroke (A48).
+                drawLine(accent, Offset(50f * s, 24f * s), Offset(26f * s, 52f * s), w, StrokeCap.Round)
+                drawLine(accent, Offset(26f * s, 52f * s), Offset(50f * s, 80f * s), w, StrokeCap.Round)
+            } else {
+                drawCircle(accent, 23f * s, Offset(34f * s, 45f * s), style = Stroke(w))
+                drawLine(accent, Offset(50.3f * s, 61.3f * s), Offset(66f * s, 77f * s), w, StrokeCap.Round)
+            }
             drawLine(accent, Offset(79.8f * s, 80f * s), Offset(237.7f * s, 80f * s), w, StrokeCap.Round)
         }
     }

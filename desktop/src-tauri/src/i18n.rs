@@ -47,12 +47,9 @@ pub fn t(key: Key) -> &'static str {
 pub enum Key {
     Open,
     Capture,
-    Pause,
-    Resume,
     Finish,
     Quit,
     Idle,
-    Ready,
     After,
     Waiting,
     BreakThen,
@@ -69,18 +66,12 @@ fn text(lang: Lang, key: Key) -> &'static str {
         (Lang::En, Open) => "Open",
         (Lang::De, Capture) => "Schnell erfassen …",
         (Lang::En, Capture) => "Quick capture …",
-        (Lang::De, Pause) => "Pause machen",
-        (Lang::En, Pause) => "Take a break",
-        (Lang::De, Resume) => "Weiter",
-        (Lang::En, Resume) => "Resume",
         (Lang::De, Finish) => "Aktuelle Aufgabe erledigt",
         (Lang::En, Finish) => "Current task done",
         (Lang::De, Quit) => "Beenden",
         (Lang::En, Quit) => "Quit",
         (Lang::De, Idle) => "Heute ist Luft",
         (Lang::En, Idle) => "Nothing pressing today",
-        (Lang::De, Ready) => "Bereit",
-        (Lang::En, Ready) => "Ready",
         (Lang::De, After) => "Danach",
         (Lang::En, After) => "Then",
         (Lang::De, Waiting) => "warten",
@@ -106,8 +97,8 @@ mod tests {
     fn every_key_has_both_languages() {
         use Key::*;
         for key in [
-            Open, Capture, Pause, Resume, Finish, Quit, Idle, Ready, After, Waiting, BreakThen,
-            ClickHint, OpenAll, Settings, SyncFailed,
+            Open, Capture, Finish, Quit, Idle, After, Waiting, BreakThen, ClickHint, OpenAll,
+            Settings, SyncFailed,
         ] {
             assert!(!text(Lang::De, key).is_empty());
             assert!(!text(Lang::En, key).is_empty());

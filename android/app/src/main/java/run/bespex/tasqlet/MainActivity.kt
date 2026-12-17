@@ -6,7 +6,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
-import run.bespex.tasqlet.core.CaptureTarget
+import run.bespex.tasqlet.core.ListKind
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -121,10 +121,12 @@ fun App(model: TasksModel, sync: SyncModel) {
     var capturing by rememberSaveable { mutableStateOf(false) }
     // The logo in every head opens the search over the area of the view it is in (A42).
     var searching by rememberSaveable { mutableStateOf(false) }
+    // The coffee break is a view of the phone, without tasks (A48).
+    var pausing by rememberSaveable { mutableStateOf(false) }
     val actions = remember(model) {
         TaskActions(
-            model::start, { id, quiet -> model.finish(id, quiet) }, model::toggleStep, model::addStep, model::toIdeas,
-            model::setWaiting, model::unpark, cannotOpen,
+            model::takeIntoFocus, { id, quiet -> model.finish(id, quiet) }, model::toggleStep, model::addStep, model::convert,
+            model::toBack, model::delete, cannotOpen,
         ) { open = it }
     }
     // The logo is not known as a field: say so once.
@@ -185,14 +187,15 @@ fun App(model: TasksModel, sync: SyncModel) {
             overview != null -> {
                 androidx.compose.runtime.CompositionLocalProvider(LocalOpenSearch provides { searching = true }, LocalToday provides model.today) {
                     when (tab) {
-                        Tab.TASKS -> PullToSync(sync, padding) { TasksScreen(overview, actions, padding) }
-                        Tab.IDEAS -> PullToSync(sync, padding) { IdeasScreen(overview, actions, padding) }
+                        Tab.TASKS -> if (pausing) PauseScreen(padding) { pausing = false }
+                        else PullToSync(sync, padding) { EntriesScreen(ListKind.FOCUS, overview, actions, padding) { pausing = true } }
+                        Tab.IDEAS -> PullToSync(sync, padding) { EntriesScreen(ListKind.IDEA, overview, actions, padding) }
                         Tab.SETTINGS -> SettingsScreen(padding, sync, model::say)
                     }
                 }
                 BackHandler(enabled = tab != Tab.TASKS) { tab = Tab.TASKS }
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                    BottomBar(tab, { tab = it }, parked = overview.entries.count { it.parkedMs != null }, alert = sync.failure != null) { capturing = true }
+                if (!(pausing && tab == Tab.TASKS)) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    BottomBar(tab, { tab = it; pausing = false }, alert = sync.failure != null) { capturing = true }
                 }
                 val entry = open?.let { id -> overview.entries.find { it.id == id } }
                 AnimatedVisibility(
@@ -203,7 +206,13 @@ fun App(model: TasksModel, sync: SyncModel) {
                     // Keep showing the last entry while the view slides out.
                     var shown by remember { mutableStateOf(entry) }
                     if (entry != null) shown = entry
-                    shown?.let { DetailScreen(it, model, padding, cannotOpen) { open = null } }
+                    // Back leads to the list the entry belongs to now: converted, that is the other one (A48).
+                    shown?.let { e ->
+                        DetailScreen(e, overview.entries.filter { it.list == e.list }, model, padding, cannotOpen, { open = it }) {
+                            tab = if (e.list == ListKind.IDEA) Tab.IDEAS else Tab.TASKS
+                            open = null
+                        }
+                    }
                 }
                 AnimatedVisibility(
                     visible = searching,
@@ -219,11 +228,11 @@ fun App(model: TasksModel, sync: SyncModel) {
                     exit = slideOutVertically { it / 10 } + fadeOut(),
                 ) {
                     // Show where the new entry went.
-                    val capture = { text: String, target: CaptureTarget ->
-                        model.capture(text, target)
-                        tab = if (target == CaptureTarget.IDEA) Tab.IDEAS else Tab.TASKS
-                    }
-                    CaptureScreen(padding, capture) { capturing = false }
+                    CaptureScreen(padding, asTask = tab != Tab.IDEAS, add = { title, note, task, front ->
+                        model.addEntry(title, note, task, front)
+                        tab = if (task) Tab.TASKS else Tab.IDEAS
+                        pausing = false
+                    }) { capturing = false }
                 }
                 AnimatedVisibility(
                     visible = sync.flow != null,

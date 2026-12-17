@@ -1,7 +1,8 @@
 <script lang="ts">
   import { icons } from "./lib/places";
-  // The popover: tabs, quick entry (1.6), notices, the work card (1.7), the focus list and the feedback
-  // line. The keyboard in the queue (1.8) follows.
+  // The popover (D62, laid out like Maillet): head with the views "In view" and "Ideas", quick entry (1.6),
+  // notices, then for the open view the card in focus (1.7) and the list behind it, the feedback line and
+  // the status bar. The coffee break is a view of its own; the workspace (Ctrl+E) lies over it all.
   import { onMount, tick } from "svelte";
   import {
     act,
@@ -28,6 +29,7 @@
     type DropEvent,
   } from "./lib/backend";
   import { Coffee, TriangleAlert } from "@lucide/svelte";
+  import PauseView from "./lib/ui/PauseView.svelte";
   import { setLang, systemLang, t } from "./lib/i18n";
   import { appearanceOf, applyAppearance } from "./lib/theme";
   import { MANY_IN_FOCUS } from "./lib/queue";
@@ -38,7 +40,6 @@
   import { runText } from "./lib/sync";
   import Notice from "./lib/ui/Notice.svelte";
   import ElaborateView from "./lib/ui/ElaborateView.svelte";
-  import IdeasView from "./lib/ui/IdeasView.svelte";
   import QuickEntry from "./lib/ui/QuickEntry.svelte";
   import SettingsView from "./lib/ui/SettingsView.svelte";
   import SearchView from "./lib/ui/SearchView.svelte";
@@ -64,13 +65,24 @@
   const items = $derived(snapshot?.items ?? []);
   const doneToday = $derived(snapshot?.done_today ?? 0);
   const focus = $derived(items.filter((i) => i.state === "focus").sort((a, b) => a.order - b.order));
-  /** What the numbers count: a waiting task is not in them (D58); the number informs, it is no goal. */
-  const counted = (list: Item[]) => list.filter((i) => !i.waiting_since).length;
-  const parkedCount = $derived(items.filter((i) => i.state === "idea" && i.parked_at).length);
+  const ideas = $derived(items.filter((i) => i.state === "idea").sort((a, b) => a.order - b.order));
+  /** The list of the open view: the card shows its first entry, the lines the rest (D62). */
+  const list = $derived(view === "idea" ? ideas : focus);
   const tabs = $derived([
-    { id: "focus", label: t("In view"), count: counted(focus), icon: icons.view },
-    { id: "idea", label: t("Ideas"), count: parkedCount || undefined, icon: icons.idea },
+    { id: "focus", label: t("In view"), count: focus.length, icon: icons.view },
+    { id: "idea", label: t("Ideas"), icon: icons.idea },
   ]);
+  /** The coffee break (D62): a view of this window only, nothing is stopped or measured. */
+  let pausing = $state(false);
+  function togglePause() {
+    pausing = !pausing;
+    if (pausing) {
+      view = "focus";
+      settings = false;
+      elab = null;
+      searching = false;
+    } else void tick().then(() => quick.focus());
+  }
 
   let quick: QuickEntry;
   let queue = $state<Queue>();
@@ -106,13 +118,8 @@
   $effect(() => {
     void setWide(wide);
   });
-  /** Ctrl+E: the selected or hovered queue line, else the current task, else the newest idea. */
-  const elabTarget = () =>
-    queue?.target() ??
-    (view === "idea"
-      ? items.filter((i) => i.state === "idea").sort((a, b) => b.created_at.localeCompare(a.created_at))[0]?.id
-      : undefined) ??
-    focus[0]?.id;
+  /** Ctrl+E: the selected or hovered line, else the card of the open view. */
+  const elabTarget = () => queue?.target() ?? list[0]?.id;
   function closeSettings() {
     settings = false;
     void tick().then(() => quick.focus());
@@ -123,6 +130,7 @@
   }
   function selectTab(id: string) {
     view = id;
+    pausing = false;
     settings = false;
     elab = null;
     if (searching) closeSearch();
@@ -206,7 +214,7 @@
     if (!text) return;
     e.preventDefault();
     // A line under the pointer or selected, else the work card under the pointer.
-    const id = queue?.target() ?? (document.querySelector(".card:hover") ? focus[0]?.id : undefined);
+    const id = queue?.target() ?? (document.querySelector(".card:hover") ? list[0]?.id : undefined);
     if (id) {
       try {
         await act({ kind: "add_resource", id, target: text });
@@ -272,7 +280,7 @@
   async function run(change: Act, message?: string, follow?: Follow): Promise<boolean> {
     // Finishing the task in view is a moment (docs/Review.md R7). The core changes at once; the
     // sequence is only what is drawn, and any key or click ends it.
-    const finishing = change.kind === "finish" && !elab && focus[0]?.id === change.id ? focus[0] : null;
+    const finishing = change.kind === "finish" && !elab && list[0]?.id === change.id ? list[0] : null;
     const card = finishing ? document.querySelector<HTMLElement>(".body .card") : null;
     // Before the change, or the next card would show for a frame when the data arrive.
     if (finishing) beginMoment(finishing, (card?.offsetHeight ?? 190) + 28);
@@ -297,7 +305,7 @@
   }
 
   // --- the moment of finishing (R7): ✓ fills (0 ms), the card glides right (180 ms), rest with the place
-  // empty and the message (480 ms), the next task rises as "Ready" (1000 ms). It never starts by itself (D4).
+  // empty and the message (480 ms), the next entry rises into focus (1000 ms). Nothing starts by itself (D4).
   type Moment = { item: Item; phase: "glide" | "rest" | "rise"; height: number; toast: ToastMessage | null };
   let moment = $state<Moment | null>(null);
   let momentTimers: ReturnType<typeof setTimeout>[] = [];
@@ -328,8 +336,8 @@
   }
   /** What stays where it was while the place of the card is empty. */
   const holding = $derived(moment !== null && moment.phase !== "rise");
-  /** "Then": without the finished task, which is still in the data until the core has answered. */
-  const queued = $derived(holding ? focus.filter((i) => i.id !== moment?.item.id) : focus.slice(1));
+  /** The lines: without the finished entry, which is still in the data until the core has answered. */
+  const queued = $derived(holding ? list.filter((i) => i.id !== moment?.item.id) : list.slice(1));
 
   /** Opens a resource (or all of a task's), then leaves the way: the popover hides, the chips re-rank. */
   async function openFor(id: string, resource: string | null) {
@@ -383,11 +391,11 @@
       selectTab(tabs[(at + (e.shiftKey ? tabs.length - 1 : 1)) % tabs.length].id);
       return;
     }
-    // Ctrl+P: a break, pressed again it goes on. Ctrl+O: all resources of the current task.
+    // Ctrl+P: a coffee break, pressed again it goes on. Ctrl+O: all resources of the current task.
     // Ctrl+L: into the quick entry, from wherever.
     if (ctrl && !e.shiftKey && e.code === "KeyP") {
       e.preventDefault();
-      void run(snapshot?.on_break ? { kind: "resume" } : { kind: "pause" });
+      togglePause();
       return;
     }
     if (ctrl && !e.shiftKey && e.code === "KeyO") {
@@ -398,6 +406,7 @@
     }
     if (ctrl && !e.shiftKey && e.code === "KeyL") {
       e.preventDefault();
+      pausing = false;
       settings = false;
       elab = null;
       if (searching) closeSearch();
@@ -436,6 +445,8 @@
       {searching}
       {pinned}
       onpin={togglePin}
+      {pausing}
+      onpause={togglePause}
       onsettings={() => {
         searching = false;
         // In the app the settings are a window of their own; the browser preview shows them here
@@ -472,8 +483,8 @@
           onclose={closeSearch}
           initialScope={searchScope}
         />
-      {:else if view === "idea"}
-        <IdeasView {items} {run} open={(id, resource) => void openFor(id, resource)} onelaborate={openElab} />
+      {:else if pausing}
+        <PauseView onresume={togglePause} />
       {:else}
         {#if holding && moment}
           {#if moment.phase === "glide"}
@@ -483,43 +494,47 @@
           {:else}
             <div class="rest" style:height="{moment.height}px"></div>
           {/if}
-        {:else if focus.length === 0}
+        {:else if list.length === 0}
           <div class="empty">
-            <p class="serif"><b>{t("Nothing pressing today.")}</b></p>
-            {#if doneToday > 0}<p class="today-n">{t("{n} done", { n: doneToday })}</p>{/if}
-            <p>{t("Ctrl ⏎ in the quick entry puts a task into focus.")}</p>
+            {#if view === "idea"}
+              <p class="serif"><b>{t("No ideas yet.")}</b></p>
+              <p>{t("Alt ⏎ in the quick entry saves a thought as idea.")}</p>
+            {:else}
+              <p class="serif"><b>{t("Nothing pressing today.")}</b></p>
+              {#if doneToday > 0}<p class="today-n">{t("{n} done", { n: doneToday })}</p>{/if}
+              <p>{t("Ctrl ⇧ ⏎ in the quick entry puts a task into focus.")}</p>
+            {/if}
           </div>
         {:else}
-          <div class:rise={moment !== null} class:from-right={restored === focus[0].id}>
-            <WorkCard
-              item={focus[0]}
-              onbreak={snapshot?.on_break ?? false}
-              {run}
-              open={(resource) => void openFor(focus[0].id, resource)}
-              openAll={() => void openFor(focus[0].id, null)}
-              onelaborate={() => openElab(focus[0].id)}
-            />
+          <div class:rise={moment !== null} class:from-right={restored === list[0].id}>
+            {#key list[0].id}
+              <WorkCard
+                item={list[0]}
+                count={list.length}
+                {run}
+                open={(resource) => void openFor(list[0].id, resource)}
+                openAll={() => void openFor(list[0].id, null)}
+                onelaborate={() => openElab(list[0].id)}
+              />
+            {/key}
           </div>
         {/if}
         {#if queued.length}
-          <div class="head">{t("Then")}<span class="n">{counted(queued)}</span></div>
+          <div class="head">
+            {view === "idea" ? t("More ideas") : t("Then")}<span class="n">{queued.length}</span>
+          </div>
           <Queue
             bind:this={queue}
             items={queued}
+            label={view === "idea" ? t("More ideas") : t("Then")}
             {run}
             open={(id, resource) => void openFor(id, resource)}
             onup={() => quick.focus()}
             onelaborate={openElab}
           />
-          {#if counted(focus) >= MANY_IN_FOCUS}
+          {#if view !== "idea" && focus.length >= MANY_IN_FOCUS}
             <p class="quiet">{t("Is all of this urgent?")}</p>
           {/if}
-        {/if}
-        <!-- Confirms, does not evaluate (D57): no goal, no comparison, nothing at zero. -->
-        {#if doneToday > 0 && focus.length > 0}
-          <button class="today" title={t("Show what is done")} onclick={() => openSearch("done")}>
-            {t("Done today: {n}", { n: doneToday })}
-          </button>
         {/if}
       {/if}
     </div>
@@ -550,8 +565,13 @@
           {t("Browser preview with sample data")}
         {:else if snapshot?.load_error}
           <TriangleAlert size={13} />{t("Read-only")}
-        {:else if snapshot?.on_break}
+        {:else if pausing}
           <Coffee size={13} />{t("On a break")}
+        {:else if doneToday > 0}
+          <!-- Confirms, does not evaluate (D57): no goal, no comparison, nothing at zero. -->
+          <button class="today" title={t("Show what is done")} onclick={() => openSearch("done")}>
+            {t("Done today: {n}", { n: doneToday })}
+          </button>
         {/if}
       </span>
       {#if syncError}
@@ -615,11 +635,10 @@
     min-height: 0;
   }
   .today {
-    display: block;
-    margin: 12px auto 16px;
     border: 0;
     background: none;
-    font-size: 12.5px;
+    padding: 0;
+    font: inherit;
     color: var(--sx-ink-3);
   }
   .today:hover {

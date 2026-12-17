@@ -103,6 +103,7 @@ export type Act =
   | { kind: "resume" }
   | { kind: "send_to"; id: string; to: "focus" | "idea" }
   | { kind: "to_back"; id: string }
+  | { kind: "to_front"; id: string }
   | { kind: "to_next"; id: string }
   | { kind: "move_by"; id: string; delta: number }
   | { kind: "rename"; id: string; title: string }

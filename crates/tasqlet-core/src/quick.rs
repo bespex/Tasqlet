@@ -43,7 +43,7 @@ impl QuickEntry {
 
     /// The new item for [`crate::Store::add`].
     pub fn into_new_item(self, target: Target) -> NewItem {
-        let idea = target == Target::Idea;
+        let idea = matches!(target, Target::Idea | Target::IdeaLast);
         let mut item = NewItem::new(self.title);
         item.date = self.date;
         item.resources = self.resources;

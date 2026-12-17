@@ -29,20 +29,13 @@
     { state: "focus", place: "view", label: () => t("In view") },
     { state: "idea", place: "idea", label: () => t("Ideas") },
   ];
-  /** Open items by list; the chosen item stays on the left even after it became done. */
+  /** Open entries by list, in their order (D62); the chosen one stays on the left even after it became done. */
   const groups = $derived(
     lists
       .map((l) => ({
         label: l.label(),
         icon: icons[l.place],
-        list: items
-          .filter((i) => i.state === l.state)
-          .sort(
-            (a, b) =>
-              a.order - b.order ||
-              (l.state === "idea" ? b.created_at.localeCompare(a.created_at) : 0) ||
-              a.title.localeCompare(b.title),
-          ),
+        list: items.filter((i) => i.state === l.state).sort((a, b) => a.order - b.order),
       }))
       .filter((g) => g.list.length),
   );
@@ -66,7 +59,7 @@
       <div class="gh"><g.icon size={13} />{g.label}</div>
       {#each g.list as it (it.id)}
         <button class="sl" class:on={it.id === id} data-drop={it.id} onclick={() => onpick(it.id)} title={label(it)}>
-          {#if it.active}<span class="now" title={t("In focus")}><icons.now size={12} /></span>{/if}{label(it)}
+          {#if it.order === 0}<span class="now" title={t("In focus")}><icons.now size={12} /></span>{/if}{label(it)}
         </button>
       {/each}
     {/each}

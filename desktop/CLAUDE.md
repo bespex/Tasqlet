@@ -148,12 +148,12 @@ Browser-Vorschau prüfen.
 | `src/lib/theme.ts` | Erscheinungsbild: Vorgabe (Leitstand), angebotene Achsen, `appearanceOf`, `applyAppearance` |
 | `src/lib/i18n.ts`, `src/lib/i18n.de.ts` | `t("English text")`, deutsches Wörterbuch |
 | `src/lib/toast.svelte.ts`, `src/lib/ai.ts`, `src/lib/ui/` | Rückmeldung mit „Rückgängig“ (Marke „KI“ für Änderungen des Assistenten); Bausteine: Tabs, Chip, Row, Section, Notice, Toast |
-| `src/lib/ui/WorkCard.svelte` | Arbeitskarte #1 nach K2 (D20): runder Knopf, Hover-Knöpfe, Arbeitsmittel, Checkliste, Notiz, Fußleiste, Pausenansicht |
+| `src/lib/ui/WorkCard.svelte` | Karte im Fokus (#1 der Aufgaben oder Ideen, D62): Arbeitsmittel, Checkliste, Notiz, Verben als beschriftete Knöpfe am Fuß |
 | `src/lib/ui/SearchView.svelte`, `Mark.svelte`, `src/lib/mock-search.ts` | Suchansicht mit Markierung; vereinfachte Suche nur für die Vorschau |
-| `src/lib/ui/IdeasView.svelte` | Reiter „Ideen“ (Karten, Brainstorm) |
+| `src/lib/ui/PauseView.svelte` | Kaffeepause als eigene Ansicht (D62) |
 | `src/lib/ui/ElaborateView.svelte`, `ElabEditor.svelte` | Ausarbeitung: breites Fenster, links Listen, rechts Editor (`Strg+E`) |
 | `src/lib/ui/SettingsView.svelte` | Einstellungen in Reitern (Allgemein, Theme mit `<sx-appearance>`, Jira-Projekte), als Fenster (D40), in der Vorschau im Popover |
-| `src/lib/ui/Queue.svelte`, `src/lib/queue.ts` | Queue #2 … n: Tastatur, Sortieren per Zeiger am Griff, reine Hilfen dazu |
+| `src/lib/ui/Queue.svelte`, `src/lib/queue.ts` | Liste #2 … n der Aufgaben oder Ideen: Tasten wie in Maillet, Schnellaktionen, Sortieren per Zeiger am Griff, reine Hilfen dazu |
 | `src/lib/ui/QuickEntry.svelte`, `src/lib/mock-quick.ts` | Schnelleingabe mit Live-Erkennung und drei Tasten; vereinfachter Parser nur für die Vorschau |
 | `src/Gallery.svelte` | Bausteinseite, `http://localhost:1430/#bausteine` |
 

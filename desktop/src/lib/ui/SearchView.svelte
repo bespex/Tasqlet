@@ -7,7 +7,7 @@
   import { search } from "../backend";
   import { dateLabel } from "../format";
   import { t } from "../i18n";
-  import { openSteps, restFollow, restLabel, toIdeasMessage, type Follow } from "../finish";
+  import { openSteps, restFollow, restLabel, convertMessage, type Follow } from "../finish";
   import { icons, placeName, placeOf } from "../places";
   import { searchTerms } from "../mock-search";
   import type { Act, Item, SearchResult, SearchScope } from "../types";
@@ -91,7 +91,9 @@
     const follow = restFollow(item);
     if (follow) void run(follow.change, follow.message);
   }
-  const takeOver = (item: Item) => run({ kind: "start", id: item.id }, t("In focus"));
+  /** An idea goes to the top of the ideas, anything else becomes the task in focus (D62). */
+  const takeOver = (item: Item) =>
+    run(item.state === "idea" ? { kind: "to_front", id: item.id } : { kind: "start", id: item.id }, t("In focus"));
   const sendTo = (item: Item, to: "focus" | "idea", message: string) =>
     run({ kind: "send_to", id: item.id, to }, message);
 </script>
@@ -177,7 +179,7 @@
                   <icons.end size={14} />{restLabel(openSteps(item))}
                 </button>
               {/if}
-              {#if !item.active}
+              {#if item.state === "done" || item.order > 0}
                 <button class="primary" onclick={() => takeOver(item)}>
                   <icons.now size={14} />{t("Take into focus")}
                 </button>
@@ -193,7 +195,7 @@
               {#if item.state !== "idea"}
                 <button
                   title={t("Into the ideas, without urgency")}
-                  onclick={() => sendTo(item, "idea", toIdeasMessage(item))}
+                  onclick={() => sendTo(item, "idea", convertMessage(item))}
                 >
                   <icons.idea size={14} />{t("To ideas")}
                 </button>

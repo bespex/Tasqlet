@@ -28,7 +28,7 @@ fn sample() -> (Store, [Id; 7]) {
     let b = add(&mut s, "b", Target::Focus, t);
     let z = add(&mut s, "z", Target::Focus, t);
     let i = add(&mut s, "i", Target::Idea, t);
-    // Later than `i`: ideas stand by age in the file, equal ones by their random id.
+    // Later than `i`: a new idea goes to the top of the ideas, so it stands before `i`.
     let d = add(&mut s, "d", Target::Idea, at(2026, 11, 21));
     let x = add(&mut s, "x", Target::Idea, t);
     let y = add(&mut s, "y", Target::Idea, t);
@@ -89,7 +89,7 @@ fn done_items_go_to_the_archive_of_their_year() {
     let (_dir, storage) = open();
     let (store, _) = sample();
     storage.save(&store).unwrap();
-    assert_eq!(ids_in(&storage.items_path()), ["a", "b", "z", "i", "d"]);
+    assert_eq!(ids_in(&storage.items_path()), ["a", "b", "z", "d", "i"]);
     assert_eq!(ids_in(&storage.archive_path(2025)), ["x"]);
     assert_eq!(ids_in(&storage.archive_path(2026)), ["y"]);
     let raw: serde_json::Value =

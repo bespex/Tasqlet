@@ -42,8 +42,11 @@ pub enum Action {
     Pause,
     /// End the break and go on with the same task.
     Resume,
-    /// "Zurück in die Queue": a focus item goes to the end of the focus list, no longer active.
+    /// "Zurück in die Queue", "Zurückstellen": a focus item or an idea goes to the end of its list; a
+    /// focus item is no longer active.
     ToBack(Id),
+    /// "In den Fokus nehmen" for an idea: it goes to the top of the ideas and stays an idea.
+    ToFront(Id),
     /// Change the title.
     Rename { id: Id, title: String },
     /// Replace the note (autosave, see [`Session::edit`](crate::Session::edit)).
@@ -253,13 +256,14 @@ impl Store {
         self.iter().find(|it| it.id == id)
     }
 
-    /// Items of one state; focus sorted by `order`, ideas newest first, done in no particular order.
+    /// Items of one state; focus and ideas sorted by `order`, done in no particular order. Ideas of
+    /// the same `order` (data from before ideas had an order) stand newest first.
     pub fn list(&self, state: State) -> Vec<&Item> {
         let mut list: Vec<&Item> = self.iter().filter(|it| it.state == state).collect();
-        if state.is_ordered() {
+        if state == State::Idea {
+            list.sort_by_key(|it| (it.order, std::cmp::Reverse(it.created_at)));
+        } else if state.is_ordered() {
             list.sort_by_key(|it| it.order);
-        } else if state == State::Idea {
-            list.sort_by_key(|it| std::cmp::Reverse(it.created_at));
         }
         list
     }
@@ -284,6 +288,7 @@ impl Store {
             Action::Pause => self.pause(),
             Action::Resume => self.resume(),
             Action::ToBack(id) => self.to_back(id, now),
+            Action::ToFront(id) => self.to_front(id, now),
             Action::Rename { id, title } => self.rename(id, &title, now),
             Action::SetNote { id, note } => self.set_note(id, note, now),
             Action::AddCheck { id, text } => self.add_check(id, &text, now),
@@ -305,13 +310,15 @@ impl Store {
         }
     }
 
-    /// "Zurück in die Queue": to the end of the focus list. The next one stands on #1 as "Bereit".
+    /// "Zurück in die Queue", "Zurückstellen": to the end of its list, focus or ideas. Out of focus,
+    /// the next one stands on #1 as "Bereit".
     pub fn to_back(&mut self, id: Id, now: DateTime<Utc>) -> Result<(), Error> {
         let i = self.index(id)?;
-        if self.items[i].state != State::Focus {
+        let state = self.items[i].state;
+        if !state.is_ordered() {
             return Err(Error::NotApplicable);
         }
-        let mut ids = self.ordered_ids(State::Focus);
+        let mut ids = self.ordered_ids(state);
         if ids.last() == Some(&id) {
             return Err(Error::Unchanged);
         }
@@ -324,6 +331,24 @@ impl Store {
         it.active = false;
         it.last_active = false;
         it.updated_at = now;
+        self.set_order(&ids);
+        Ok(())
+    }
+
+    /// "In den Fokus nehmen" for an idea: to the top of the ideas (Tasqlet-Android A48). A task is
+    /// taken into focus with [`Store::start`].
+    pub fn to_front(&mut self, id: Id, now: DateTime<Utc>) -> Result<(), Error> {
+        let i = self.index(id)?;
+        if self.items[i].state != State::Idea {
+            return Err(Error::NotApplicable);
+        }
+        let mut ids = self.ordered_ids(State::Idea);
+        if ids.first() == Some(&id) {
+            return Err(Error::Unchanged);
+        }
+        ids.retain(|&x| x != id);
+        ids.insert(0, id);
+        self.at(i).updated_at = now;
         self.set_order(&ids);
         Ok(())
     }
@@ -575,7 +600,7 @@ impl Store {
         let id = new.id;
         let state = match target {
             Target::Now | Target::Focus => State::Focus,
-            Target::Idea => State::Idea,
+            Target::Idea | Target::IdeaLast => State::Idea,
         };
         let mut title = new.title;
         if title.trim().is_empty() && state != State::Idea {
@@ -619,6 +644,12 @@ impl Store {
             started_at: None,
             extra: Default::default(),
         }));
+        if target == Target::Idea {
+            let mut ideas = self.ordered_ids(State::Idea);
+            ideas.retain(|&x| x != id);
+            ideas.insert(0, id);
+            self.set_order(&ideas);
+        }
         self.renumber();
         if target == Target::Now {
             self.start(id, now)?;
@@ -694,17 +725,17 @@ impl Store {
         Ok(())
     }
 
-    /// "Verschieben": move a focus item by `delta` places, only within #2 … n.
+    /// "Verschieben": move a focus item or an idea by `delta` places, only within #2 … n of its list.
     pub fn move_by(&mut self, id: Id, delta: i32) -> Result<(), Error> {
         let i = self.index(id)?;
         let it = &self.items[i];
-        if it.state != State::Focus {
+        if !it.state.is_ordered() {
             return Err(Error::NotApplicable);
         }
         if delta == 0 {
             return Err(Error::Unchanged);
         }
-        let mut queue = self.ordered_ids(State::Focus);
+        let mut queue = self.ordered_ids(it.state);
         let from = it.order as i64;
         let to = from + i64::from(delta);
         if from < 1 || to < 1 || to >= queue.len() as i64 {
@@ -878,14 +909,18 @@ impl Store {
         if last_active > 1 {
             return fail(format!("{last_active} last active items"));
         }
-        let mut orders: Vec<u32> = self
-            .iter()
-            .filter(|it| it.state == State::Focus)
-            .map(|it| it.order)
-            .collect();
-        orders.sort_unstable();
-        if orders.iter().enumerate().any(|(i, &o)| o as usize != i) {
-            return fail(format!("order of focus is not gap-free from 0: {orders:?}"));
+        for state in [State::Focus, State::Idea] {
+            let mut orders: Vec<u32> = self
+                .iter()
+                .filter(|it| it.state == state)
+                .map(|it| it.order)
+                .collect();
+            orders.sort_unstable();
+            if orders.iter().enumerate().any(|(i, &o)| o as usize != i) {
+                return fail(format!(
+                    "order of {state:?} is not gap-free from 0: {orders:?}"
+                ));
+            }
         }
         if self.on_break && active == 0 {
             return fail("on break without an active item".into());
@@ -919,10 +954,12 @@ impl Store {
         }
     }
 
-    /// Close the gaps in focus, keeping the order.
+    /// Close the gaps in focus and in the ideas, keeping the order.
     fn renumber(&mut self) {
-        let ids = self.ordered_ids(State::Focus);
-        self.set_order(&ids);
+        for state in [State::Focus, State::Idea] {
+            let ids = self.ordered_ids(state);
+            self.set_order(&ids);
+        }
     }
 
     /// Move an item into another state and clean up what belonged to the old one. A new place in
@@ -1445,8 +1482,62 @@ mod tests {
         assert!(s.active().is_none() && !s.on_break());
         assert_eq!(s.to_back(a, t(3)), Err(Error::Unchanged));
         let z = add(&mut s, "z", Target::Idea);
-        assert_eq!(s.to_back(z, t(3)), Err(Error::NotApplicable));
+        assert_eq!(s.to_back(z, t(3)), Err(Error::Unchanged));
         s.check_invariants().unwrap();
+    }
+
+    #[test]
+    fn ideas_have_an_order_of_their_own() {
+        let mut s = Store::new();
+        let a = add(&mut s, "a", Target::Idea);
+        let b = add(&mut s, "b", Target::Idea);
+        add(&mut s, "c", Target::IdeaLast);
+        let ideas = |s: &Store| {
+            s.list(State::Idea)
+                .iter()
+                .map(|it| it.title.clone())
+                .collect::<Vec<_>>()
+        };
+        // New ideas stand on top as before; "Eingereiht" puts one at the end.
+        assert_eq!(ideas(&s), ["b", "a", "c"]);
+        s.to_front(a, t(2)).unwrap();
+        assert_eq!(ideas(&s), ["a", "b", "c"]);
+        assert_eq!(s.to_front(a, t(3)), Err(Error::Unchanged));
+        s.to_back(a, t(3)).unwrap();
+        assert_eq!(ideas(&s), ["b", "c", "a"]);
+        // Converted into a task and back, it arrives at the end of the other list.
+        let f = add(&mut s, "f", Target::Focus);
+        s.send_to(b, List::Focus, t(4)).unwrap();
+        assert_eq!(focus(&s), ["f", "b"]);
+        s.send_to(f, List::Idea, t(5)).unwrap();
+        assert_eq!(ideas(&s), ["c", "a", "f"]);
+        assert_eq!(s.to_front(b, t(6)), Err(Error::NotApplicable));
+        // Sorting by hand works within #2 … n of the ideas, as in focus.
+        s.move_by(f, -1).unwrap();
+        assert_eq!(ideas(&s), ["c", "f", "a"]);
+        let c = s.list(State::Idea)[0].id;
+        assert_eq!(s.move_by(c, 1), Err(Error::NotApplicable));
+        s.check_invariants().unwrap();
+    }
+
+    #[test]
+    fn ideas_from_before_their_order_stand_newest_first() {
+        let mut s = Store::new();
+        add(&mut s, "old", Target::Idea);
+        add(&mut s, "new", Target::Idea);
+        let mut items: Vec<Item> = s.items().iter().map(|it| (**it).clone()).collect();
+        for (n, it) in items.iter_mut().enumerate() {
+            it.order = 0;
+            it.created_at = t(n as u32);
+        }
+        let (s, changed) = Store::repaired(false, items);
+        assert!(changed);
+        let ideas: Vec<_> = s
+            .list(State::Idea)
+            .iter()
+            .map(|it| (it.title.clone(), it.order))
+            .collect();
+        assert_eq!(ideas, [("new".to_string(), 0), ("old".to_string(), 1)]);
     }
 
     #[test]

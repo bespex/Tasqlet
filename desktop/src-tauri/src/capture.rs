@@ -92,7 +92,7 @@ pub fn capture(app: AppHandle, text: String, key: Key) -> Result<Captured, Strin
     let placed = match target {
         Target::Now => "now",
         Target::Focus => "focus",
-        Target::Idea => "idea",
+        Target::Idea | Target::IdeaLast => "idea",
     };
     Ok(Captured {
         title,

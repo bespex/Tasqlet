@@ -116,7 +116,7 @@ fn conflict_note(note: &str, other: &str, other_at: &Hlc) -> String {
 /// restored (A4): the store is turned into a [`Doc`], the batches merged with [`TasqletPolicy`],
 /// and the items rebuilt. Items the doc never held (finished before joining) stay as they are.
 /// Of several active items the one activated last stays active, the next one becomes
-/// `last_active`; the lists are ordered by `(order, stamp of order, id)` and renumbered. Run
+/// `last_active`; focus and ideas are ordered by `(order, stamp of order, id)` and renumbered. Run
 /// [`SyncState::observe`] on the store before, so local changes are known, and after, so the
 /// recomputed fields go out as changes too.
 pub fn merge_into(store: &Store, state: &mut SyncState, batches: &[Batch]) -> Store {
@@ -182,16 +182,18 @@ pub fn merge_into(store: &Store, state: &mut SyncState, batches: &[Batch]) -> St
             }
         }
     }
-    // Gap-free order in focus, the same on every device.
-    let mut ordered: Vec<(bool, u32, Option<Hlc>, Id)> = items
-        .iter()
-        .filter(|it| it.state == State::Focus)
-        .map(|it| (!it.active, it.order, stamp(it.id, "order"), it.id))
-        .collect();
-    ordered.sort();
-    for (pos, (_, _, _, id)) in ordered.into_iter().enumerate() {
-        if let Some(it) = items.iter_mut().find(|it| it.id == id) {
-            it.order = u32::try_from(pos).unwrap_or(u32::MAX);
+    // Gap-free order in focus and in the ideas, the same on every device.
+    for state in [State::Focus, State::Idea] {
+        let mut ordered: Vec<(bool, u32, Option<Hlc>, Id)> = items
+            .iter()
+            .filter(|it| it.state == state)
+            .map(|it| (!it.active, it.order, stamp(it.id, "order"), it.id))
+            .collect();
+        ordered.sort();
+        for (pos, (_, _, _, id)) in ordered.into_iter().enumerate() {
+            if let Some(it) = items.iter_mut().find(|it| it.id == id) {
+                it.order = u32::try_from(pos).unwrap_or(u32::MAX);
+            }
         }
     }
     items.sort_by_key(|it| (it.created_at, it.id));

@@ -40,6 +40,8 @@ export function doneTitle(item: Item): string {
   return n === 0 ? t("Done") : n === 1 ? t("Done (1 step open)") : t("Done ({n} steps open)", { n });
 }
 
-/** The message after "To ideas": a task set aside from focus says so; anything else just moved (R10). */
-export const toIdeasMessage = (item: Item): string =>
-  item.state === "focus" ? t("Set aside: {title}", { title: short(item.title) }) : t("Moved to ideas");
+/** The message after converting (D62): a task became an idea, or an idea a task; both stand at the end. */
+export const convertMessage = (item: Item): string =>
+  item.state === "focus"
+    ? t("Now an idea: {title}", { title: short(item.title || t("Untitled")) })
+    : t("Now a task: {title}", { title: short(item.title || t("Untitled")) });

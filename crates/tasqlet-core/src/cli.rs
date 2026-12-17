@@ -288,7 +288,7 @@ pub fn run(
                     let n = store.list(State::Focus).iter().position(|x| x.id == id);
                     format!("Added to focus #{}", n.map_or(0, |n| n + 1))
                 }
-                Target::Idea => "Added to ideas".into(),
+                Target::Idea | Target::IdeaLast => "Added to ideas".into(),
             };
             Ok(Outcome {
                 out: format!("{what}: {}\n", title(it)),

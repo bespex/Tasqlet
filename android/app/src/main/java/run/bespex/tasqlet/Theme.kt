@@ -50,6 +50,8 @@ data class Palette(
     val ok: Color,
     val okSoft: Color,
     val onOk: Color,
+    /** "Sicher?" before deleting (A48). */
+    val danger: Color,
     /** Upper and lower edge of a card: light from above, a darker rim below. */
     val edgeTop: Color,
     val edgeBottom: Color,
@@ -66,7 +68,7 @@ private val Light = Palette(
     surface3 = Color(0xFFE4E2DB), line = Color(0xFFE3E0D8), ink = Color(0xFF16181C),
     muted = Color(0xFF5D6168), accent = Color(0xFFCF3D24), accentSoft = Color(0xFFFDEDE8),
     onAccent = Color(0xFFFFFFFF), amber = Color(0xFF8A5409), amberSoft = Color(0xFFFAEBD0),
-    ok = Color(0xFF2A7748), okSoft = Color(0xFFE1F2E7), onOk = Color(0xFFFFFFFF),
+    ok = Color(0xFF2A7748), okSoft = Color(0xFFE1F2E7), onOk = Color(0xFFFFFFFF), danger = Color(0xFFB3261E),
     edgeTop = Color(0xFFFFFFFF), edgeBottom = Color(0xFFD6D2C8), shadow = Color(0xFF3A3020),
     toast = Color(0xFF25272C), onToast = Color(0xFFFFFFFF), toastAction = Color(0xFFFFB09F),
 )
@@ -77,7 +79,7 @@ private val Dark = Palette(
     surface3 = Color(0xFF33363E), line = Color(0xFF2C2F36), ink = Color(0xFFF3F2EF),
     muted = Color(0xFFA6ABB3), accent = Color(0xFFFF7D60), accentSoft = Color(0xFF3A231E),
     onAccent = Color(0xFF1A0D09), amber = Color(0xFFEDBD6B), amberSoft = Color(0xFF3A2F1B),
-    ok = Color(0xFF6CC58F), okSoft = Color(0xFF1D3326), onOk = Color(0xFF0B2115),
+    ok = Color(0xFF6CC58F), okSoft = Color(0xFF1D3326), onOk = Color(0xFF0B2115), danger = Color(0xFFC9302C),
     edgeTop = Color(0x1FFFFFFF), edgeBottom = Color(0x05FFFFFF), shadow = Color(0xFF000000),
     toast = Color(0xFF2A2D33), onToast = Color(0xFFFFFFFF), toastAction = Color(0xFFFFB09F),
 )

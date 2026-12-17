@@ -1,9 +1,9 @@
 <script lang="ts">
   // Header of the popover (D41, D54): the logo at the left opens the search as on the phone, the views
   // Im Blick and Ideen are one switch in the middle (each with its symbol, D45; a count only where things
-  // flow, D53), the tools of every be spex tray app at the right: settings, pin. With the quick entry
+  // flow, D53), the tools of every be spex tray app at the right: the coffee break (D62), settings, pin. With the quick entry
   // below it, it floats over the content with Qiew's shadow instead of a dividing line (D52).
-  import { Pin, Settings } from "@lucide/svelte";
+  import { Coffee, Pin, Settings } from "@lucide/svelte";
   import { t } from "../i18n";
   import { withKey } from "../keys";
   import Logo from "./Logo.svelte";
@@ -19,6 +19,8 @@
     onsettings,
     pinned = false,
     onpin,
+    pausing = false,
+    onpause,
   }: {
     tabs: Tab[];
     active: string;
@@ -28,6 +30,9 @@
     onsettings?: () => void;
     pinned?: boolean;
     onpin?: () => void;
+    /** The coffee break is shown. */
+    pausing?: boolean;
+    onpause?: () => void;
   } = $props();
 </script>
 
@@ -50,6 +55,18 @@
     {/each}
   </div>
   <div class="right">
+    {#if onpause}
+      <button
+        class="ib"
+        class:on={pausing}
+        aria-pressed={pausing}
+        title={withKey(pausing ? t("Continue") : t("Coffee break"), "Ctrl+P")}
+        aria-label={t("Coffee break")}
+        onclick={onpause}
+      >
+        <Coffee size={16} />
+      </button>
+    {/if}
     {#if onsettings}
       <button class="ib" title={t("Settings")} aria-label={t("Settings")} onclick={onsettings}>
         <Settings size={16} />

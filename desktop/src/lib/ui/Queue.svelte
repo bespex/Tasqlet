@@ -1,12 +1,13 @@
 <script lang="ts">
-  // The queue #2 … n (docs/KONZEPT.md 6.1, 6.6): one line per task. Keys: ↑/↓ select (↑ on the first
-  // line back to the quick entry), Enter takes into focus, Alt+↑/↓ move, Alt+Home next. Sorting by pointer
-  // goes through the grip (no HTML5 drag and drop, which WebKitGTK handles badly).
+  // The list behind the card (docs/KONZEPT.md 6.1, D62): #2 … n of "In view" or of the ideas, one line each.
+  // Keys as in Maillet: ↑/↓ select (↑ on the first line back to the quick entry), Enter opens the workspace,
+  // I takes into focus, E finishes, Del deletes, Alt+↑/↓ move. Sorting by pointer goes through the grip
+  // (no HTML5 drag and drop, which WebKitGTK handles badly).
   import { tick } from "svelte";
-  import { Hourglass, Link, Maximize2 } from "@lucide/svelte";
-  import { sinceLabel } from "../format";
+  import { Check, Link, Maximize2 } from "@lucide/svelte";
   import { short } from "../text";
-  import { toIdeasMessage } from "../finish";
+  import { previewLines } from "../format";
+  import { convertMessage, finishOutcome, type Follow } from "../finish";
   import { t } from "../i18n";
   import { icons } from "../places";
   import { withKey } from "../keys";
@@ -17,18 +18,21 @@
 
   let {
     items,
+    label,
     run,
     open,
     onup,
     onelaborate,
   }: {
     items: Item[];
-    /** Opens one resource of a task (ranks it first). */
+    /** The name of the list, for assistive technology. */
+    label: string;
+    /** Opens one resource of an entry (ranks it first). */
     open: (id: string, resource: string) => void;
-    run: (change: Act, message?: string) => Promise<boolean>;
+    run: (change: Act, message?: string, follow?: Follow) => Promise<boolean>;
     /** ↑ on the first line: back into the quick entry. */
     onup?: () => void;
-    /** Opens the elaboration of a task. */
+    /** Opens the workspace on an entry. */
     onelaborate: (id: string) => void;
   } = $props();
 
@@ -60,12 +64,28 @@
     list.querySelector<HTMLElement>(`[data-id="${id}"]`)?.focus();
   }
 
-  async function start(item: Item) {
-    if (await run({ kind: "start", id: item.id })) {
+  const named = (item: Item) => short(item.title || t("Untitled"));
+
+  /** "In den Fokus nehmen" (D62): a task becomes the one in focus, an idea goes to the top of the ideas. */
+  async function focus(item: Item) {
+    const change: Act = item.state === "idea" ? { kind: "to_front", id: item.id } : { kind: "start", id: item.id };
+    if (await run(change, t("In focus: {title}", { title: named(item) }))) {
       selected = null;
       onup?.();
     }
   }
+  /** After a line went away, the next one (or the one before) is selected, so the keys go on working. */
+  async function leave(item: Item, change: Act, message: string, follow?: Follow) {
+    const i = items.indexOf(item);
+    const next = items[i + 1] ?? items[i - 1];
+    if ((await run(change, message, follow)) && next) await select(next.id);
+  }
+  const finish = (item: Item) => {
+    const { message, follow } = finishOutcome(item);
+    return leave(item, { kind: "finish", id: item.id }, message, follow);
+  };
+  const convert = (item: Item) =>
+    leave(item, { kind: "send_to", id: item.id, to: item.state === "idea" ? "focus" : "idea" }, convertMessage(item));
 
   async function move(item: Item, change: Act) {
     if (await run(change)) await select(item.id);
@@ -77,14 +97,18 @@
     const item = items[i];
     if (e.altKey && e.key === "ArrowUp") void move(item, { kind: "move_by", id: item.id, delta: -1 });
     else if (e.altKey && e.key === "ArrowDown") void move(item, { kind: "move_by", id: item.id, delta: 1 });
-    else if (e.altKey && e.key === "Home") void move(item, { kind: "to_next", id: item.id });
     else if (e.key === "ArrowDown") void select(items[Math.min(i + 1, items.length - 1)].id);
     else if (e.key === "ArrowUp") {
       if (i === 0) onup?.();
       else void select(items[i - 1].id);
     } else if (e.key === "Home") void select(items[0].id);
     else if (e.key === "End") void select(items[items.length - 1].id);
-    else if (e.key === "Enter") void start(item);
+    else if (e.key === "Enter") onelaborate(item.id);
+    else if (e.altKey || e.ctrlKey || e.metaKey) return;
+    else if (e.key === "i" || e.key === "I") void focus(item);
+    else if (e.key === "e" || e.key === "E") void finish(item);
+    else if (e.key === "Delete")
+      void leave(item, { kind: "delete", id: item.id }, t("Deleted: {title}", { title: named(item) }));
     else return;
     e.preventDefault();
   }
@@ -144,7 +168,7 @@
   const marked = $derived(drag && moveDelta(drag.from, drag.drop) !== 0 ? drag.y : null);
 </script>
 
-<div class="list" role="listbox" tabindex="-1" aria-label={t("Then")} bind:this={list} {onkeydown}>
+<div class="list" role="listbox" tabindex="-1" aria-label={label} bind:this={list} {onkeydown}>
   {#each items as item, i (item.id)}
     <Row
       id={item.id}
@@ -155,19 +179,12 @@
       total={item.checklist.length}
       selected={item.id === selected}
       dragging={drag?.id === item.id}
-      waiting={!!item.waiting_since}
-      started={!!item.started_at && !item.waiting_since && !item.last_active}
+      preview={previewLines(item)}
       onselect={() => (selected = item.id)}
+      onopen={() => onelaborate(item.id)}
       ongrip={(e) => startDrag(e, item.id)}
     >
       {#snippet indicators()}
-        {#if item.waiting_since}
-          <span class="wait">
-            <i aria-hidden="true"></i>{t("waiting")}<small>{sinceLabel(item.waiting_since)}</small>
-          </span>
-        {:else if item.last_active}
-          <span class="badge">{t("↩ last worked on")}</span>
-        {/if}
         {#if item.resources.length}
           <button
             class="links"
@@ -184,54 +201,33 @@
       {#snippet tools()}
         <button
           class="ib"
-          title={withKey(t("Elaborate"), "Ctrl+E")}
+          title={withKey(t("Elaborate"), "Enter")}
           aria-label={t("Elaborate")}
           onclick={(e) => (e.stopPropagation(), onelaborate(item.id))}
         >
           <Maximize2 size={15} />
         </button>
-        {#if i > 0}
-          <button
-            class="ib"
-            title={t("As next (Alt+Home)")}
-            aria-label={t("As next")}
-            onclick={(e) => (e.stopPropagation(), void run({ kind: "to_next", id: item.id }))}
-          >
-            <icons.next size={16} />
-          </button>
-        {/if}
         <button
           class="ib"
-          class:on={!!item.waiting_since}
-          title={item.waiting_since ? t("Stop waiting") : t("Waiting, I cannot go on")}
-          aria-label={item.waiting_since ? t("Stop waiting") : t("Waiting")}
-          aria-pressed={!!item.waiting_since}
-          onclick={(e) => (
-            e.stopPropagation(),
-            void run(
-              { kind: "set_waiting", id: item.id, waiting: !item.waiting_since },
-              item.waiting_since ? undefined : t("Waiting: {title}", { title: short(item.title) }),
-            )
-          )}
+          title={item.state === "idea" ? t("Is a task") : t("Is an idea")}
+          aria-label={item.state === "idea" ? t("Is a task") : t("Is an idea")}
+          onclick={(e) => (e.stopPropagation(), void convert(item))}
         >
-          <Hourglass size={15} />
+          {#if item.state === "idea"}<icons.view size={16} />{:else}<icons.idea size={16} />{/if}
         </button>
         <button
           class="ib"
-          title={t("To ideas")}
-          aria-label={t("To ideas")}
-          onclick={(e) => (
-            e.stopPropagation(),
-            void run({ kind: "send_to", id: item.id, to: "idea" }, toIdeasMessage(item))
-          )}
+          title={withKey(t("Done"), "E")}
+          aria-label={t("Done")}
+          onclick={(e) => (e.stopPropagation(), void finish(item))}
         >
-          <icons.idea size={16} />
+          <Check size={16} />
         </button>
         <button
           class="ib run"
-          title={t("Take into focus (Enter)")}
+          title={withKey(t("Take into focus"), "I")}
           aria-label={t("Take into focus")}
-          onclick={(e) => (e.stopPropagation(), void start(item))}
+          onclick={(e) => (e.stopPropagation(), void focus(item))}
         >
           <icons.now size={16} />
         </button>
@@ -345,30 +341,6 @@
     gap: 6px;
     padding: 4px 12px 10px 36px;
     border-bottom: 1px solid var(--sx-chrome-divider);
-  }
-  .badge {
-    white-space: nowrap;
-  }
-  /* "waiting" (D58): an amber dot and the word, the age after it, quiet. The dot names the state and
-     looks the same after a day or a month: nothing is coloured by age. */
-  .wait {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    white-space: nowrap;
-  }
-  .wait i {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--sx-warn);
-  }
-  .wait small {
-    font-size: 11.5px;
-    color: var(--sx-ink-3);
-  }
-  .ib.on {
-    color: var(--sx-warn);
   }
   .ib {
     width: 30px;

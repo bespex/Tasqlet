@@ -1,9 +1,10 @@
 package run.bespex.tasqlet
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,15 +20,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,38 +35,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.unit.Dp
-import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import run.bespex.tasqlet.core.CaptureTarget
 
 /**
- * "Neu": a full screen to type or dictate into. The text gets all the room; under it sits one row
- * of three chips, the targets: Fokus, Danach, Idee (A42). The first line is the title, lines with
- * `- ` become steps, links become links; the core reads it as on the desktop. The explanation is
- * a placeholder in the empty field and a "?" in the head, not text that stays.
+ * "Neu" as a form (A48): a title, a description and "Bereit als Aufgabe" (on when opened from "Im Blick",
+ * off from "Ideen"); "Fokus" puts the entry on top of its list, "Eingereiht" at the end. The text gets the
+ * room; checkbox and buttons sit above the keyboard.
  */
 @Composable
-fun CaptureScreen(padding: PaddingValues, capture: (String, CaptureTarget) -> Unit, close: () -> Unit) {
+fun CaptureScreen(padding: PaddingValues, asTask: Boolean, add: (title: String, note: String, task: Boolean, front: Boolean) -> Unit, close: () -> Unit) {
     BackHandler(onBack = close)
-    var text by rememberSaveable { mutableStateOf("") }
-    var help by remember { mutableStateOf(false) }
+    var title by rememberSaveable { mutableStateOf("") }
+    var note by rememberSaveable { mutableStateOf("") }
+    var task by rememberSaveable { mutableStateOf(asTask) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
-    val empty = text.isBlank()
-    val impulse = rememberImpulse()
+    val ready = title.isNotBlank()
+    val submit = { front: Boolean -> if (ready) { add(title.trim(), note.trim(), task, front); close() } }
     Column(Modifier.fillMaxSize().background(tq.page).padding(top = padding.calculateTopPadding()).imePadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -82,91 +72,82 @@ fun CaptureScreen(padding: PaddingValues, capture: (String, CaptureTarget) -> Un
                 stringResource(R.string.new_entry), color = tq.muted, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
                 modifier = Modifier.weight(1f), textAlign = TextAlign.Center,
             )
-            Box(
-                Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.capture_help)) { help = true },
-                contentAlignment = Alignment.Center,
-            ) { Text("?", fontSize = 20.sp, color = tq.muted, fontWeight = FontWeight.Medium) }
+            Box(Modifier.size(48.dp))
         }
-        BasicTextField(
-            value = text, onValueChange = { text = it },
-            textStyle = TextStyle(fontSize = 22.sp, lineHeight = 31.sp, color = tq.ink, fontFamily = TitleFont),
-            cursorBrush = SolidColor(tq.accent),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp).focusRequester(focus),
-            decorationBox = { inner ->
-                Box {
-                    if (text.isEmpty()) {
-                        Column {
-                            Text(stringResource(R.string.q_now), color = tq.muted, fontSize = 22.sp, fontFamily = TitleFont)
-                            Text(
-                                stringResource(R.string.capture_hint), color = tq.muted, fontSize = 14.sp, lineHeight = 20.sp,
-                                modifier = Modifier.padding(top = 12.dp),
-                            )
-                        }
+        Column(Modifier.weight(1f).padding(horizontal = 20.dp)) {
+            BasicTextField(
+                value = title, onValueChange = { title = it.replace("\n", "") }, singleLine = true,
+                textStyle = TextStyle(fontSize = 22.sp, lineHeight = 30.sp, color = tq.ink, fontFamily = TitleFont, fontWeight = FontWeight.SemiBold),
+                cursorBrush = SolidColor(tq.accent),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).focusRequester(focus),
+                decorationBox = { inner ->
+                    Box {
+                        if (title.isEmpty()) Text(stringResource(R.string.new_title_hint), color = tq.muted, fontSize = 22.sp, fontFamily = TitleFont)
+                        inner()
                     }
-                    inner()
-                }
-            },
-        )
-        // One row of three chips over the keyboard: Fokus takes the entry into focus at once.
-        val targets = listOf(
-            Triple(CaptureTarget.NOW, FocusMark, R.string.target_focus),
-            Triple(CaptureTarget.FOCUS, ListMark, R.string.target_after),
-            Triple(CaptureTarget.IDEA, BulbMark, R.string.target_idea),
-        )
+                },
+            )
+            Box(Modifier.fillMaxWidth().height(1.dp).background(tq.line))
+            BasicTextField(
+                value = note, onValueChange = { note = it },
+                textStyle = TextStyle(fontSize = 17.sp, lineHeight = 25.sp, color = tq.ink, fontFamily = TitleFont),
+                cursorBrush = SolidColor(tq.accent),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 10.dp),
+                decorationBox = { inner ->
+                    Box {
+                        if (note.isEmpty()) Text(stringResource(R.string.new_note_hint), color = tq.muted, fontSize = 17.sp, fontFamily = TitleFont)
+                        inner()
+                    }
+                },
+            )
+        }
+        // "Bereit als Aufgabe": on, the entry goes to "Im Blick"; off, it becomes an idea.
+        val tick = rememberTick()
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(14.dp))
+                .clickable(role = Role.Checkbox) { tick(); task = !task }.padding(horizontal = 4.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Tick(task)
+            Column {
+                Text(stringResource(R.string.ready_as_task), fontSize = 16.sp)
+                Text(stringResource(if (task) R.string.ready_task_sub else R.string.ready_idea_sub), color = tq.muted, fontSize = 13.sp)
+            }
+        }
         Row(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            targets.forEach { (target, symbol, label) ->
-                val main = target == CaptureTarget.NOW
-                val press = remember { MutableInteractionSource() }
-                val hue = when (target) {
-                    CaptureTarget.NOW -> tq.accent
-                    CaptureTarget.IDEA -> tq.okSoft
-                    else -> tq.accentSoft
-                }
-                val glow = when (target) {
-                    CaptureTarget.IDEA -> tq.ok
-                    else -> tq.accent
-                }.copy(alpha = if (main) 0.45f else 0.22f)
-                val ink = if (main) tq.onAccent else tq.ink
-                Row(
-                    Modifier.weight(1f).springy(press).heightIn(min = 48.dp)
-                        // Faded without a layer of its own, which would cut off the glow.
-                        .graphicsLayer {
-                            alpha = if (empty) 0.4f else 1f
-                            compositingStrategy = CompositingStrategy.ModulateAlpha
-                        }
-                        .drop(RoundedCornerShape(24.dp), hue, glow, shade = if (main) 0.18f else 0.04f)
-                        .clickable(interactionSource = press, indication = null, enabled = !empty) { impulse(); capture(text, target); close() }
-                        .padding(horizontal = 10.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SymbolIcon(symbol, ink, size = 22.dp, stroke = 1.9f)
-                    Spacer(Modifier.width(6.dp))
-                    BasicText(
-                        stringResource(label), maxLines = 1,
-                        style = TextStyle(color = ink, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
-                        autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 16.sp, stepSize = 0.5.sp),
-                    )
-                }
-            }
+            Target(FocusMark, stringResource(R.string.target_focus), main = true, enabled = ready, Modifier.weight(1f)) { submit(true) }
+            Target(ListMark, stringResource(R.string.target_queue), main = false, enabled = ready, Modifier.weight(1f)) { submit(false) }
         }
     }
-    if (help) {
-        AlertDialog(
-            onDismissRequest = { help = false },
-            title = { Text(stringResource(R.string.capture_help_title)) },
-            text = { Text(stringResource(R.string.capture_hint)) },
-            confirmButton = { TextButton({ help = false }) { Text(stringResource(R.string.close)) } },
-            containerColor = tq.surface,
-        )
+}
+
+/** One of the two targets: symbol and word; "Fokus" filled in the accent. */
+@Composable
+private fun Target(symbol: Symbol, label: String, main: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val press = remember { MutableInteractionSource() }
+    val impulse = rememberImpulse()
+    val shape = RoundedCornerShape(16.dp)
+    val ground = if (main) tq.accent else tq.surface2
+    val ink = if (main) tq.onAccent else tq.ink
+    Row(
+        modifier.springy(press).heightIn(min = 52.dp).clip(shape)
+            .background(if (enabled) ground else ground.copy(alpha = 0.4f))
+            .border(1.dp, if (main) Color.Transparent else tq.line, shape)
+            .clickable(enabled = enabled, interactionSource = press, indication = null, role = Role.Button) { impulse(); onClick() },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+    ) {
+        SymbolIcon(symbol, if (enabled) ink else ink.copy(alpha = 0.5f), size = 20.dp, stroke = 1.9f)
+        Text(label, color = if (enabled) ink else ink.copy(alpha = 0.5f), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp))
     }
 }
 
 /**
- * The "+" at the bottom of the task view: a round drop of the accent, lit from above, with a
+ * The "+" at the bottom of the lists: a round drop of the accent, lit from above, with a
  * fine light rim and a drawn plus with round ends (A35).
  */
 @Composable
@@ -184,11 +165,11 @@ fun PlusButton(modifier: Modifier, onClick: () -> Unit) {
 
 /** A plus of two strokes with round ends: softer than the "+" of a font. */
 @Composable
-private fun DrawnPlus(color: Color, size: Dp, stroke: Dp) {
-    Canvas(Modifier.size(size)) {
+private fun DrawnPlus(color: Color, size: androidx.compose.ui.unit.Dp, stroke: androidx.compose.ui.unit.Dp) {
+    androidx.compose.foundation.Canvas(Modifier.size(size)) {
         val w = stroke.toPx()
         val c = this.size.width / 2
-        drawLine(color, Offset(c, w / 2), Offset(c, this.size.height - w / 2), w, StrokeCap.Round)
-        drawLine(color, Offset(w / 2, c), Offset(this.size.width - w / 2, c), w, StrokeCap.Round)
+        drawLine(color, androidx.compose.ui.geometry.Offset(c, w / 2), androidx.compose.ui.geometry.Offset(c, this.size.height - w / 2), w, androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(color, androidx.compose.ui.geometry.Offset(w / 2, c), androidx.compose.ui.geometry.Offset(this.size.width - w / 2, c), w, androidx.compose.ui.graphics.StrokeCap.Round)
     }
 }

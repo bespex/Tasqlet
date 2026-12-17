@@ -43,16 +43,20 @@ val HEAD_TOP = 8.dp
  * below it a line of [detail], right-aligned.
  */
 @Composable
-fun Header(title: String, detail: String?) {
+fun Header(title: String, detail: String?, trailing: (@Composable () -> Unit)? = null) {
     val search = LocalOpenSearch.current
     // The same head as in Maillet: the logo and the title stand at the same place on every view, so nothing jumps.
     Row(Modifier.fillMaxWidth().padding(start = 0.dp, end = 4.dp, top = HEAD_TOP, bottom = 18.dp)) {
         Logo("TASQLET", stringResource(R.string.search_open), onClick = search)
         Column(Modifier.weight(1f).padding(start = 12.dp), horizontalAlignment = Alignment.End) {
-            Text(
-                title, fontWeight = FontWeight.Light, fontSize = 26.sp, lineHeight = 30.sp, letterSpacing = (-0.3).sp,
-                textAlign = TextAlign.End, modifier = Modifier.paddingFromBaseline(top = LOGO_BASELINE),
-            )
+            Row {
+                // A small symbol before the title, such as the cup of the coffee break (A48).
+                if (trailing != null) Box(Modifier.padding(end = 6.dp)) { trailing() }
+                Text(
+                    title, fontWeight = FontWeight.Light, fontSize = 26.sp, lineHeight = 30.sp, letterSpacing = (-0.3).sp,
+                    textAlign = TextAlign.End, modifier = Modifier.paddingFromBaseline(top = LOGO_BASELINE),
+                )
+            }
             if (detail != null) {
                 Text(detail, color = tq.muted, fontSize = 13.sp, textAlign = TextAlign.End, modifier = Modifier.padding(top = 4.dp))
             }
@@ -78,14 +82,6 @@ fun sinceText(ms: Long): String {
     }
 }
 
-/** The head of "Im Blick": the title and what is open; the number informs, it is no goal (A45). */
-@Composable
-fun TasksHeader(open: Int) {
-    Header(
-        stringResource(R.string.tab_tasks),
-        if (open > 0) pluralStringResource(R.plurals.sub_open, open, open) else null,
-    )
-}
 
 /** A section head: small, spaced capitals, the count on the right. */
 @Composable

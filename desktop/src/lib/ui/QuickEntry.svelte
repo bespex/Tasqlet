@@ -68,7 +68,7 @@
       case "now":
         return c.replaced ? t("In focus, the previous one is #2") : t("In focus");
       case "focus":
-        return c.position === 1 ? t("Ready in focus") : t("Put at #{n} under “Then”", { n: c.position ?? "?" });
+        return c.position === 1 ? t("In focus") : t("Queued as #{n}", { n: c.position ?? "?" });
       case "idea":
         return t("Saved as idea");
     }
@@ -97,7 +97,7 @@
     {
       key: "focus",
       keys: () => `${t("Ctrl")} ⏎`,
-      label: () => t("Then"),
+      label: () => t("Queued"),
       hint: () => t("At the end of “Then”. What you are working on stays."),
     },
     { key: "idea", keys: () => "Alt ⏎", label: () => t("Idea"), hint: () => t("Into the ideas, without urgency") },

@@ -172,9 +172,9 @@ fn status_line(o: &Overview<'_>) -> String {
         n => format!(" · {n} {}", t(Key::Waiting)),
     };
     match (o.mode, o.current) {
-        (Mode::Working, Some(it)) => format!("▶ {}{progress}{next}{waiting}", title(it, 40)),
+        // Started or not, #1 is the task in focus (D62); only a break from older data reads differently.
         (Mode::Break, Some(it)) => format!("☕ {} {}{waiting}", t(Key::BreakThen), title(it, 40)),
-        (Mode::Ready, Some(it)) => format!("{}: {}{next}{waiting}", t(Key::Ready), title(it, 40)),
+        (_, Some(it)) => format!("{}{progress}{next}{waiting}", title(it, 40)),
         _ => format!("{}{waiting}", t(Key::Idle)),
     }
 }
@@ -247,13 +247,8 @@ impl ksni::Tray for TasqletTray {
     }
 
     fn menu(&self) -> Vec<MenuItem<Self>> {
-        let mode = self.shown.mode;
-        let active = matches!(mode, Some(Mode::Working | Mode::Break));
-        let (pause_label, pause_action) = if mode == Some(Mode::Break) {
-            (t(Key::Resume), Action::Resume)
-        } else {
-            (t(Key::Pause), Action::Pause)
-        };
+        // The coffee break is a view of the popover now (D62): the menu only finishes the task in focus.
+        let current = self.shown.current;
         let mut items: Vec<MenuItem<Self>> = vec![
             StandardItem {
                 label: self.shown.status.clone(),
@@ -327,19 +322,9 @@ impl ksni::Tray for TasqletTray {
             }
             .into(),
             StandardItem {
-                label: pause_label.into(),
-                enabled: active,
-                activate: Box::new(move |t: &mut Self| {
-                    let _ = data::apply(&t.app, pause_action.clone());
-                }),
-                ..Default::default()
-            }
-            .into(),
-            StandardItem {
                 label: t(Key::Finish).into(),
-                enabled: active,
-                activate: Box::new(|t: &mut Self| {
-                    let current = t.app.state::<Data>().store().active().map(|it| it.id);
+                enabled: current.is_some(),
+                activate: Box::new(move |t: &mut Self| {
                     if let Some(id) = current
                         && data::apply(&t.app, Action::Finish(id)).is_ok()
                     {

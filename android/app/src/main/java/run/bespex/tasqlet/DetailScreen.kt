@@ -34,8 +34,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -55,6 +55,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -100,114 +102,154 @@ private fun rememberTyped(key: String, initial: String, synced: Int, save: (Stri
     return text to { v: String -> text = v }
 }
 
-/** The detail view of an entry (T24): title, checklist, note, links; move, delete, finish. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+/**
+ * An entry opened, like an opened mail in Maillet (A48): the head with the angle back and "⋯", then
+ * title, description, links and checklist, all to edit in place, and when it was made and last changed.
+ * The bar below goes to the previous and the next entry of its list, takes it into focus, converts it and
+ * finishes it. Converted, the entry stays open and belongs to the other list from then on.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun DetailScreen(e: Entry, model: TasksModel, padding: PaddingValues, cannotOpen: () -> Unit, close: () -> Unit) {
+fun DetailScreen(
+    e: Entry, siblings: List<Entry>, model: TasksModel, padding: PaddingValues, cannotOpen: () -> Unit,
+    open: (String) -> Unit, close: () -> Unit,
+) {
     BackHandler(onBack = close)
     var more by remember { mutableStateOf(false) }
-    // With the keyboard up the text gets the room: the buttons below make way, "Fertig" sits in the head.
+    // With the keyboard up the text gets the room: the bar below makes way, "Fertig" sits in the head.
     val typing = WindowInsets.isImeVisible
     val focusManager = LocalFocusManager.current
+    val tasks = e.list == ListKind.FOCUS
+    val index = siblings.indexOfFirst { it.id == e.id }.coerceAtLeast(0)
+    val first = index == 0
+    val last = index >= siblings.size - 1
+    // After "Erledigt" and "Löschen" the next entry follows, else the previous one, else the list.
+    val leave = { act: () -> Unit ->
+        val then = siblings.getOrNull(index + 1) ?: siblings.getOrNull(index - 1)
+        act()
+        if (then != null) open(then.id) else close()
+    }
+    val prevName = stringResource(R.string.entry_prev)
+    val nextName = stringResource(R.string.entry_next)
     Column(Modifier.fillMaxSize().background(tq.page).padding(top = padding.calculateTopPadding()).imePadding()) {
-        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            RoundButton("‹", stringResource(R.string.back), onClick = close)
-            Text(
-                stringResource(
-                    when (e.list) {
-                        ListKind.FOCUS -> R.string.kind_task
-                        ListKind.IDEA -> R.string.kind_idea
-                    },
-                ),
-                color = tq.muted, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
-                modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
+        // The same head as every view: the angle stands where the magnifier is and leads back (A48).
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = HEAD_TOP, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Logo("TASQLET", stringResource(R.string.back), back = true, onClick = close)
+            Box(Modifier.weight(1f))
             if (typing) {
                 Box(
                     Modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).clickable { focusManager.clearFocus() }.padding(horizontal = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) { Text(stringResource(R.string.done_editing), color = tq.accent, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
             } else {
-                RoundButton("⋯", stringResource(R.string.more)) { more = true }
+                Text("${index + 1} / ${siblings.size}", color = tq.muted, fontSize = 13.sp, modifier = Modifier.padding(end = 4.dp))
+                Box {
+                    Box(
+                        Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.more)) { more = true },
+                        contentAlignment = Alignment.Center,
+                    ) { SymbolIcon(MoreMark, tq.ink, size = 24.dp, stroke = 1.8f) }
+                    DropdownMenu(more, onDismissRequest = { more = false }, containerColor = tq.surface, shape = RoundedCornerShape(18.dp)) {
+                        MenuItem(FocusMark, stringResource(R.string.take_over), enabled = !first) { more = false; model.takeIntoFocus(e.id) }
+                        MenuItem(if (tasks) BulbMark else TaskMark, stringResource(if (tasks) R.string.convert_to_idea else R.string.convert_to_task)) {
+                            more = false; model.convert(e.id)
+                        }
+                        MenuItem(ParkMark, stringResource(R.string.park), enabled = !last) { more = false; model.toBack(e.id) }
+                        MenuItem(TickMark, stringResource(R.string.finish), tint = tq.ok) { more = false; leave { model.finish(e.id) } }
+                        var sure by remember { mutableStateOf(false) }
+                        if (!sure) {
+                            MenuItem(TrashMark, stringResource(R.string.delete), tint = tq.danger) { sure = true }
+                        } else {
+                            MenuItem(TrashMark, stringResource(R.string.sure_delete), tint = Color.White, ground = tq.danger) {
+                                more = false; leave { model.delete(e.id) }
+                            }
+                        }
+                    }
+                }
             }
         }
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
         ) {
+            Text(
+                stringResource(
+                    when {
+                        first && tasks -> R.string.in_focus
+                        first -> R.string.idea_in_focus
+                        tasks -> R.string.kind_task
+                        else -> R.string.kind_idea
+                    },
+                ).uppercase(),
+                color = if (first) tq.accent else tq.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
+                modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
+            )
             val (title, setTitle) = rememberTyped("title:" + e.id, e.title, model.synced) { model.rename(e.id, it) }
             BasicTextField(
                 value = title, onValueChange = setTitle,
-                textStyle = TextStyle(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Medium, fontFamily = TitleFont, color = tq.ink, letterSpacing = (-0.2).sp),
+                textStyle = TextStyle(fontSize = 23.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold, fontFamily = TitleFont, color = tq.ink),
                 cursorBrush = SolidColor(tq.accent),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                 decorationBox = { inner ->
                     Box {
-                        if (title.isEmpty()) Text(stringResource(R.string.title_hint), color = tq.muted, fontSize = 26.sp, fontFamily = TitleFont)
+                        if (title.isEmpty()) Text(stringResource(R.string.title_hint), color = tq.muted, fontSize = 23.sp, fontFamily = TitleFont)
                         inner()
                     }
                 },
             )
-
-            Label(stringResource(R.string.label_checklist), e.steps.size, countText = "${e.steps.count { it.done }}/${e.steps.size}")
-            Column(Modifier.fillMaxWidth().card(RoundedCornerShape(22.dp), lift = 4.dp).padding(horizontal = 14.dp, vertical = 4.dp)) {
-                e.steps.forEachIndexed { i, s -> EditStep(e.id, s, first = i == 0, model) }
-                AddStep(first = e.steps.isEmpty()) { model.addStep(e.id, it) }
-            }
-
-            Label(stringResource(R.string.label_note), 0, showCount = false)
             val (note, setNote) = rememberTyped("note:" + e.id, e.note, model.synced) { model.setNote(e.id, it) }
             NoteField(note, setNote, typing)
 
             Label(stringResource(R.string.label_links), e.links.size)
             EditLinks(e, model, cannotOpen)
+
+            Label(stringResource(R.string.label_checklist), e.steps.size, countText = "${e.steps.count { it.done }}/${e.steps.size}")
+            Column(Modifier.fillMaxWidth()) {
+                e.steps.forEachIndexed { i, s -> EditStep(e.id, s, first = i == 0, model) }
+                AddStep(first = e.steps.isEmpty()) { model.addStep(e.id, it) }
+            }
+
+            Text(
+                stringResource(R.string.created_at, whenText(e.createdMs)) + "\n" + stringResource(R.string.edited_at, whenText(e.updatedMs)),
+                color = tq.muted, fontSize = 12.5.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 28.dp),
+            )
         }
         if (!typing) Row(
-            Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(tq.page.copy(alpha = 0f), tq.page)))
-                .navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.fillMaxWidth().background(tq.page).navigationBarsPadding().padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
         ) {
-            if (e.active) {
-                BigButton("● " + stringResource(R.string.in_focus), tq.surface2, tq.accent, Modifier.weight(1f)) {}
-            } else {
-                BigButton(stringResource(R.string.take_over), tq.accent, tq.onAccent, Modifier.weight(1f), symbol = FocusMark) { model.start(e.id); close() }
-            }
-            FinishButton(pulse = e.steps.isNotEmpty() && e.steps.all { it.done }, Modifier.weight(1f)) { model.finish(e.id); close() }
+            ActionIcon(PrevMark, null, Modifier.weight(1f).semantics { contentDescription = prevName }, enabled = !first) { open(siblings[index - 1].id) }
+            ActionIcon(FocusMark, stringResource(R.string.bar_into_focus), Modifier.weight(1f), enabled = !first) { model.takeIntoFocus(e.id) }
+            ActionIcon(if (tasks) BulbMark else TaskMark, stringResource(if (tasks) R.string.bar_to_idea else R.string.bar_to_task), Modifier.weight(1f)) { model.convert(e.id) }
+            ActionIcon(TickMark, stringResource(R.string.bar_finish), Modifier.weight(1f), tint = tq.ok, confirm = true) { leave { model.finish(e.id) } }
+            ActionIcon(NextMark, null, Modifier.weight(1f).semantics { contentDescription = nextName }, enabled = !last) { open(siblings[index + 1].id) }
         }
     }
-    if (more) {
-        ModalBottomSheet(onDismissRequest = { more = false }, containerColor = tq.surface) {
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
-                var first = true
-                // "Wartet" and "Ist noch eine Idee" are marks: they stay in the view (A45).
-                if (e.list == ListKind.FOCUS) {
-                    val waiting = e.waitingMs != null
-                    SheetAction("⏳", stringResource(if (waiting) R.string.stop_waiting else R.string.set_waiting), first = first, color = tq.ink) {
-                        more = false; model.setWaiting(e.id, !waiting)
-                    }
-                    first = false
-                }
-                if (e.parkedMs != null) {
-                    SheetAction("💡", stringResource(R.string.still_idea), first = first, color = tq.ink) {
-                        more = false; model.unpark(e.id)
-                    }
-                    first = false
-                }
-                val move = listOf(
-                    Triple(ListKind.FOCUS, "☰", R.string.move_focus),
-                    Triple(ListKind.IDEA, "💡", R.string.move_idea),
-                ).filter { it.first != e.list }
-                move.forEach { (list, icon, text) ->
-                    SheetAction(icon, stringResource(text), first = first, color = tq.ink) {
-                        more = false; model.sendTo(e.id, list); close()
-                    }
-                    first = false
-                }
-                SheetAction("🗑", stringResource(R.string.delete), first = false, color = tq.accent) {
-                    more = false; model.delete(e.id); close()
-                }
-            }
-        }
+}
+
+/** A line of the "⋯" menu: symbol and word; what is not possible here is greyed out. */
+@Composable
+private fun MenuItem(symbol: Symbol, text: String, enabled: Boolean = true, tint: Color = tq.ink, ground: Color = Color.Transparent, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(text, fontSize = 16.sp, color = if (enabled) tint else tq.muted.copy(alpha = 0.5f), fontWeight = if (ground != Color.Transparent) FontWeight.Bold else FontWeight.Normal) },
+        leadingIcon = { SymbolIcon(symbol, if (enabled) tint else tq.muted.copy(alpha = 0.5f), size = 22.dp, stroke = 1.8f) },
+        enabled = enabled, onClick = onClick,
+        modifier = Modifier.padding(horizontal = 6.dp).clip(RoundedCornerShape(12.dp)).background(ground),
+    )
+}
+
+/** A moment as the opened entry names it: "heute, 9:12", "gestern, 18:40", else the date (A48). */
+@Composable
+private fun whenText(ms: Long): String {
+    val zone = java.time.ZoneId.systemDefault()
+    val at = java.time.Instant.ofEpochMilli(ms).atZone(zone)
+    val days = java.time.temporal.ChronoUnit.DAYS.between(at.toLocalDate(), LocalToday.current)
+    val time = at.format(java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT))
+    return when (days) {
+        0L -> stringResource(R.string.today_at, time)
+        1L -> stringResource(R.string.yesterday_at, time)
+        else -> at.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG))
     }
 }
 
@@ -235,8 +277,8 @@ private fun NoteField(note: String, setNote: (String) -> Unit, keyboardUp: Boole
         textStyle = TextStyle(fontSize = 17.sp, lineHeight = 25.sp, color = tq.ink, fontFamily = TitleFont),
         cursorBrush = SolidColor(tq.accent),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-        modifier = Modifier.fillMaxWidth().card(RoundedCornerShape(22.dp), lift = 4.dp).heightIn(min = 170.dp)
-            .padding(horizontal = 18.dp, vertical = 16.dp).bringIntoViewRequester(requester),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)
+            .padding(vertical = 6.dp).bringIntoViewRequester(requester),
         decorationBox = { inner ->
             Box {
                 if (note.isEmpty()) Text(stringResource(R.string.note_hint), color = tq.muted, fontSize = 17.sp)
@@ -244,28 +286,6 @@ private fun NoteField(note: String, setNote: (String) -> Unit, keyboardUp: Boole
             }
         },
     )
-}
-
-@Composable
-private fun RoundButton(text: String, description: String, onClick: () -> Unit) {
-    Box(
-        Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = description, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Text(text, fontSize = 28.sp, color = tq.ink) }
-}
-
-@Composable
-private fun SheetAction(icon: String, text: String, first: Boolean, color: Color, onClick: () -> Unit) {
-    Column {
-        if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(tq.line))
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 62.dp).clickable(onClick = onClick).padding(horizontal = 6.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Text(icon, fontSize = 22.sp, modifier = Modifier.size(32.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            Text(text, fontSize = 18.sp, color = color)
-        }
-    }
 }
 
 /** A step to tick, reword or remove. */

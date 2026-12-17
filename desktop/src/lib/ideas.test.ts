@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { act, capture, loadSnapshot, mock, undo } from "./backend";
-import { ageLabel, bullets } from "./format";
+import { ageLabel, bullets, previewLines } from "./format";
 import { setLang } from "./i18n";
 
 describe("brainstorming an idea", () => {
@@ -24,6 +24,50 @@ describe("brainstorming an idea", () => {
     expect(idea().state).toBe("idea");
     expect(bullets(idea().note)).toHaveLength(2);
     expect((await loadSnapshot()).items.filter((i) => i.state === "idea").length).toBeGreaterThan(0);
+  });
+});
+
+describe("ideas have an order of their own (D62)", () => {
+  const ideas = () =>
+    mock
+      .snapshot()
+      .items.filter((i) => i.state === "idea")
+      .sort((a, b) => a.order - b.order)
+      .map((i) => i.title);
+
+  it("a new idea stands on top; into focus, set aside and converting move it as on the phone", async () => {
+    mock.reset();
+    await capture("Neu oben", "idea");
+    expect(ideas()[0]).toBe("Neu oben");
+    const last = ideas().at(-1)!;
+    const id = (title: string) => mock.snapshot().items.find((i) => i.title === title)!.id;
+    await act({ kind: "to_front", id: id(last) });
+    expect(ideas()[0]).toBe(last);
+    await expect(act({ kind: "to_front", id: id(last) })).rejects.toThrow();
+    await act({ kind: "to_back", id: id(last) });
+    expect(ideas().at(-1)).toBe(last);
+    const task = mock.snapshot().items.find((i) => i.state === "focus")!;
+    await act({ kind: "send_to", id: task.id, to: "idea" });
+    expect(ideas().at(-1)).toBe(task.title);
+    await act({ kind: "move_by", id: task.id, delta: -1 });
+    expect(ideas().at(-2)).toBe(task.title);
+  });
+});
+
+describe("the preview under a title (D62)", () => {
+  const steps = (...open: string[]) => open.map((text) => ({ text, done: false }));
+  it("shows the open steps with a point, else the first lines of the note", () => {
+    expect(
+      previewLines({ note: "Text", checklist: [{ text: "fertig", done: true }, ...steps("a", "b", "c")] }),
+    ).toEqual([
+      { text: "a", point: true },
+      { text: "b", point: true },
+    ]);
+    expect(previewLines({ note: "\nErste Zeile\n- Punkt\nDritte", checklist: [] })).toEqual([
+      { text: "Erste Zeile", point: false },
+      { text: "Punkt", point: true },
+    ]);
+    expect(previewLines({ note: "", checklist: [{ text: "x", done: true }] })).toEqual([]);
   });
 });
 
