@@ -4,7 +4,7 @@
   // floats over the text; a status line. One editor per item (the view keys it by id), so drafts never leak.
   // No native <select> or date picker: their pop-ups are windows of their own and would close the popover.
   import { onDestroy, tick, untrack } from "svelte";
-  import { ChevronLeft, ChevronRight, Copy, Ellipsis, GripVertical, ListTree, Plus, X } from "@lucide/svelte";
+  import { ChevronLeft, ChevronRight, Copy, Ellipsis, Eye, GripVertical, ListTree, Plus, X } from "@lucide/svelte";
   import { dateLabel, parseDay } from "../format";
   import { t } from "../i18n";
   import { listKind, listToText } from "../markdown";
@@ -13,6 +13,7 @@
   import { icons } from "../places";
   import { dropIndex, moveDelta } from "../queue";
   import { showToast } from "../toast.svelte";
+  import { closeMarq, marq, startMarq, toggleMarq, updateMarq } from "../marq.svelte";
   import { keepView, view } from "../view.svelte";
   import type { Act, Item } from "../types";
   import Chip from "./Chip.svelte";
@@ -98,6 +99,16 @@
     void run({ kind: "set_note", id: item.id, note });
   }
   onDestroy(flushNote);
+
+  // --- Marq (D65): the description rendered beside the workspace, redrawn with every change of `note`
+  //     (typing, undo, the assistant); it closes with the entry ---
+  startMarq();
+  const inMarq = $derived(marq.open === item.id);
+  $effect(() => {
+    const text = note;
+    if (untrack(() => inMarq)) updateMarq(item.id, text);
+  });
+  onDestroy(() => closeMarq(item.id));
   let editor = $state<MdEditor>();
   let caretLine = $state<number | null>(null);
 
@@ -246,6 +257,22 @@
       </button>
     </span>
     <span class="sp"></span>
+    {#if marq.available}
+      <button
+        class="act"
+        class:on={inMarq}
+        aria-pressed={inMarq}
+        title={inMarq
+          ? t("Close the preview in Marq")
+          : t("Show the description rendered in Marq, updated while you type")}
+        onclick={() => {
+          flushNote();
+          void toggleMarq(item.id, item.shown_title || item.title || t("Untitled"), note);
+        }}
+      >
+        <Eye size={14} />{t("Show in Marq")}
+      </button>
+    {/if}
     <button
       class="act"
       class:on={outline}

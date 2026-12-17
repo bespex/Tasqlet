@@ -175,10 +175,10 @@ Ziel: Beschreibung als Markdown und Liste (Checkliste oder Stichpunkte) wie in `
 Voraussetzung: Core-Teil von INHALT (`markdown.rs`, `SetChecklist`)
 
 - [x] Brücke: Snapshot mit `shown_title` und `preview` aus dem Core, Aktion `set_checklist`; „Danach“ zeigt die Vorschau des Core; Mock in `mock-markdown.ts`.
-- [~] Arbeitsbereich: obere Leiste (Art, Stelle, ‹ ›, Gliederung, In Marq zeigen, Aktionen), Abschnitte Beschreibung, Liste, Arbeitsmittel als Felder, zwei Statuszeilen; Liste links mit drei Dichten, ohne Fokus und ohne Schnellaktionen. Gebaut bis auf „In Marq zeigen“ (`ElaborateView`, `ElabEditor`, `view.svelte.ts`).
+- [~] Arbeitsbereich: obere Leiste (Art, Stelle, ‹ ›, Gliederung, In Marq zeigen, Aktionen), Abschnitte Beschreibung, Liste, Arbeitsmittel als Felder, zwei Statuszeilen; Liste links mit drei Dichten, ohne Fokus und ohne Schnellaktionen. Gebaut bis auf „In Marq zeigen“ (`ElaborateView`, `ElabEditor`, `view.svelte.ts`). Eigenes Symbol und Name der Ansicht, Einstieg im Kopf neben dem Umschalter und an Karte und Zeilen (D66).
 - [x] Beschreibung als Markdown-Editor mit leiser Hervorhebung, Listen fortsetzen, `Tab`, `/`-Menü, Einfügen als Markdown-Liste; schwebende Gliederung ab drei Überschriften.
 - [x] Liste: Umschalter Liste ↔ Markdown, Speichern mit `set_checklist` und Meldung; Kopieren als Markdown.
-- [ ] „In Marq zeigen“ (statt „Öffnen mit …“, 2026-12-17): nur Marq, ohne Datei über `marq --stdin`, Knopf nur bei erkanntem Marq; wartet auf die Erweiterung von Marq (Auftrag in `Qiew/.scratch/prompts/marq-stdin-live-vorschau.md`).
+- [~] „In Marq zeigen“ (statt „Öffnen mit …“, D65): gebaut (`src-tauri/src/marq.rs`, `src/lib/marq.svelte.ts`, Knopf in der oberen Leiste des Arbeitsbereichs). Erkennung über `marq --help` (enthält `--stdin`), einmal je Start; Kindprozess `marq --stdin --title …`, jede Änderung der Beschreibung als Dokument mit NUL; Eintrag schließen, anderer Eintrag, Beenden → stdin zu. Der Knopf schaltet: zweiter Klick schließt die Vorschau. Abnahme mit Marq 0.18 steht aus (noch nicht installiert).
 - [x] Popover: drei Dichten für „Danach“ (ein Umschalter `DensitySwitch` für Popover und Arbeitsbereich), Karte mit Beschreibung als Textfeld und Liste mit Umschalter; Symbole der Ziele (◉, Danach, 💡).
 - [x] Hinweis beim ersten Auftreten einer Konfliktkopie (INHALT 4.8): Snapshot trägt `conflict` aus dem Core, einmaliger Hinweis im Popover („Ansehen“ öffnet den Eintrag, „Verstanden“), Bestätigung je Gerät gemerkt; Marke „Konfliktkopie“ an der Beschreibung im Arbeitsbereich.
 

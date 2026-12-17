@@ -84,6 +84,8 @@ function shift<T extends { id: string }>(list: T[], id: string, delta: number) {
 /** Mock values for the browser preview and for tests. */
 export const mock = {
   schemaVersion: 1,
+  /** The entry whose Marq preview the browser preview pretends to show. */
+  marqOpen: null as string | null,
   snapshot: () => {
     const copy = structuredClone(preview.snapshot);
     rankResources(copy.items);
@@ -789,4 +791,34 @@ export async function syncNow(): Promise<void> {
 export async function watchSyncActivity(onChange: () => void): Promise<() => void> {
   if (!inTauri()) return () => {};
   return listen("sync-activity", onChange);
+}
+
+// --- "Show in Marq" (D65): the description rendered by Marq over its stdin ---
+
+/** Marq 0.18 or later is installed (it offers `--stdin`). The preview pretends it is. */
+export async function marqAvailable(): Promise<boolean> {
+  return inTauri() ? invoke<boolean>("marq_available") : true;
+}
+
+/** Opens the preview of `id`, or closes it when it is open; resolves to whether it is open now. */
+export async function marqToggle(id: string, title: string, note: string): Promise<boolean> {
+  if (!inTauri()) return (mock.marqOpen = mock.marqOpen === id ? null : id) !== null;
+  return invoke<boolean>("marq_toggle", { id, title, note });
+}
+
+/** Sends the new description, if the preview of `id` is open. */
+export async function marqUpdate(id: string, note: string): Promise<void> {
+  if (inTauri()) await invoke("marq_update", { id, note });
+}
+
+/** Closes the preview. */
+export async function marqClose(): Promise<void> {
+  if (inTauri()) await invoke("marq_close");
+  else mock.marqOpen = null;
+}
+
+/** Calls `onClosed` with the entry when the user closed Marq's window. */
+export async function watchMarqClosed(onClosed: (id: string) => void): Promise<() => void> {
+  if (!inTauri()) return () => {};
+  return listen<string>("marq-closed", (e) => onClosed(e.payload));
 }

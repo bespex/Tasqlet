@@ -455,6 +455,8 @@
       onpin={togglePin}
       {pausing}
       onpause={togglePause}
+      working={!!elab}
+      onwork={() => (elab ? closeElab() : openElab(elabTarget() ?? items.find((i) => i.state !== "done")?.id))}
       onsettings={() => {
         searching = false;
         // In the app the settings are a window of their own; the browser preview shows them here

@@ -16,6 +16,7 @@ mod data;
 mod hotkey;
 mod i18n;
 mod instance;
+mod marq;
 mod mcp;
 mod open;
 mod platform;
@@ -135,6 +136,7 @@ pub fn run() {
     let app = tauri::Builder::default()
         .plugin(hotkey::plugin())
         .manage(data)
+        .manage(marq::Marq::default())
         .invoke_handler(tauri::generate_handler![
             schema_version,
             snapshot,
@@ -169,7 +171,11 @@ pub fn run() {
             sync_setup::sync_remove,
             sync_setup::sync_pair,
             sync_run::sync_activity,
-            sync_run::sync_now
+            sync_run::sync_now,
+            marq::marq_available,
+            marq::marq_toggle,
+            marq::marq_update,
+            marq::marq_close
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
@@ -219,7 +225,10 @@ pub fn run() {
         RunEvent::ExitRequested {
             code: None, api, ..
         } => api.prevent_exit(),
-        RunEvent::Exit => app.state::<data::Data>().flush(),
+        RunEvent::Exit => {
+            app.state::<marq::Marq>().close();
+            app.state::<data::Data>().flush();
+        }
         _ => {}
     });
 }

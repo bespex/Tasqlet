@@ -1,10 +1,10 @@
 <script lang="ts">
   // The card in focus (D20, D62): #1 of "In view" or of the ideas. A small mark ("In focus", "Idea in
-  // focus"), badge and title, then description, list (D64) and resources, and at the foot the verbs as labelled
-  // buttons, as Maillet shows them on an opened mail: convert on the left, elaborate in the middle, delete,
+  // focus") with the workspace symbol at its right (D66), badge and title, then description, list (D64) and resources, and at the foot the verbs as labelled
+  // buttons, as Maillet shows them on an opened mail: convert on the left, delete,
   // set aside and Done on the right.
   import { onDestroy, tick, untrack } from "svelte";
-  import { Check, File, Link, Mail, Maximize2, Plus, Trash2 } from "@lucide/svelte";
+  import { Check, File, Link, Mail, Plus, Trash2 } from "@lucide/svelte";
   import { dateLabel } from "../format";
   import { t } from "../i18n";
   import { mergeNote } from "../note";
@@ -192,6 +192,14 @@
   <div class="mark">
     {#if idea}<icons.idea size={12} />{t("Idea in focus")}{:else}<icons.now size={12} />{t("In focus")}{/if}
     {#if item.date}<span class="date" title={t("Only noted, no reminder")}>{dateLabel(item.date)}</span>{/if}
+    <button
+      class="work"
+      title={withKey(t("Open in the workspace"), "Ctrl+E")}
+      aria-label={t("Open in the workspace")}
+      onclick={onelaborate}
+    >
+      <icons.work size={15} />
+    </button>
   </div>
   <div class="top">
     {#if !renaming}
@@ -308,10 +316,6 @@
       {#if idea}<icons.then size={14} />{t("Is a task")}{:else}<icons.idea size={14} />{t("Is an idea")}{/if}
     </button>
     <span class="sp"></span>
-    <button class="act quiet" title={withKey(t("Elaborate"), "Ctrl+E")} onclick={onelaborate}>
-      <Maximize2 size={14} />{t("Elaborate")}
-    </button>
-    <span class="sp"></span>
     <button
       class="act quiet"
       class:sure
@@ -342,6 +346,24 @@
     font-weight: 700;
     letter-spacing: 1.3px;
     text-transform: uppercase;
+    color: var(--sx-accent-ink);
+  }
+  .mark .work {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    margin: -6px -6px -6px auto;
+    border: 0;
+    border-radius: var(--sx-radius-m);
+    background: none;
+    color: var(--sx-ink-2);
+  }
+  .mark .date + .work {
+    margin-left: 6px;
+  }
+  .mark .work:hover {
+    background: var(--sx-hover);
     color: var(--sx-accent-ink);
   }
   .mark .date {

@@ -428,4 +428,14 @@ export const de: Record<string, string> = {
   "Conflict copy": "Konfliktkopie",
   "Two devices changed this description at the same time; the other text is below “--- Konflikt vom … ---”.":
     "Zwei Geräte haben diese Beschreibung gleichzeitig geändert; der andere Text steht unter „--- Konflikt vom … ---“.",
+  // Marq (D65)
+  "Show in Marq": "In Marq zeigen",
+  "Close the preview in Marq": "Vorschau in Marq schließen",
+  "Show the description rendered in Marq, updated while you type":
+    "Beschreibung gerendert in Marq zeigen, beim Tippen aktuell",
+  // Workspace symbol (D66)
+  Workspace: "Arbeitsbereich",
+  "Workspace: write on all tasks and ideas": "Arbeitsbereich: alle Aufgaben und Ideen bearbeiten",
+  "Open in the workspace": "Im Arbeitsbereich öffnen",
+  "Filter and view": "Filter und Ansicht",
 };

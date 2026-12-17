@@ -123,6 +123,7 @@ Checkliste und Stichpunkte lassen sich als Text bearbeiten. Das Lesen ist für b
   - Nur Marq wird unterstützt. Ist Marq nicht installiert oder kann es die Übergabe noch nicht, gibt es den Knopf nicht. Kein frei wählbarer Betrachter, keine Einstellung.
   - Tasqlet legt keine Datei an. Es startet Marq mit `--stdin` und schickt die Beschreibung über die Leitung, bei jeder Änderung neu; Marq zeichnet mit (Live-Vorschau).
   - Schließt der Eintrag, schließt Tasqlet die Leitung, und Marq schließt sein Fenster. Es bleibt nichts zurück, auch nicht nach einem Absturz.
+  - Der Knopf schaltet die Vorschau ein und aus; es gibt höchstens eine. Schließt der Nutzer das Fenster von Marq, ist die Vorschau einfach zu, ohne Meldung.
   - Die Erweiterung von Marq ist beim Projekt Qiew beauftragt (`Qiew/.scratch/prompts/marq-stdin-live-vorschau.md`).
 - **Wo:** In der Karte im Popover bleibt die Beschreibung ein Textfeld. Den vollen Editor gibt es im Arbeitsbereich.
 - **Vorschau in der Liste:** in drei Dichten (4.11). Markdown wird für die Vorschau entfernt (Überschrift ohne `#`, Hervorhebung ohne `**`, Links nur als Text). Aufzählungspunkte bleiben als Punkt.

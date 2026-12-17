@@ -126,6 +126,7 @@ Browser-Vorschau prüfen.
 | `../crates/tasqlet-core/src/settings.rs`, `src-tauri/src/prefs.rs`, `autostart.rs` | `settings.json` (Sprache, Popover-Position, Fensterform und Seite, `appearance`), Befehle der Einstellungen, Autostart-Eintrag |
 | `src-tauri/src/hotkey.rs`, `src/lib/keys.ts` | Globale Taste zum Ein-/Ausblenden (X11, D36); Tastenkombinationen aufnehmen und anzeigen |
 | `src-tauri/src/open.rs` | Befehle `open_resource`, `open_all`: `xdg-open`, `used_at` setzen (D30) |
+| `src-tauri/src/marq.rs`, `src/lib/marq.svelte.ts` | „In Marq zeigen“ (D65): Marq erkennen (`marq --help`), Vorschau als Kindprozess `marq --stdin`, Beschreibung je Änderung mit NUL über stdin, Ereignis `marq-closed` |
 | `src-tauri/src/search.rs` | Befehl `search` (Treffer im Snapshot-Format) |
 | `src-tauri/src/capture.rs` | Befehle `parse_quick`, `capture`, `undo` für die Schnelleingabe |
 | `src-tauri/src/data.rs` | `Session` der App, Speichern im Hintergrund, Neuladen bei Änderung von außen, Ereignis `store-changed` |

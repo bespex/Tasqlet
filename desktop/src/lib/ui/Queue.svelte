@@ -4,7 +4,7 @@
   // I takes into focus, E finishes, Del deletes, Alt+↑/↓ move. Sorting by pointer goes through the grip
   // (no HTML5 drag and drop, which WebKitGTK handles badly).
   import { tick } from "svelte";
-  import { Check, Link, Maximize2 } from "@lucide/svelte";
+  import { Check, Link } from "@lucide/svelte";
   import { short } from "../text";
   import { convertMessage, finishOutcome, type Follow } from "../finish";
   import { t } from "../i18n";
@@ -201,11 +201,11 @@
       {#snippet tools()}
         <button
           class="ib"
-          title={withKey(t("Elaborate"), "Enter")}
-          aria-label={t("Elaborate")}
+          title={withKey(t("Open in the workspace"), "Enter")}
+          aria-label={t("Open in the workspace")}
           onclick={(e) => (e.stopPropagation(), onelaborate(item.id))}
         >
-          <Maximize2 size={15} />
+          <icons.work size={15} />
         </button>
         <button
           class="ib"

@@ -1,7 +1,7 @@
 <script lang="ts">
-  // The workspace (docs/INHALT.md 3.3, D64): the popover gets twice as wide; on the left all open entries by
-  // list with a filter and three densities, on the right the editor of the chosen one. Nothing is ticked or
-  // brought into focus here: the left side only picks. Ctrl+E, Esc or the × close it.
+  // The workspace (docs/INHALT.md 3.3, D64, D66): the popover gets twice as wide. On the left its symbol and name,
+  // a small toolbar with filter and density, and all open entries by list; on the right the editor of the chosen
+  // one. Nothing is ticked or brought into focus here: the left side only picks. Ctrl+E, Esc or the × close it.
   import { Search, X } from "@lucide/svelte";
   import { t } from "../i18n";
   import { icons } from "../places";
@@ -81,7 +81,8 @@
 
 <div class="sw">
   <aside class="left sx-chrome" aria-label={t("Ideas & tasks")}>
-    <div class="tools">
+    <div class="vh"><icons.work size={16} /><b>{t("Workspace")}</b></div>
+    <div class="tools" role="toolbar" aria-label={t("Filter and view")}>
       <label class="find">
         <Search size={13} />
         <input
@@ -165,12 +166,29 @@
     border-right: 1px solid var(--sx-chrome-divider);
     background: var(--sx-bg);
   }
+  /* The name of the view with its symbol (D66), level with the top bar on the right. */
+  .vh {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 42px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--sx-line-strong);
+    font-size: 13.5px;
+    color: var(--sx-accent-ink);
+  }
+  .vh b {
+    color: var(--sx-ink);
+    font-weight: 600;
+  }
+  /* A small toolbar below it: filter and density. */
   .tools {
     flex: none;
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 8px 8px 6px;
+    padding: 5px 8px;
     border-bottom: 1px solid var(--sx-line);
   }
   .find {
@@ -179,7 +197,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    height: 28px;
+    height: 26px;
     padding: 0 8px;
     border: 1px solid var(--sx-line-strong);
     border-radius: var(--sx-radius-m);

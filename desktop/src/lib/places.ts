@@ -1,6 +1,15 @@
 // Where an item can be (D45, names D53): every place has one symbol. It marks the place and sits on every action
 // that moves an item there, so the same thing always looks the same. Components take icons from here.
-import { CircleCheckBig, CircleDot, Focus, Lightbulb, ListEnd, ListOrdered, ListStart } from "@lucide/svelte";
+import {
+  CircleCheckBig,
+  CircleDot,
+  Focus,
+  Lightbulb,
+  ListEnd,
+  ListOrdered,
+  ListStart,
+  NotebookPen,
+} from "@lucide/svelte";
 import { t } from "./i18n";
 import type { Item } from "./types";
 
@@ -8,7 +17,7 @@ import type { Item } from "./types";
 export type Place = "now" | "then" | "idea" | "done";
 type Icon = typeof CircleDot;
 
-export const icons: Record<Place, Icon> & { view: Icon; next: Icon; end: Icon } = {
+export const icons: Record<Place, Icon> & { view: Icon; next: Icon; end: Icon; work: Icon } = {
   now: CircleDot,
   then: ListOrdered,
   idea: Lightbulb,
@@ -19,6 +28,8 @@ export const icons: Record<Place, Icon> & { view: Icon; next: Icon; end: Icon } 
   next: ListStart,
   /** To the end of "Then". */
   end: ListEnd,
+  /** The workspace (D64, D66): all tasks and ideas, one of them open for writing. */
+  work: NotebookPen,
 };
 
 export function placeName(place: Place): string {

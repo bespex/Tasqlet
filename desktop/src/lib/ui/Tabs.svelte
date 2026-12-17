@@ -6,6 +6,7 @@
   import { Coffee, Pin, Settings } from "@lucide/svelte";
   import { t } from "../i18n";
   import { withKey } from "../keys";
+  import { icons } from "../places";
   import Logo from "./Logo.svelte";
 
   type Tab = { id: string; label: string; count?: number; icon?: typeof Pin };
@@ -21,6 +22,8 @@
     onpin,
     pausing = false,
     onpause,
+    working = false,
+    onwork,
   }: {
     tabs: Tab[];
     active: string;
@@ -33,26 +36,44 @@
     /** The coffee break is shown. */
     pausing?: boolean;
     onpause?: () => void;
+    /** The workspace is open (D66). */
+    working?: boolean;
+    /** Opens the workspace: all tasks and ideas for writing; its symbol sits beside the switch. */
+    onwork?: () => void;
   } = $props();
 </script>
 
 <div class="tabs sx-chrome">
   <div class="left"><Logo open={searching} onclick={onsearch} /></div>
-  <div class="switch" role="tablist">
-    {#each tabs as tab, i (tab.id)}
+  <div class="mid">
+    <div class="switch" role="tablist">
+      {#each tabs as tab, i (tab.id)}
+        <button
+          class="tab"
+          title={withKey(tab.label, `Ctrl+${i + 1}`)}
+          class:on={tab.id === active}
+          role="tab"
+          aria-selected={tab.id === active}
+          onclick={() => onselect(tab.id)}
+        >
+          {#if tab.icon}<tab.icon size={15} />{/if}
+          {tab.label}
+          {#if tab.count !== undefined}<span class="n">{tab.count}</span>{/if}
+        </button>
+      {/each}
+    </div>
+    {#if onwork}
       <button
-        class="tab"
-        title={withKey(tab.label, `Ctrl+${i + 1}`)}
-        class:on={tab.id === active}
-        role="tab"
-        aria-selected={tab.id === active}
-        onclick={() => onselect(tab.id)}
+        class="ib"
+        class:on={working}
+        aria-pressed={working}
+        title={withKey(t("Workspace: write on all tasks and ideas"), "Ctrl+E")}
+        aria-label={t("Workspace")}
+        onclick={onwork}
       >
-        {#if tab.icon}<tab.icon size={15} />{/if}
-        {tab.label}
-        {#if tab.count !== undefined}<span class="n">{tab.count}</span>{/if}
+        <icons.work size={16} />
       </button>
-    {/each}
+    {/if}
   </div>
   <div class="right">
     {#if onpause}
@@ -108,6 +129,11 @@
   }
   .right {
     justify-content: flex-end;
+  }
+  .mid {
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
   /* One rail for the views: what belongs together, set off from the logo and the tools. */
   .switch {
