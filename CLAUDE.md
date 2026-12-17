@@ -7,6 +7,7 @@ Ein Repository für den Desktop und Android.
 | `crates/` | gemeinsamer Rust-Code: `tasqlet-core` (Domäne), `tasqlet-sync` (Abgleich) |
 | `desktop/` | Tauri-App (Linux-Tray), siehe `desktop/CLAUDE.md` |
 | `android/` | Android-App, siehe `android/CLAUDE.md` |
+| `docs/` | Konzepte für beide Apps: `INHALT.md` (Beschreibung und Checkliste) |
 
 - Vor der Arbeit die `CLAUDE.md` der betroffenen App lesen; Roadmap, TODO und Entscheidungen liegen je App dort.
 - Eine Änderung an `crates/` trifft beide Apps: beide prüfen.
