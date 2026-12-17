@@ -14,6 +14,7 @@ use tasqlet_core::jira::{self, JiraProjects};
 use tasqlet_core::markdown::preview_lines;
 use tasqlet_core::settings::{SETTINGS_FILE, Settings};
 use tasqlet_core::storage::{self, LoadError, Saver, Storage, Watcher};
+use tasqlet_core::sync::has_conflict_copy;
 use tasqlet_core::{Action, Error, Id, SCHEMA_VERSION, Session, State, Store, title_icon};
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -196,6 +197,8 @@ impl Data {
                 // up to two lines of preview; the density of the list decides how many it uses.
                 json["shown_title"] = it.effective_title().into();
                 json["preview"] = serde_json::to_value(preview_lines(it, 2)).unwrap_or_default();
+                // A conflict copy not merged yet (INHALT 4.8): the first one brings a hint, each one a mark.
+                json["conflict"] = has_conflict_copy(&it.note).into();
                 if let Some((icon, rest)) = title_icon(&it.title) {
                     json["icon"] = icon.into();
                     json["icon_title"] = rest.into();
@@ -411,10 +414,29 @@ mod tests {
             .unwrap();
         let it = &data.snapshot(None)["items"][0];
         assert_eq!(it["shown_title"], "Plan");
+        assert_eq!(it["conflict"], false);
         assert_eq!(
             it["preview"],
             json!([{ "text": "offen", "point": true }, { "text": "zweite Zeile", "point": false }])
         );
+    }
+
+    #[test]
+    fn snapshot_marks_a_conflict_copy() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = Data::open(dir.path().to_path_buf()).unwrap();
+        let mut item = NewItem::new("Bericht");
+        item.note = "neu\n\n--- Konflikt vom 2026-12-17 09:00 UTC ---\nalt".into();
+        data.session()
+            .apply(
+                Action::Add {
+                    item,
+                    target: Target::Idea,
+                },
+                Utc::now(),
+            )
+            .unwrap();
+        assert_eq!(data.snapshot(None)["items"][0]["conflict"], true);
     }
 
     #[test]

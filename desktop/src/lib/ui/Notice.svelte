@@ -9,7 +9,18 @@
     warn = false,
     action,
     onaction,
-  }: { title: string; text: string; warn?: boolean; action?: string; onaction?: () => void } = $props();
+    dismiss,
+    ondismiss,
+  }: {
+    title: string;
+    text: string;
+    warn?: boolean;
+    action?: string;
+    onaction?: () => void;
+    /** A second, quiet button that only closes the hint ("Got it"). */
+    dismiss?: string;
+    ondismiss?: () => void;
+  } = $props();
 </script>
 
 <div class="notice" class:warn role={warn ? "alert" : "note"}>
@@ -19,7 +30,12 @@
   <div class="tx">
     <b>{title}</b>
     <p>{text}</p>
-    {#if action && onaction}<button class="btn" onclick={onaction}>{action}</button>{/if}
+    {#if (action && onaction) || (dismiss && ondismiss)}
+      <div class="btns">
+        {#if action && onaction}<button class="btn" onclick={onaction}>{action}</button>{/if}
+        {#if dismiss && ondismiss}<button class="btn quiet" onclick={ondismiss}>{dismiss}</button>{/if}
+      </div>
+    {/if}
   </div>
 </div>
 
@@ -53,6 +69,15 @@
   }
   p {
     margin: 0;
+  }
+  .btns {
+    display: flex;
+    gap: 8px;
+  }
+  .btn.quiet {
+    border-color: transparent;
+    background: none;
+    color: var(--sx-ink-2);
   }
   .btn {
     justify-self: start;

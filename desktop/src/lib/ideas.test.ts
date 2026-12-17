@@ -186,3 +186,16 @@ describe("elaboration helpers", () => {
     expect(mock.snapshot().items.find((i) => i.id === item.id)!.checklist).toHaveLength(item.checklist.length - 1);
   });
 });
+
+describe("conflict copy", () => {
+  it("is marked on the entry while the line is there, and gone once it is merged", async () => {
+    mock.reset();
+    await capture("Bericht", "idea");
+    const item = () => mock.snapshot().items.find((i) => i.title === "Bericht")!;
+    expect(item().conflict).toBe(false);
+    await act({ kind: "set_note", id: item().id, note: "neu\n\n--- Konflikt vom 2026-12-17 09:00 UTC ---\nalt" });
+    expect(item().conflict).toBe(true);
+    await act({ kind: "set_note", id: item().id, note: "neu und alt" });
+    expect(item().conflict).toBe(false);
+  });
+});

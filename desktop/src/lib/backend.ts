@@ -90,6 +90,7 @@ export const mock = {
     for (const it of copy.items) {
       it.shown_title = shownTitle(it);
       it.preview = previewLines(it);
+      it.conflict = /^--- Konflikt vom .* ---\s*$/m.test(it.note);
     }
     return copy;
   },

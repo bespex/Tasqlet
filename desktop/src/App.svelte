@@ -40,6 +40,7 @@
   import { runText } from "./lib/sync";
   import Notice from "./lib/ui/Notice.svelte";
   import DensitySwitch from "./lib/ui/DensitySwitch.svelte";
+  import { confirmHint, hints } from "./lib/view.svelte";
   import ElaborateView from "./lib/ui/ElaborateView.svelte";
   import QuickEntry from "./lib/ui/QuickEntry.svelte";
   import SettingsView from "./lib/ui/SettingsView.svelte";
@@ -64,6 +65,8 @@
   const preview = !inTauri();
 
   const items = $derived(snapshot?.items ?? []);
+  /** The first entry with a conflict copy, for the one-time hint (INHALT 4.8). */
+  const conflicted = $derived(items.find((i) => i.conflict && i.state !== "done"));
   const doneToday = $derived(snapshot?.done_today ?? 0);
   const focus = $derived(items.filter((i) => i.state === "focus").sort((a, b) => a.order - b.order));
   const ideas = $derived(items.filter((i) => i.state === "idea").sort((a, b) => a.order - b.order));
@@ -467,6 +470,21 @@
         text={t(
           "Tasqlet lives in the tray, but this desktop shows no tray icons. On GNOME, install the “AppIndicator and KStatusNotifierItem Support” extension; until then Tasqlet opens as a window.",
         )}
+      />
+    {/if}
+    {#if conflicted && !hints.conflict}
+      <Notice
+        title={t("Conflict copy in “{title}”", { title: conflicted.shown_title || conflicted.title || t("Untitled") })}
+        text={t(
+          "Two devices changed this description at the same time. Nothing is lost: the newer text stays on top, the other one follows below the line “--- Konflikt vom … ---”. Keep what you need and delete that line and the text below it. This hint comes only once.",
+        )}
+        action={t("Show")}
+        onaction={() => {
+          confirmHint("conflict");
+          openElab(conflicted.id);
+        }}
+        dismiss={t("Got it")}
+        ondismiss={() => confirmHint("conflict")}
       />
     {/if}
     {#if snapshot?.load_error}

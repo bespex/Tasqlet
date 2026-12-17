@@ -119,11 +119,11 @@ Checkliste und Stichpunkte lassen sich als Text bearbeiten. Das Lesen ist für b
   - Enter setzt Listen in Ebene und Art fort.
   - `Tab` und `⇧Tab` rücken ein und aus.
   - Eingefügter strukturierter Text wird zu Markdown-Listen.
-- **Gerenderte Ansicht** gibt es in Tasqlet nicht (4.7). Stattdessen gibt es **„Öffnen mit …“** an der Beschreibung:
-  - In den Einstellungen wählt der Nutzer einen Markdown-Betrachter. Ist Marq installiert, ist es vorgeschlagen.
-  - Tasqlet schreibt die Beschreibung in eine Datei in einem privaten Ordner, etwa `$XDG_RUNTIME_DIR/tasqlet/`, nur für den Nutzer lesbar, nie in den Datenordner oder `/tmp`.
-  - Dann öffnet es die Datei mit dem gewählten Betrachter. Marq folgt Änderungen an der Datei von selbst, so wird es eine Live-Vorschau neben dem Editor.
-  - Die Datei wird beim Schließen des Eintrags gelöscht.
+- **Gerenderte Ansicht** gibt es in Tasqlet nicht (4.7). Stattdessen gibt es **„In Marq zeigen“** an der Beschreibung (2026-12-17, ersetzt „Öffnen mit …“):
+  - Nur Marq wird unterstützt. Ist Marq nicht installiert oder kann es die Übergabe noch nicht, gibt es den Knopf nicht. Kein frei wählbarer Betrachter, keine Einstellung.
+  - Tasqlet legt keine Datei an. Es startet Marq mit `--stdin` und schickt die Beschreibung über die Leitung, bei jeder Änderung neu; Marq zeichnet mit (Live-Vorschau).
+  - Schließt der Eintrag, schließt Tasqlet die Leitung, und Marq schließt sein Fenster. Es bleibt nichts zurück, auch nicht nach einem Absturz.
+  - Die Erweiterung von Marq ist beim Projekt Qiew beauftragt (`Qiew/.scratch/prompts/marq-stdin-live-vorschau.md`).
 - **Wo:** In der Karte im Popover bleibt die Beschreibung ein Textfeld. Den vollen Editor gibt es im Arbeitsbereich.
 - **Vorschau in der Liste:** in drei Dichten (4.11). Markdown wird für die Vorschau entfernt (Überschrift ohne `#`, Hervorhebung ohne `**`, Links nur als Text). Aufzählungspunkte bleiben als Punkt.
 
@@ -153,9 +153,9 @@ Checkliste und Stichpunkte lassen sich als Text bearbeiten. Das Lesen ist für b
 6. **Brainstorm (D32)** hängt einen Stichpunkt an die Liste an, nicht mehr `- …` an die Notiz; ein Link wird weiter Arbeitsmittel.
    - Die KI legt bei Ideen Stichpunkte als Punkte der Liste an, nicht in der Notiz (ändert D51).
    - Vorhandene Ideen mit `- …` in der Notiz bleiben, wie sie sind; das ist gültiges Markdown.
-7. **Gerenderte Ansicht:** In der App gibt es nur Markdown, aus Gründen der Einheitlichkeit, also keine gerenderte Fassung in Tasqlet. Dazu kommt „Öffnen mit …“:
-   - Der Nutzer stellt einen beliebigen Markdown-Betrachter ein.
-   - Marq wird erkannt und vorgeschlagen, wenn es installiert ist.
+7. **Gerenderte Ansicht:** In der App gibt es nur Markdown, aus Gründen der Einheitlichkeit, also keine gerenderte Fassung in Tasqlet. Dazu kommt „In Marq zeigen“ (3.3):
+   - Nur Marq, ohne Datei, über `marq --stdin` (2026-12-17; ersetzt den frei wählbaren Betrachter mit Datei im privaten Ordner).
+   - Ohne passendes Marq gibt es den Knopf nicht.
 8. **Gleichzeitiges Schreiben:** Die Konfliktkopie bleibt, ein Zusammenführen nach Absätzen kommt erst, wenn sie im Alltag stört. Erscheint zum ersten Mal eine Konfliktkopie, erklärt ein Hinweis, was sie ist und was zu tun ist. Der Nutzer bestätigt ihn, danach erscheint er nicht wieder.
 9. **Eintrag ohne Titel:** Es gilt die erste nicht leere Zeile der Beschreibung ohne die Markdown-Zeichen am Anfang (`#`, `-`, `*`, `[ ]`, `>`) und ohne Hervorhebung (`**`, `_`), überall, wo ein Titel fehlt. Ist auch die Beschreibung leer, gilt der erste Punkt der Liste (2026-12-17), damit eine Idee aus reinen Stichpunkten einen Namen hat.
 10. **KI:** Ihre Rolle beim neuen Inhalt wird später geklärt. Vorgemerkt ist: Darf sie die Beschreibung umschreiben oder gliedern, nicht nur ergänzen, und die Checkliste als Markdown setzen?

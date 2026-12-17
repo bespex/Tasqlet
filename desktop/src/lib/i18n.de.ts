@@ -419,4 +419,13 @@ export const de: Record<string, string> = {
   Task: "Aufgabe",
   "Ticked as a task": "Als Aufgabe abgehakt",
   "Title, description and list copied as Markdown": "Titel, Beschreibung und Liste als Markdown kopiert",
+  // Conflict copy (INHALT 4.8)
+  "Conflict copy in “{title}”": "Konfliktkopie in „{title}“",
+  "Two devices changed this description at the same time. Nothing is lost: the newer text stays on top, the other one follows below the line “--- Konflikt vom … ---”. Keep what you need and delete that line and the text below it. This hint comes only once.":
+    "Zwei Geräte haben diese Beschreibung gleichzeitig geändert. Es geht nichts verloren: Der neuere Text steht oben, der andere folgt unter der Zeile „--- Konflikt vom … ---“. Behalte, was du brauchst, und lösche diese Zeile mit dem Text darunter. Dieser Hinweis erscheint nur einmal.",
+  Show: "Ansehen",
+  "Got it": "Verstanden",
+  "Conflict copy": "Konfliktkopie",
+  "Two devices changed this description at the same time; the other text is below “--- Konflikt vom … ---”.":
+    "Zwei Geräte haben diese Beschreibung gleichzeitig geändert; der andere Text steht unter „--- Konflikt vom … ---“.",
 };

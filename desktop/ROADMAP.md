@@ -175,12 +175,12 @@ Ziel: Beschreibung als Markdown und Liste (Checkliste oder Stichpunkte) wie in `
 Voraussetzung: Core-Teil von INHALT (`markdown.rs`, `SetChecklist`)
 
 - [x] Brücke: Snapshot mit `shown_title` und `preview` aus dem Core, Aktion `set_checklist`; „Danach“ zeigt die Vorschau des Core; Mock in `mock-markdown.ts`.
-- [~] Arbeitsbereich: obere Leiste (Art, Stelle, ‹ ›, Gliederung, Öffnen mit, Aktionen), Abschnitte Beschreibung, Liste, Arbeitsmittel als Felder, zwei Statuszeilen; Liste links mit drei Dichten, ohne Fokus und ohne Schnellaktionen. Gebaut bis auf „Öffnen mit“ (`ElaborateView`, `ElabEditor`, `view.svelte.ts`).
+- [~] Arbeitsbereich: obere Leiste (Art, Stelle, ‹ ›, Gliederung, In Marq zeigen, Aktionen), Abschnitte Beschreibung, Liste, Arbeitsmittel als Felder, zwei Statuszeilen; Liste links mit drei Dichten, ohne Fokus und ohne Schnellaktionen. Gebaut bis auf „In Marq zeigen“ (`ElaborateView`, `ElabEditor`, `view.svelte.ts`).
 - [x] Beschreibung als Markdown-Editor mit leiser Hervorhebung, Listen fortsetzen, `Tab`, `/`-Menü, Einfügen als Markdown-Liste; schwebende Gliederung ab drei Überschriften.
 - [x] Liste: Umschalter Liste ↔ Markdown, Speichern mit `set_checklist` und Meldung; Kopieren als Markdown.
-- [ ] „Öffnen mit …“: Betrachter in den Einstellungen, Marq erkennen, Datei in `$XDG_RUNTIME_DIR/tasqlet/`, beim Schließen löschen.
+- [ ] „In Marq zeigen“ (statt „Öffnen mit …“, 2026-12-17): nur Marq, ohne Datei über `marq --stdin`, Knopf nur bei erkanntem Marq; wartet auf die Erweiterung von Marq (Auftrag in `Qiew/.scratch/prompts/marq-stdin-live-vorschau.md`).
 - [x] Popover: drei Dichten für „Danach“ (ein Umschalter `DensitySwitch` für Popover und Arbeitsbereich), Karte mit Beschreibung als Textfeld und Liste mit Umschalter; Symbole der Ziele (◉, Danach, 💡).
-- [ ] Hinweis beim ersten Auftreten einer Konfliktkopie (INHALT 4.8).
+- [x] Hinweis beim ersten Auftreten einer Konfliktkopie (INHALT 4.8): Snapshot trägt `conflict` aus dem Core, einmaliger Hinweis im Popover („Ansehen“ öffnet den Eintrag, „Verstanden“), Bestätigung je Gerät gemerkt; Marke „Konfliktkopie“ an der Beschreibung im Arbeitsbereich.
 
 Prüfung: Eine Checkliste als Markdown umgestellt und zurück behält die IDs (Abgleich mit dem Handy zeigt keine Doppelten); Vorschau und Titel ohne Markdown-Zeichen in allen Listen; Bildschirmfotos der Vorschau gegen den Dummy.
 

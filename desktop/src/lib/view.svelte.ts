@@ -33,3 +33,25 @@ export function keepView() {
 
 /** List or Markdown, per entry, for this session (INHALT 3.3). */
 export const listMode = $state<Record<string, "list" | "md">>({});
+
+const HINTS = "tasqlet.hints";
+
+/** One-time hints the user has confirmed (INHALT 4.8: the first conflict copy). Per device, like the view. */
+export const hints = $state<{ conflict: boolean }>(
+  (() => {
+    try {
+      return { conflict: !!JSON.parse(localStorage.getItem(HINTS) ?? "{}").conflict };
+    } catch {
+      return { conflict: false };
+    }
+  })(),
+);
+
+export function confirmHint(name: keyof typeof hints) {
+  hints[name] = true;
+  try {
+    localStorage.setItem(HINTS, JSON.stringify(hints));
+  } catch {
+    // no storage (tests): the hint comes back next time
+  }
+}

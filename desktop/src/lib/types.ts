@@ -60,6 +60,8 @@ export interface Item {
   shown_title?: string;
   /** Up to two lines of preview: open points of the list, then the description as plain text (snapshot only). */
   preview?: PreviewLine[];
+  /** The description holds a conflict copy not merged yet (INHALT 4.8). */
+  conflict?: boolean;
 }
 
 export interface Snapshot {

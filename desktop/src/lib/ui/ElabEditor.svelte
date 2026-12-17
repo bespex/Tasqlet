@@ -364,6 +364,16 @@
       <section class="sec">
         <div class="sh">
           <span>{t("Description")}</span>
+          {#if item.conflict}
+            <span
+              class="conf"
+              title={t(
+                "Two devices changed this description at the same time; the other text is below “--- Konflikt vom … ---”.",
+              )}
+            >
+              {t("Conflict copy")}
+            </span>
+          {/if}
           <button
             class="ic"
             title={t("Copy the description as Markdown")}
@@ -670,6 +680,15 @@
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--sx-ink-2);
+  }
+  .conf {
+    padding: 1px 7px;
+    border-radius: var(--sx-radius-s);
+    background: var(--sx-accent-soft);
+    color: var(--sx-accent-ink);
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
   }
   .n {
     font-weight: 500;
