@@ -113,6 +113,11 @@ val CupMark: Symbol = { ink, _, w ->
     line("M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5c-.6.8.6 1.7 0 2.5M11.5 3.5c-.6.8.6 1.7 0 2.5", ink, w)
 }
 
+/** Density of the lists (A50): only the title, one line, two lines of preview. */
+val DensityCompact: Symbol = { ink, _, w -> line("M3 7h18M3 12h18M3 17h18", ink, w) }
+val DensityNormal: Symbol = { ink, _, w -> line("M3 5h18M3 9.5h12M3 14.5h18M3 19h12", ink, w) }
+val DensityFull: Symbol = { ink, _, w -> line("M3 4h18M3 7.5h13M3 11h13M3 15h18M3 18.5h13", ink, w) }
+
 /** "Bearbeiten": a pencil. */
 val EditMark: Symbol = { ink, _, w -> line("M4 20l1-4L16 5l3 3L8 19zM14 7l3 3", ink, w) }
 

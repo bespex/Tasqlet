@@ -197,6 +197,7 @@ fun App(model: TasksModel, sync: SyncModel) {
                 if (!(pausing && tab == Tab.TASKS)) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                     BottomBar(tab, { tab = it; pausing = false }, alert = sync.failure != null) { capturing = true }
                 }
+                ConflictHint(overview) { open = it }
                 val entry = open?.let { id -> overview.entries.find { it.id == id } }
                 AnimatedVisibility(
                     visible = entry != null,

@@ -11,9 +11,11 @@ pub mod sync;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use chrono::{Local, Utc};
+use tasqlet_core::markdown::preview_lines;
 use tasqlet_core::quick;
 use tasqlet_core::search::{self, Scope};
 use tasqlet_core::storage::Storage;
+use tasqlet_core::sync::has_conflict_copy;
 use tasqlet_core::{
     Action, Error as CoreError, Id, Item, List, NewItem, Session, State, Target, title_icon,
 };
@@ -43,6 +45,15 @@ pub struct Step {
     pub done: bool,
 }
 
+/// A line of preview under the title in the lists (INHALT 4.11): open points of the list first, then the
+/// description without Markdown.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PreviewLine {
+    pub text: String,
+    /// Shown with a point: a point of the list, or a bullet of the description.
+    pub point: bool,
+}
+
 /// A link, file or mail attached to an entry, with the label the desktop shows.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct Link {
@@ -59,7 +70,8 @@ pub struct Entry {
     pub title: String,
     /// The emoji the title starts with, shown in place of the number (A33).
     pub icon: Option<String>,
-    /// The title without that emoji; the title itself if there is none.
+    /// The title to show, without that emoji and without Markdown; an entry without a title gets
+    /// one from its description or its first point (INHALT 4.9).
     pub label: String,
     pub list: ListKind,
     /// The task being worked on.
@@ -79,6 +91,10 @@ pub struct Entry {
     pub parked_ms: Option<i64>,
     /// Taken into focus before (A45): the badge is half filled.
     pub started: bool,
+    /// Up to two lines of preview; the density of the list decides how many it shows.
+    pub preview: Vec<PreviewLine>,
+    /// The description holds a conflict copy not merged yet (INHALT 4.8).
+    pub conflict: bool,
 }
 
 /// What the lists show: focus and ideas, each in its order (A48).
@@ -98,6 +114,27 @@ pub struct Overview {
 pub struct Captured {
     pub id: String,
     pub overview: Overview,
+}
+
+/// What Enter does in the description after the text left of the cursor (core `list_enter`).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum ListEnter {
+    /// Not in a list: a plain new line.
+    Plain,
+    /// The new line starts with `prefix`.
+    Continue { prefix: String },
+    /// An empty point: its line becomes `line` and no new line follows.
+    End { line: String },
+}
+
+/// Enter in the description: go on with a list, or end it (INHALT 3.4).
+#[uniffi::export]
+pub fn list_enter(left: String) -> ListEnter {
+    match tasqlet_core::markdown::list_enter(&left) {
+        tasqlet_core::markdown::ListEnter::Plain => ListEnter::Plain,
+        tasqlet_core::markdown::ListEnter::Continue(prefix) => ListEnter::Continue { prefix },
+        tasqlet_core::markdown::ListEnter::End(line) => ListEnter::End { line },
+    }
 }
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]
@@ -291,6 +328,15 @@ impl Tasks {
         })
     }
 
+    /// Move a step up (negative) or down by `delta` places; one undo step.
+    pub fn move_step(&self, id_: String, step: String, delta: i32) -> Result<Overview, FfiError> {
+        self.act(Action::MoveCheck {
+            id: id(&id_)?,
+            check: id(&step)?,
+            delta,
+        })
+    }
+
     /// Take a step off the checklist.
     pub fn remove_step(&self, id_: String, step: String) -> Result<Overview, FfiError> {
         self.act(Action::RemoveCheck {
@@ -415,9 +461,10 @@ fn overview(session: &Session) -> Overview {
 }
 
 fn entry(it: &Item, list: ListKind) -> Entry {
-    let (icon, label) = match title_icon(&it.title) {
+    let shown = it.effective_title();
+    let (icon, label) = match title_icon(&shown) {
         Some((icon, rest)) => (Some(icon.to_owned()), rest.to_owned()),
-        None => (None, it.title.clone()),
+        None => (None, shown.clone()),
     };
     Entry {
         id: it.id.to_string(),
@@ -433,6 +480,14 @@ fn entry(it: &Item, list: ListKind) -> Entry {
         waiting_ms: it.waiting_since.map(|at| at.timestamp_millis()),
         parked_ms: it.parked_at.map(|at| at.timestamp_millis()),
         started: it.started_at.is_some(),
+        preview: preview_lines(it, 2)
+            .into_iter()
+            .map(|l| PreviewLine {
+                text: l.text,
+                point: l.point,
+            })
+            .collect(),
+        conflict: has_conflict_copy(&it.note),
         steps: it
             .checklist
             .iter()
@@ -848,5 +903,58 @@ mod tests {
         ));
         assert!(matches!(tasks.undo(), Err(FfiError::Refused { .. })));
         assert!(!tasks.overview().can_undo);
+    }
+
+    #[test]
+    fn steps_move_and_undo_puts_them_back() {
+        let (_dir, tasks) = folder();
+        let report = by_title(&tasks.overview(), "Write report").clone();
+        let texts = |o: &Overview| -> Vec<String> {
+            by_title(o, "Write report")
+                .steps
+                .iter()
+                .map(|s| s.text.clone())
+                .collect()
+        };
+        let before = texts(&tasks.overview());
+        let o = tasks
+            .move_step(report.id.clone(), report.steps[0].id.clone(), 1)
+            .unwrap();
+        assert_eq!(texts(&o), [before[1].clone(), before[0].clone()]);
+        assert_eq!(texts(&tasks.undo().unwrap()), before);
+    }
+
+    #[test]
+    fn title_preview_and_conflict_come_from_the_core() {
+        let (_dir, tasks) = folder();
+        let c = tasks.capture("Idee".into(), CaptureTarget::Idea).unwrap();
+        tasks.rename(c.id.clone(), String::new()).unwrap();
+        tasks
+            .set_note(c.id.clone(), "# **Plan**\nzweite Zeile".into())
+            .unwrap();
+        let o = tasks.add_step(c.id.clone(), "offen".into()).unwrap();
+        let e = o.entries.iter().find(|e| e.id == c.id).unwrap();
+        assert_eq!((e.title.as_str(), e.label.as_str()), ("", "Plan"));
+        assert_eq!(
+            e.preview,
+            [
+                PreviewLine {
+                    text: "offen".into(),
+                    point: true
+                },
+                PreviewLine {
+                    text: "zweite Zeile".into(),
+                    point: false
+                },
+            ]
+        );
+        assert!(!e.conflict);
+        let o = tasks
+            .set_note(
+                c.id.clone(),
+                "neu\n\n--- Konflikt vom 2026-12-17 09:00 UTC ---\nalt".into(),
+            )
+            .unwrap();
+        assert!(o.entries.iter().find(|e| e.id == c.id).unwrap().conflict);
     }
 }

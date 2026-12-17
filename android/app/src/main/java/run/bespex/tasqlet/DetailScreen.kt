@@ -104,7 +104,7 @@ private fun rememberTyped(key: String, initial: String, synced: Int, save: (Stri
 
 /**
  * An entry opened, like an opened mail in Maillet (A48): the head with the angle back and "⋯", then
- * title, description, links and checklist, all to edit in place, and when it was made and last changed.
+ * title, description, list and links (INHALT 4.1, A50), all to edit in place, and when it was made and last changed.
  * The bar below goes to the previous and the next entry of its list, takes it into focus, converts it and
  * finishes it. Converted, the entry stays open and belongs to the other list from then on.
  */
@@ -188,28 +188,32 @@ fun DetailScreen(
             val (title, setTitle) = rememberTyped("title:" + e.id, e.title, model.synced) { model.rename(e.id, it) }
             BasicTextField(
                 value = title, onValueChange = setTitle,
-                textStyle = TextStyle(fontSize = 23.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold, fontFamily = TitleFont, color = tq.ink),
+                textStyle = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, fontFamily = TitleFont, color = tq.ink),
                 cursorBrush = SolidColor(tq.accent),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                 decorationBox = { inner ->
                     Box {
-                        if (title.isEmpty()) Text(stringResource(R.string.title_hint), color = tq.muted, fontSize = 23.sp, fontFamily = TitleFont)
+                        if (title.isEmpty()) Text(e.label.ifEmpty { stringResource(R.string.title_hint) }, color = tq.muted, fontSize = 20.sp, fontFamily = TitleFont)
                         inner()
                     }
                 },
             )
+            // The same order everywhere (INHALT 4.1): description, list, resources.
+            Label(stringResource(R.string.label_description), 0)
+            if (e.conflict) ConflictMark()
             val (note, setNote) = rememberTyped("note:" + e.id, e.note, model.synced) { model.setNote(e.id, it) }
             NoteField(note, setNote, typing)
 
+            if (tasks) {
+                Label(stringResource(R.string.label_checklist), e.steps.size, countText = "${e.steps.count { it.done }}/${e.steps.size}")
+            } else {
+                Label(stringResource(R.string.label_points), e.steps.size)
+            }
+            StepList(e, tasks, model)
+
             Label(stringResource(R.string.label_links), e.links.size)
             EditLinks(e, model, cannotOpen)
-
-            Label(stringResource(R.string.label_checklist), e.steps.size, countText = "${e.steps.count { it.done }}/${e.steps.size}")
-            Column(Modifier.fillMaxWidth()) {
-                e.steps.forEachIndexed { i, s -> EditStep(e.id, s, first = i == 0, model) }
-                AddStep(first = e.steps.isEmpty()) { model.addStep(e.id, it) }
-            }
 
             Text(
                 stringResource(R.string.created_at, whenText(e.createdMs)) + "\n" + stringResource(R.string.edited_at, whenText(e.updatedMs)),
@@ -272,50 +276,20 @@ private fun NoteField(note: String, setNote: (String) -> Unit, keyboardUp: Boole
         requester.bringIntoView(l.getCursorRect(at))
     }
     BasicTextField(
-        value = value, onValueChange = { value = it; setNote(it.text) },
+        value = value, onValueChange = { value = continueList(value, it); setNote(value.text) },
         onTextLayout = { layout = it },
-        textStyle = TextStyle(fontSize = 17.sp, lineHeight = 25.sp, color = tq.ink, fontFamily = TitleFont),
+        textStyle = TextStyle(fontSize = CONTENT_SIZE, lineHeight = CONTENT_LINE, color = tq.ink, fontFamily = TitleFont),
         cursorBrush = SolidColor(tq.accent),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)
-            .padding(vertical = 6.dp).bringIntoViewRequester(requester),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
+            .padding(vertical = 2.dp).bringIntoViewRequester(requester),
         decorationBox = { inner ->
             Box {
-                if (note.isEmpty()) Text(stringResource(R.string.note_hint), color = tq.muted, fontSize = 17.sp)
+                if (note.isEmpty()) Text(stringResource(R.string.note_hint), color = tq.muted, fontSize = CONTENT_SIZE)
                 inner()
             }
         },
     )
-}
-
-/** A step to tick, reword or remove. */
-@Composable
-private fun EditStep(id: String, s: Step, first: Boolean, model: TasksModel) {
-    val (text, setText) = rememberTyped("step:" + s.id, s.text, model.synced) { model.renameStep(id, s.id, it) }
-    val tick = rememberTick()
-    Column {
-        if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(tq.line))
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 4.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Tick(s.done, Modifier.clickable { tick(); model.toggleStep(id, s.id) })
-            BasicTextField(
-                value = text, onValueChange = { setText(it.replace("\n", "")) },
-                textStyle = TextStyle(
-                    fontSize = 17.sp, lineHeight = 22.sp, fontFamily = TitleFont, color = if (s.done) tq.muted else tq.ink,
-                    textDecoration = if (s.done) TextDecoration.LineThrough else null,
-                ),
-                cursorBrush = SolidColor(tq.accent),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.weight(1f).padding(vertical = 12.dp),
-            )
-            Box(
-                Modifier.size(44.dp).clip(CircleShape).clickable { model.removeStep(id, s.id) },
-                contentAlignment = Alignment.Center,
-            ) { Text("×", color = tq.muted, fontSize = 22.sp) }
-        }
-    }
 }
 
 /** The links of an entry: open, remove, add one by pasting or typing. */

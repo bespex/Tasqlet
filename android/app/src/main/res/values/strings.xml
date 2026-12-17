@@ -26,7 +26,7 @@
     <string name="title_hint">Title</string>
     <string name="label_checklist">Checklist</string>
     <string name="label_note">Note</string>
-    <string name="note_hint">Note … (dictate with the keyboard\'s microphone key)</string>
+    <string name="note_hint">Description in Markdown … (dictate with the keyboard\'s microphone key)</string>
     <string name="label_links">Links</string>
     <string name="add_link">Link</string>
     <string name="link_hint">Paste or type a link</string>
@@ -243,4 +243,16 @@
     <string name="ready_task_sub">Goes to “In view”</string>
     <string name="ready_idea_sub">Becomes an idea in “Ideas”</string>
     <string name="target_queue">Queued</string>
+    <string name="add_point">Add a point</string>
+    <string name="label_points">Bullet points</string>
+    <string name="label_description">Description</string>
+    <string name="density_compact">Only the title</string>
+    <string name="density_normal">One line of preview</string>
+    <string name="density_full">Two lines of preview</string>
+    <string name="untitled">Untitled</string>
+    <string name="conflict_title">Conflict copy in “%1$s”</string>
+    <string name="conflict_text">Two devices changed this description at the same time. Nothing is lost: the newer text stays on top, the other one follows below the line “--- Konflikt vom … ---”. Keep what you need and delete that line and the text below it. This hint comes only once.</string>
+    <string name="conflict_show">Show</string>
+    <string name="conflict_ok">Got it</string>
+    <string name="conflict_mark">Conflict copy: the other text is below “--- Konflikt vom … ---”.</string>
 </resources>

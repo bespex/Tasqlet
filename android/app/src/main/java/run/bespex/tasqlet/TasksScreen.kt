@@ -121,6 +121,8 @@ private data class Moment(val entry: Entry, val height: Int, val phase: Phase)
  */
 @Composable
 fun EntriesScreen(kind: ListKind, overview: Overview, actions: TaskActions, padding: PaddingValues, onPause: (() -> Unit)? = null) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) { ListDensity.load(context) }
     val entries = overview.entries.filter { it.list == kind }
     val tasks = kind == ListKind.FOCUS
     val list = rememberLazyListState()
@@ -203,7 +205,12 @@ fun EntriesScreen(kind: ListKind, overview: Overview, actions: TaskActions, padd
                 }
             }
             if (rest.isNotEmpty()) {
-                item(key = "after") { Label(stringResource(if (tasks) R.string.label_after else R.string.label_more_ideas), rest.size) }
+                item(key = "after") {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Box(Modifier.weight(1f)) { Label(stringResource(if (tasks) R.string.label_after else R.string.label_more_ideas), rest.size) }
+                        DensitySwitch(Modifier.padding(start = 8.dp, bottom = 6.dp))
+                    }
+                }
                 itemsIndexed(rest, key = { _, e -> e.id }) { i, e ->
                     if (i > 0) Hairline()
                     EntryRow(e, i + 2, kind, actions)
@@ -287,7 +294,7 @@ private fun FocusCard(e: Entry, kind: ListKind, count: Int, actions: TaskActions
                 if (total > 0) Text("$done/$total", color = tq.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
             Text(
-                e.title, fontSize = 23.sp, lineHeight = 29.sp, fontWeight = FontWeight.Medium, fontFamily = TitleFont,
+                e.label.ifEmpty { stringResource(R.string.untitled) }, fontSize = 23.sp, lineHeight = 29.sp, fontWeight = FontWeight.Medium, fontFamily = TitleFont,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { actions.open(e.id) }.padding(bottom = 6.dp),
             )
             if (e.note.isNotBlank()) {
@@ -299,8 +306,8 @@ private fun FocusCard(e: Entry, kind: ListKind, count: Int, actions: TaskActions
             }
             if (e.links.isNotEmpty()) Links(e.links, actions.cannotOpen)
             Column(Modifier.padding(top = 4.dp)) {
-                e.steps.forEachIndexed { i, s -> StepRow(s, first = i == 0) { actions.toggleStep(e.id, s.id) } }
-                AddStep(first = total == 0) { actions.addStep(e.id, it) }
+                e.steps.forEachIndexed { i, s -> StepRow(s, first = i == 0, tasks) { actions.toggleStep(e.id, s.id) } }
+                AddStep(first = total == 0, tasks) { actions.addStep(e.id, it) }
             }
             if (total > 0 && done == total) {
                 Text(
@@ -369,28 +376,30 @@ internal fun DeleteIcon(modifier: Modifier = Modifier, onDelete: () -> Unit) {
     }
 }
 
-/** The 28 dp box of a step, green with a tick when done. */
+/** The box of a step (28 dp, smaller in the opened entry), green with a tick when done. */
 @Composable
-internal fun Tick(done: Boolean, modifier: Modifier = Modifier) {
+internal fun Tick(done: Boolean, modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 28.dp) {
     val pop by animateFloatAsState(if (done) 1f else 0.94f, spring(dampingRatio = 0.35f, stiffness = 600f), label = "pop")
     Box(
-        modifier.size(28.dp).scale(pop).clip(RoundedCornerShape(9.dp))
+        modifier.size(size).scale(pop).clip(RoundedCornerShape(size * 0.32f))
             .background(if (done) tq.ok else Color.Transparent)
-            .border(2.dp, if (done) tq.ok else tq.muted, RoundedCornerShape(9.dp)),
+            .border(2.dp, if (done) tq.ok else tq.muted, RoundedCornerShape(size * 0.32f)),
         contentAlignment = Alignment.Center,
-    ) { if (done) Text("✓", color = tq.onOk, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+    ) { if (done) Text("✓", color = tq.onOk, fontSize = (size.value * 0.6f).sp, fontWeight = FontWeight.Bold) }
 }
 
 @Composable
-private fun StepRow(s: Step, first: Boolean, onToggle: () -> Unit) {
+private fun StepRow(s: Step, first: Boolean, tasks: Boolean, onToggle: () -> Unit) {
     val tick = rememberTick()
     Column {
         if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(tq.line))
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { tick(); onToggle() }.padding(horizontal = 2.dp, vertical = 6.dp),
+            Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                .then(if (tasks) Modifier.clickable { tick(); onToggle() } else Modifier).padding(horizontal = 2.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Tick(s.done)
+            // An idea has bullet points, not ticked there (INHALT 4.5).
+            if (tasks) Tick(s.done) else Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { Text("•", color = tq.muted, fontSize = 18.sp) }
             Text(
                 s.text, fontSize = 17.sp, lineHeight = 22.sp, fontFamily = TitleFont, modifier = Modifier.weight(1f),
                 color = if (s.done) tq.muted else tq.ink,
@@ -401,7 +410,7 @@ private fun StepRow(s: Step, first: Boolean, onToggle: () -> Unit) {
 }
 
 @Composable
-internal fun AddStep(first: Boolean, onAdd: (String) -> Unit) {
+internal fun AddStep(first: Boolean, tasks: Boolean = true, onAdd: (String) -> Unit) {
     var text by remember { mutableStateOf("") }
     val submit = { if (text.isNotBlank()) { onAdd(text); text = "" } }
     Column {
@@ -418,7 +427,7 @@ internal fun AddStep(first: Boolean, onAdd: (String) -> Unit) {
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 decorationBox = { inner ->
                     Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.heightIn(min = 48.dp)) {
-                        if (text.isEmpty()) Text(stringResource(R.string.add_step), color = tq.muted, fontSize = 16.sp)
+                        if (text.isEmpty()) Text(stringResource(if (tasks) R.string.add_step else R.string.add_point), color = tq.muted, fontSize = 16.sp)
                         inner()
                     }
                 },
@@ -505,18 +514,12 @@ private fun EntryRow(e: Entry, number: Int, kind: ListKind, actions: TaskActions
         ) {
             Badge(e, number.toString(), tq.surface2, tq.muted)
             Column(Modifier.weight(1f)) {
+                // Title and preview come from the core, without Markdown (INHALT 4.9, 4.11).
                 Text(
-                    e.label.ifEmpty { e.note.trim().lineSequence().firstOrNull().orEmpty() }, fontSize = 17.sp, lineHeight = 22.sp, fontFamily = TitleFont,
+                    e.label.ifEmpty { stringResource(R.string.untitled) }, fontSize = 17.sp, lineHeight = 22.sp, fontFamily = TitleFont,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                val open = e.steps.filter { !it.done }
-                val preview = if (open.isNotEmpty()) open.joinToString("   ") { "○ " + it.text } else e.note.trim().replace('\n', ' ')
-                if (preview.isNotEmpty()) {
-                    Text(
-                        preview, color = tq.muted, fontSize = 13.5.sp, lineHeight = 19.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
+                PreviewLines(e.preview)
             }
         }
     }

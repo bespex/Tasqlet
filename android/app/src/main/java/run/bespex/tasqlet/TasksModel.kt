@@ -130,6 +130,9 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
     fun setNote(id: String, note: String) = run(null, typing = true) { it.setNote(id, note) }
     fun renameStep(id: String, step: String, text: String) = run(null, typing = true) { it.renameStep(id, step, text) }
 
+    /** Move a step by [delta] places (long press and drag); one undo step, no notice. */
+    fun moveStep(id: String, step: String, delta: Int) = run(null) { it.moveStep(id, step, delta) }
+
     fun removeStep(id: String, step: String) = run(Notice(R.string.notice_step_removed, undo = true)) { it.removeStep(id, step) }
     fun addLink(id: String, target: String) = run(null, refused = R.string.notice_no_link) { it.addLink(id, target) }
     fun removeLink(id: String, link: String) = run(Notice(R.string.notice_link_removed, undo = true)) { it.removeLink(id, link) }

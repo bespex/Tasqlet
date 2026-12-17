@@ -108,6 +108,23 @@ Voraussetzung: E6
 
 Prüfung: Am Handy durchgespielt: Fokus, Zurückstellen, Umwandeln (auch im geöffneten Eintrag), Wischen, langes Drücken, Neu mit beiden Zielen, Pause; eine am Handy umsortierte Idee kommt am Desktop an, ohne dass dort etwas anders aussieht.
 
+## E11: Inhalt: Beschreibung und Liste
+
+Status: in Arbeit
+
+Ziel: Beschreibung und Liste wie in `../docs/INHALT.md` 3.4 und Tasqlet 2.18, nach dem Handy-Dummy (`../.scratch/click-dummy-inhalt/handy.html`, nur lokal) mit den Abweichungen aus A50.
+
+Voraussetzung: E10, Tasqlet 2.18 (Core `markdown.rs`, `SetChecklist`)
+
+- [x] T52 Brücke: Punkte verschieben, angezeigter Titel, Vorschauzeilen und Konfliktmarke aus dem Core, je mit Test
+- [x] T53 Detailseite: Reihenfolge Beschreibung, Liste, Arbeitsmittel; Beschreibung als Markdown-Textfeld, Enter setzt eine Liste fort
+- [x] T54 Liste: Kästchen bei Aufgaben, • bei Ideen (abgehakt durchgestrichen, dort nicht abhakbar), umbenennen, löschen mit Rückgängig, anlegen, verschieben mit langem Drücken und Ziehen; enge Zeilen
+- [x] T55 Listen und Kachel: Titel und Vorschau aus dem Core, drei Dichten wie am Desktop
+- [x] T56 Konfliktkopie: einmaliger Hinweis, Marke an der Beschreibung
+- [ ] T57 Abnahme am Handy, zusammen mit der Abnahme von Tasqlet 2.18
+
+Prüfung: Am Desktop eine Checkliste als Markdown geändert und zurück: am Handy keine doppelten Punkte; am Handy verschobene Punkte stehen am Desktop an derselben Stelle; Titel und Vorschau überall ohne Markdown-Zeichen.
+
 ## Später
 
 - Erledigtes auf dem Handy sehen und durchsuchen.

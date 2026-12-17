@@ -348,6 +348,86 @@ pub fn preview_lines(item: &Item, max: usize) -> Vec<PreviewLine> {
     lines
 }
 
+/// What Enter does after `left`, the part of a line of the description before the cursor (INHALT 3.3, 3.4):
+/// a point goes on in its level and kind (a number counts up, a box stays a box, a quote stays a quote); on an
+/// empty point the list ends there, or goes out one level. The same rule as `enter` in the desktop's editor.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ListEnter {
+    /// Not in a list: a plain new line.
+    Plain,
+    /// The new line starts with this.
+    Continue(String),
+    /// An empty point: the line is replaced by this (empty, or the point one level out) and no new line follows.
+    End(String),
+}
+
+pub fn list_enter(left: &str) -> ListEnter {
+    let indent_len = left.len() - left.trim_start_matches([' ', '\t']).len();
+    let (indent, rest) = left.split_at(indent_len);
+    if let Some(after) = rest.strip_prefix('>') {
+        return if after.trim().is_empty() {
+            ListEnter::End(String::new())
+        } else {
+            ListEnter::Continue(format!("{indent}> "))
+        };
+    }
+    let Some((marker, after)) = list_marker(rest) else {
+        return ListEnter::Plain;
+    };
+    let gap = after.len() - after.trim_start().len();
+    if gap == 0 && !after.is_empty() {
+        return ListEnter::Plain; // "-text" or "1.5" is no point
+    }
+    let after = after.trim_start();
+    let (boxed, content) = match after
+        .strip_prefix("[ ]")
+        .or_else(|| after.strip_prefix("[x]"))
+        .or_else(|| after.strip_prefix("[X]"))
+    {
+        Some(c) if c.is_empty() || c.starts_with(char::is_whitespace) => (true, c.trim()),
+        _ => (false, after.trim()),
+    };
+    if content.is_empty() {
+        return ListEnter::End(if indent.len() >= 2 {
+            format!(
+                "{}{} {}",
+                &indent[2..],
+                marker,
+                if boxed { "[ ] " } else { "" }
+            )
+        } else {
+            String::new()
+        });
+    }
+    let next = match marker.strip_suffix(['.', ')']) {
+        Some(n) => match n.parse::<u64>() {
+            Ok(n) => format!("{}{}", n + 1, &marker[marker.len() - 1..]),
+            Err(_) => marker.to_owned(),
+        },
+        None => marker.to_owned(),
+    };
+    ListEnter::Continue(format!(
+        "{indent}{next} {}",
+        if boxed { "[ ] " } else { "" }
+    ))
+}
+
+/// The marker a point starts with (`-`, `*`, `+`, `1.`, `1)`) and what follows it.
+fn list_marker(rest: &str) -> Option<(&str, &str)> {
+    if let Some(c) = rest.chars().next().filter(|c| matches!(c, '-' | '*' | '+')) {
+        return Some(rest.split_at(c.len_utf8()));
+    }
+    let digits = rest.len() - rest.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+    if digits == 0 || digits > 9 {
+        return None;
+    }
+    let punct = rest[digits..]
+        .chars()
+        .next()
+        .filter(|c| matches!(c, '.' | ')'))?;
+    Some(rest.split_at(digits + punct.len_utf8()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -596,5 +676,26 @@ mod tests {
             ListKind::of(&item(State::Done, "a", "", &[])),
             ListKind::Task
         );
+    }
+
+    #[test]
+    fn enter_goes_on_with_a_list_and_ends_it_on_an_empty_point() {
+        use ListEnter::*;
+        assert_eq!(list_enter("Text"), Plain);
+        assert_eq!(list_enter(""), Plain);
+        assert_eq!(list_enter("-text"), Plain);
+        assert_eq!(list_enter("1.5 Liter"), Plain);
+        assert_eq!(list_enter("- Milch"), Continue("- ".into()));
+        assert_eq!(list_enter("  * Brot"), Continue("  * ".into()));
+        assert_eq!(list_enter("9. neun"), Continue("10. ".into()));
+        assert_eq!(list_enter("2) zwei"), Continue("3) ".into()));
+        assert_eq!(list_enter("- [x] erledigt"), Continue("- [ ] ".into()));
+        assert_eq!(list_enter("> Zitat"), Continue("> ".into()));
+        assert_eq!(list_enter("- "), End(String::new()));
+        assert_eq!(list_enter("-"), End(String::new()));
+        assert_eq!(list_enter("  - "), End("- ".into()));
+        assert_eq!(list_enter("    1. "), End("  1. ".into()));
+        assert_eq!(list_enter("- [ ] "), End(String::new()));
+        assert_eq!(list_enter("> "), End(String::new()));
     }
 }

@@ -25,7 +25,7 @@
     <string name="title_hint">Titel</string>
     <string name="label_checklist">Checkliste</string>
     <string name="label_note">Notiz</string>
-    <string name="note_hint">Notiz … (Diktieren per Mikrofontaste der Tastatur)</string>
+    <string name="note_hint">Beschreibung in Markdown … (Diktieren per Mikrofontaste der Tastatur)</string>
     <string name="label_links">Arbeitsmittel</string>
     <string name="add_link">Link</string>
     <string name="link_hint">Link einfügen oder eintippen</string>
@@ -242,4 +242,16 @@
     <string name="ready_task_sub">Kommt in „Im Blick“</string>
     <string name="ready_idea_sub">Kommt als Idee in „Ideen“</string>
     <string name="target_queue">Eingereiht</string>
+    <string name="add_point">Punkt hinzufügen</string>
+    <string name="label_points">Stichpunkte</string>
+    <string name="label_description">Beschreibung</string>
+    <string name="density_compact">Nur der Titel</string>
+    <string name="density_normal">Eine Zeile Vorschau</string>
+    <string name="density_full">Zwei Zeilen Vorschau</string>
+    <string name="untitled">Ohne Titel</string>
+    <string name="conflict_title">Konfliktkopie in „%1$s“</string>
+    <string name="conflict_text">Zwei Geräte haben diese Beschreibung gleichzeitig geändert. Es geht nichts verloren: Der neuere Text steht oben, der andere folgt unter der Zeile „--- Konflikt vom … ---“. Behalte, was du brauchst, und lösche diese Zeile mit dem Text darunter. Dieser Hinweis erscheint nur einmal.</string>
+    <string name="conflict_show">Ansehen</string>
+    <string name="conflict_ok">Verstanden</string>
+    <string name="conflict_mark">Konfliktkopie: Der andere Text steht unter „--- Konflikt vom … ---“.</string>
 </resources>
