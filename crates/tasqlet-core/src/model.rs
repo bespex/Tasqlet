@@ -113,29 +113,17 @@ pub struct Item {
 }
 
 impl Item {
-    /// The title, or the first note line if the title is blank (see [`title_from_note`]).
+    /// The title, or the first note line if the title is blank (see [`crate::title_from_note`]).
     pub fn effective_title(&self) -> String {
         if self.title.trim().is_empty() {
-            title_from_note(&self.note)
+            crate::markdown::title_from_content(
+                &self.note,
+                self.checklist.iter().map(|c| c.text.as_str()),
+            )
         } else {
             self.title.clone()
         }
     }
-}
-
-/// Title derived from a note: its first non-blank line, without a leading list marker.
-///
-/// Returns an empty string for an empty note; the interface shows its own placeholder then.
-pub fn title_from_note(note: &str) -> String {
-    note.lines()
-        .map(str::trim)
-        .find(|line| !line.is_empty())
-        .map(|line| {
-            line.trim_start_matches(['-', '*', '•'])
-                .trim_start()
-                .to_string()
-        })
-        .unwrap_or_default()
 }
 
 /// A title that starts with an emoji, such as "🦷 Zahnarzt anrufen" or "🦷Zahnarzt anrufen",
@@ -285,17 +273,6 @@ mod tests {
         }
     }
     use super::*;
-
-    #[test]
-    fn title_from_note_takes_first_non_blank_line_without_marker() {
-        assert_eq!(
-            title_from_note("\n  - Farben sammeln\n- zweite"),
-            "Farben sammeln"
-        );
-        assert_eq!(title_from_note("• Punkt"), "Punkt");
-        assert_eq!(title_from_note("Satz ohne Marker"), "Satz ohne Marker");
-        assert_eq!(title_from_note("   \n"), "");
-    }
 
     #[test]
     fn state_and_resource_type_serialize_lowercase() {

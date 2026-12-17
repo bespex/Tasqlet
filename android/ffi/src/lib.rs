@@ -240,8 +240,8 @@ impl Tasks {
     }
 
     /// Capture a new entry from the text of "Neu", read by the desktop's quick-entry parser:
-    /// the first line is the title, lines with `- ` become steps (bullets of the note for an
-    /// idea), links become links, `!morgen` notes a date. Returns the new entry's id with the lists.
+    /// the first line is the title, the other lines the description, links become links,
+    /// `!morgen` notes a date. Returns the new entry's id with the lists.
     pub fn capture(&self, text: String, target: CaptureTarget) -> Result<Captured, FfiError> {
         let entry = quick::parse(&text, Local::now().date_naive());
         if entry.is_empty() {

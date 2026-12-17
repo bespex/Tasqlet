@@ -163,19 +163,13 @@ describe("resources in the preview", () => {
 describe("multi-line quick entry in the preview", () => {
   const text = "Release vorbereiten\nmit dem Team\n- Changelog\n* Tag setzen";
 
-  it("makes steps for a task", async () => {
-    mock.reset();
-    await capture(text, "focus");
-    const item = (await loadSnapshot()).items.find((i) => i.title === "Release vorbereiten")!;
-    expect(item.note).toBe("mit dem Team");
-    expect(item.checklist.map((c) => c.text)).toEqual(["Changelog", "Tag setzen"]);
-  });
-
-  it("keeps bullets in the note for an idea", async () => {
-    mock.reset();
-    await capture(text, "idea");
-    const item = (await loadSnapshot()).items.find((i) => i.title === "Release vorbereiten")!;
-    expect(item.note).toBe("mit dem Team\n- Changelog\n- Tag setzen");
-    expect(item.checklist).toEqual([]);
+  it("keeps every line as description, for tasks and ideas alike", async () => {
+    for (const key of ["focus", "idea"] as const) {
+      mock.reset();
+      await capture(text, key);
+      const item = (await loadSnapshot()).items.find((i) => i.title === "Release vorbereiten")!;
+      expect(item.note).toBe("mit dem Team\n- Changelog\n* Tag setzen");
+      expect(item.checklist).toEqual([]);
+    }
   });
 });

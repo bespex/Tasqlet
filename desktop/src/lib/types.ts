@@ -75,8 +75,8 @@ export interface QuickEntry {
   /** Noted date, "YYYY-MM-DD" */
   date: string | null;
   resources: { type: ResourceType; target: string; label: string | null; shown: string }[];
-  /** The lines below the first: description; `step` lines become checklist items (bullets for ideas). */
-  body: { text: string; step: boolean }[];
+  /** The lines below the first: the description as Markdown, for tasks and ideas alike (docs/INHALT.md 4.4). */
+  body: { text: string }[];
 }
 
 /** The key the quick entry was saved with (docs/KONZEPT.md 3.1). */

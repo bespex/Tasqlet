@@ -10,9 +10,8 @@ use std::sync::Arc;
 
 use chrono::{DateTime, NaiveDate, Utc};
 
-use crate::model::{
-    ChecklistItem, Id, Item, NewItem, NewResource, Resource, State, Target, title_from_note,
-};
+use crate::markdown::{match_checklist, parse_list, title_from_content};
+use crate::model::{ChecklistItem, Id, Item, NewItem, NewResource, Resource, State, Target};
 
 /// A change to the store, as the interface asks for it. Every action is undoable
 /// (see [`crate::Session`]).
@@ -59,13 +58,16 @@ pub enum Action {
     RenameCheck { id: Id, check: Id, text: String },
     /// Take a step off the checklist.
     RemoveCheck { id: Id, check: Id },
+    /// Replace the whole list by the lines of a text (`docs/INHALT.md` 3.2): each line keeps the id of the step it
+    /// stands for, so sync and ticks follow the steps. One action, one undo step.
+    SetChecklist { id: Id, text: String },
     /// Move a step by `delta` places within the checklist.
     MoveCheck { id: Id, check: Id, delta: i32 },
     /// Note a date, or clear it. Only noted, never evaluated (D2).
     SetDate { id: Id, date: Option<NaiveDate> },
     /// Attach a link, file or mail; the kind is derived from the text.
     AddResource { id: Id, target: String },
-    /// A brainstorm thought: a link, file or mail becomes a resource, anything else a bullet in the note.
+    /// A brainstorm thought: a link, file or mail becomes a resource, anything else a point of the list.
     Brainstorm { id: Id, text: String },
     /// Take a resource off an item.
     RemoveResource { id: Id, resource: Id },
@@ -292,6 +294,7 @@ impl Store {
             Action::Rename { id, title } => self.rename(id, &title, now),
             Action::SetNote { id, note } => self.set_note(id, note, now),
             Action::AddCheck { id, text } => self.add_check(id, &text, now),
+            Action::SetChecklist { id, text } => self.set_checklist(id, &text, now),
             Action::ToggleCheck { id, check } => self.toggle_check(id, check, now),
             Action::RenameCheck { id, check, text } => self.rename_check(id, check, &text, now),
             Action::RemoveCheck { id, check } => self.remove_check(id, check, now),
@@ -391,6 +394,19 @@ impl Store {
             text: text.to_string(),
             done: false,
         });
+        self.at(i).updated_at = now;
+        Ok(())
+    }
+
+    /// Replace the list by the lines of `text`, keeping the ids of the steps they stand for
+    /// ([`match_checklist`]); `Unchanged` if the list stays as it is.
+    pub fn set_checklist(&mut self, id: Id, text: &str, now: DateTime<Utc>) -> Result<(), Error> {
+        let i = self.index(id)?;
+        let list = match_checklist(&self.items[i].checklist, &parse_list(text));
+        if list == self.items[i].checklist {
+            return Err(Error::Unchanged);
+        }
+        self.at(i).checklist = list;
         self.at(i).updated_at = now;
         Ok(())
     }
@@ -511,7 +527,7 @@ impl Store {
     /// Add a thought to an item (`docs/KONZEPT.md` 6.2): a link, file or mail becomes a resource,
     /// anything else a new bullet at the end of the note, so nothing gets lost while an idea grows.
     pub fn brainstorm(&mut self, id: Id, text: &str, now: DateTime<Utc>) -> Result<(), Error> {
-        let i = self.index(id)?;
+        self.index(id)?;
         let text = text.trim();
         if text.is_empty() {
             return Err(Error::EmptyName);
@@ -519,14 +535,7 @@ impl Store {
         if crate::resources::classify(text).is_some() {
             return self.add_resource(id, text, now);
         }
-        let note = &mut self.at(i).note;
-        if !note.is_empty() && !note.ends_with('\n') {
-            note.push('\n');
-        }
-        note.push_str("- ");
-        note.push_str(text);
-        self.at(i).updated_at = now;
-        Ok(())
+        self.add_check(id, text, now)
     }
 
     /// Take a resource off an item.
@@ -604,7 +613,7 @@ impl Store {
         };
         let mut title = new.title;
         if title.trim().is_empty() && state != State::Idea {
-            title = title_from_note(&new.note);
+            title = title_from_content(&new.note, new.checklist.iter().map(String::as_str));
         }
         self.items.push(Arc::new(Item {
             id,
@@ -971,7 +980,7 @@ impl Store {
         }
         let was_active = it.active;
         if it.title.trim().is_empty() && state != State::Idea {
-            it.title = title_from_note(&it.note);
+            it.title = title_from_content(&it.note, it.checklist.iter().map(|c| c.text.as_str()));
         }
         match it.state {
             State::Focus => {
@@ -1564,15 +1573,24 @@ mod tests {
     }
 
     #[test]
-    fn brainstorm_thoughts_grow_the_note_and_links_become_resources() {
+    fn brainstorm_thoughts_grow_the_list_and_links_become_resources() {
         let mut s = Store::new();
         let a = add(&mut s, "Idee", Target::Idea);
         s.brainstorm(a, "  erster Gedanke ", t(1)).unwrap();
         s.brainstorm(a, "zweiter", t(2)).unwrap();
-        assert_eq!(s.get(a).unwrap().note, "- erster Gedanke\n- zweiter");
+        let texts = |s: &Store| -> Vec<String> {
+            s.get(a)
+                .unwrap()
+                .checklist
+                .iter()
+                .map(|c| c.text.clone())
+                .collect()
+        };
+        assert_eq!(texts(&s), ["erster Gedanke", "zweiter"]);
+        assert!(s.get(a).unwrap().note.is_empty());
         s.brainstorm(a, "https://example.com/x", t(3)).unwrap();
         assert_eq!(s.get(a).unwrap().resources.len(), 1);
-        assert_eq!(s.get(a).unwrap().note, "- erster Gedanke\n- zweiter");
+        assert_eq!(texts(&s), ["erster Gedanke", "zweiter"]);
         assert_eq!(s.brainstorm(a, "  ", t(4)), Err(Error::EmptyName));
         // An idea without a title takes its first bullet as title when it goes to focus.
         let mut new = NewItem::new("");
@@ -1582,6 +1600,37 @@ mod tests {
         s.brainstorm(blank, "Stichwort", t(6)).unwrap();
         s.send_to(blank, List::Focus, t(7)).unwrap();
         assert_eq!(s.get(blank).unwrap().title, "Stichwort");
+        s.check_invariants().unwrap();
+    }
+
+    #[test]
+    fn set_checklist_keeps_ids_and_is_one_step() {
+        let mut s = Store::new();
+        let a = add(&mut s, "Aufgabe", Target::Focus);
+        s.add_check(a, "Milch", t(1)).unwrap();
+        s.add_check(a, "Brot", t(2)).unwrap();
+        let before = s.get(a).unwrap().checklist.clone();
+        let set = |s: &mut Store, text: &str| {
+            s.apply(
+                Action::SetChecklist {
+                    id: a,
+                    text: text.into(),
+                },
+                t(3),
+            )
+        };
+        assert_eq!(set(&mut s, "[] Milch\n[] Brot"), Err(Error::Unchanged));
+        set(&mut s, "[x] Brot\n[] Milch (Hafer)\n- Käse").unwrap();
+        let now = &s.get(a).unwrap().checklist;
+        assert_eq!(now.len(), 3);
+        assert_eq!((now[0].id, now[0].done), (before[1].id, true));
+        assert_eq!(
+            (now[1].id, now[1].text.as_str()),
+            (before[0].id, "Milch (Hafer)")
+        );
+        assert!(before.iter().all(|b| b.id != now[2].id));
+        set(&mut s, "").unwrap();
+        assert!(s.get(a).unwrap().checklist.is_empty());
         s.check_invariants().unwrap();
     }
 

@@ -257,14 +257,8 @@ export async function capture(text: string, key: CaptureKey): Promise<Captured> 
     active: false,
     last_active: false,
     order: 0,
-    note: entry.body
-      .filter((l) => !l.step || placed === "idea")
-      .map((l) => (l.step ? `- ${l.text}` : l.text))
-      .join("\n"),
-    checklist:
-      placed === "idea"
-        ? []
-        : entry.body.filter((l) => l.step).map((l) => ({ id: newId("mc"), text: l.text, done: false })),
+    note: entry.body.map((l) => l.text).join("\n"),
+    checklist: [],
     resources: entry.resources.map((r, i) => ({ ...r, id: newId("mr"), used_at: null })),
     date: entry.date,
     tags: [],

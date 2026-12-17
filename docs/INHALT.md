@@ -189,5 +189,5 @@ Zurzeit keine.
 
 1. Entscheidungen D63 und A49 bestätigen lassen.
 2. Click-Dummy für den Desktop (Karte und Arbeitsbereich: Liste mit drei Dichten, Checkliste Liste ↔ Markdown, Beschreibung als Markdown-Editor mit Gliederung, „Öffnen mit …“) und einen schmalen für das Handy (Detailseite).
-3. Core: Checkliste aus Markdown mit Zuordnung der Schritte, Markdown für Vorschau und Titel, Darstellung der Liste je Art, Brainstorm als Stichpunkt, Schnelleingabe ohne Schritte, Tests.
+3. ~~Core~~ erledigt 2026-12-17 (`crates/tasqlet-core/src/markdown.rs`, Aktion `SetChecklist`): Checkliste aus Markdown mit Zuordnung der Schritte (gleicher Text, dann ähnlicher an gleicher Stelle oder anderswo, auch umformuliert und verschoben), Markdown für Vorschau und Titel (ohne Titel auch aus dem ersten Punkt der Liste), Darstellung der Liste je Art (`ListKind`), Brainstorm und KI legen bei Ideen Stichpunkte in der Liste an, Schnelleingabe ohne Schritte (Desktop-Vorschau und Hinweis nachgezogen), Tests.
 4. Desktop, dann Android.

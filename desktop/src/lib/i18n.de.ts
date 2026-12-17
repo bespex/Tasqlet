@@ -135,12 +135,9 @@ export const de: Record<string, string> = {
   Open: "Offen",
   "Search in": "Suchen in",
   "Type a word to search the open items.": "Tippe ein Wort, um die offenen Einträge zu durchsuchen.",
-  "⏎ new line: the first line is the title, the others the description, “- ” makes a step":
-    "⏎ neue Zeile: die erste Zeile ist der Titel, die weiteren die Beschreibung, „- “ macht einen Schritt",
+  "⏎ new line: the first line is the title, the others the description":
+    "⏎ neue Zeile: die erste Zeile ist der Titel, die weiteren die Beschreibung",
   Description: "Beschreibung",
-  "For an idea: bullets of the note": "Bei einer Idee: Stichpunkte der Notiz",
-  "1 step": "1 Schritt",
-  "{n} steps": "{n} Schritte",
   "New line": "Neue Zeile",
   Delete: "Löschen",
   Deleted: "Gelöscht",

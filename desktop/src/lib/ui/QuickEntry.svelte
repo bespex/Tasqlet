@@ -1,7 +1,7 @@
 <script lang="ts">
   // Quick entry (docs/KONZEPT.md 3.1): focused when the popover opens. Shortcuts are recognised live
   // by the core and shown below the field; the legend lists the three keys from urgent to later.
-  import { Calendar, File, Link, ListChecks, Mail, Plus, Text } from "@lucide/svelte";
+  import { Calendar, File, Link, Mail, Plus, Text } from "@lucide/svelte";
   import { capture, parseQuick, undo } from "../backend";
   import { dateLabel } from "../format";
   import { t } from "../i18n";
@@ -54,8 +54,7 @@
     return () => watch.disconnect();
   });
 
-  const steps = $derived(entry?.body.filter((l) => l.step).length ?? 0);
-  const lines = $derived(entry?.body.filter((l) => !l.step).length ?? 0);
+  const lines = $derived(entry?.body.length ?? 0);
 
   async function recognise() {
     const mine = ++asked;
@@ -144,7 +143,7 @@
       autocomplete="off"
       spellcheck="false"
       aria-label={t("Quick entry")}
-      title={t("⏎ new line: the first line is the title, the others the description, “- ” makes a step")}
+      title={t("⏎ new line: the first line is the title, the others the description")}
       placeholder={t("Quick entry …")}></textarea>
     <kbd class="key">{keyLabel("Ctrl+L")}</kbd>
   </label>
@@ -154,11 +153,6 @@
         {t("recognised:")}
         {#if entry.date}<span class="dt"><Calendar size={13} />{dateLabel(entry.date)}</span>{/if}
         {#if lines}<span class="dt"><Text size={13} />{t("Description")}</span>{/if}
-        {#if steps}
-          <span class="dt" title={t("For an idea: bullets of the note")}>
-            <ListChecks size={13} />{steps === 1 ? t("1 step") : t("{n} steps", { n: steps })}
-          </span>
-        {/if}
         {#each entry.resources as r (r.target)}
           <span class="dt" title={r.target}>
             {#if r.type === "url"}<Link size={13} />{:else if r.type === "mail"}<Mail size={13} />{:else}<File
@@ -180,7 +174,7 @@
         <i>·</i>
         <button
           class="lg"
-          title={t("⏎ new line: the first line is the title, the others the description, “- ” makes a step")}
+          title={t("⏎ new line: the first line is the title, the others the description")}
           onmousedown={keep}
           onclick={newLine}
         >

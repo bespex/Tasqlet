@@ -9,6 +9,7 @@ pub mod ai;
 pub mod cli;
 pub mod jira;
 mod legacy;
+pub mod markdown;
 mod model;
 pub mod overview;
 pub mod quick;
@@ -20,9 +21,10 @@ pub mod storage;
 mod store;
 pub mod sync;
 
+pub use markdown::title_from_note;
 pub use model::{
     ChecklistItem, Id, Item, NewItem, NewResource, Resource, ResourceType, State, Target,
-    title_from_note, title_icon,
+    title_icon,
 };
 pub use session::{Session, UNDO_LIMIT};
 pub use store::{Action, Error, InvariantViolation, List, Store};

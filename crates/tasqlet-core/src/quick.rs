@@ -17,12 +17,10 @@ use crate::jira::JiraProjects;
 use crate::model::{NewItem, NewResource, ResourceType, Target};
 use crate::resources::{classify, smart_label};
 
-/// A line of the description below the title. One that starts with `- ` or `* ` is a step: a
-/// checklist item for a task, a bullet of the note for an idea.
+/// A line of the description below the title: plain Markdown, never a step (`docs/INHALT.md` 4.4).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct BodyLine {
     pub text: String,
-    pub step: bool,
 }
 
 /// What the quick entry recognised.
@@ -41,20 +39,12 @@ impl QuickEntry {
         self.title.is_empty() && self.resources.is_empty() && self.body.is_empty()
     }
 
-    /// The new item for [`crate::Store::add`].
-    pub fn into_new_item(self, target: Target) -> NewItem {
-        let idea = matches!(target, Target::Idea | Target::IdeaLast);
+    /// The new item for [`crate::Store::add`]: the description is the note, the same for tasks and ideas.
+    pub fn into_new_item(self, _target: Target) -> NewItem {
         let mut item = NewItem::new(self.title);
         item.date = self.date;
         item.resources = self.resources;
-        let mut note: Vec<String> = Vec::new();
-        for line in self.body {
-            match (line.step, idea) {
-                (true, false) => item.checklist.push(line.text),
-                (true, true) => note.push(format!("- {}", line.text)),
-                (false, _) => note.push(line.text),
-            }
-        }
+        let note: Vec<String> = self.body.into_iter().map(|l| l.text).collect();
         item.note = note.join("\n").trim_matches('\n').to_string();
         item
     }
@@ -139,13 +129,7 @@ pub fn parse_with(input: &str, today: NaiveDate, jira: &JiraProjects) -> QuickEn
 fn body(rest: &str, resources: &mut Vec<NewResource>) -> Vec<BodyLine> {
     let mut lines = Vec::new();
     for line in rest.lines() {
-        let trimmed = line.trim_start();
-        let (step, text) = match trimmed.strip_prefix(['-', '*']) {
-            Some(r) if r.starts_with(char::is_whitespace) && !r.trim().is_empty() => {
-                (true, r.trim())
-            }
-            _ => (false, line.trim_end()),
-        };
+        let text = line.trim_end();
         let mut found = false;
         let kept: Vec<&str> = text
             .split_whitespace()
@@ -173,7 +157,7 @@ fn body(rest: &str, resources: &mut Vec<NewResource>) -> Vec<BodyLine> {
         if found && text.is_empty() {
             continue;
         }
-        lines.push(BodyLine { text, step });
+        lines.push(BodyLine { text });
     }
     while lines.first().is_some_and(|l| l.text.trim().is_empty()) {
         lines.remove(0);
@@ -504,7 +488,7 @@ mod tests {
     }
 
     #[test]
-    fn further_lines_are_the_description_and_dashes_are_steps() {
+    fn further_lines_are_the_description_for_tasks_and_ideas_alike() {
         let today = NaiveDate::from_ymd_opt(2026, 12, 3).unwrap();
         let e = parse(
             "Release vorbereiten !fr\nmit @Jonas besprochen\n- Changelog https://example.com/cl\n* Tag setzen\n-kein Schritt\n",
@@ -513,15 +497,12 @@ mod tests {
         assert_eq!(e.title, "Release vorbereiten");
         assert!(e.date.is_some());
         assert_eq!(e.resources.len(), 1);
-        let task = e.clone().into_new_item(Target::Focus);
-        assert_eq!(task.checklist, ["Changelog", "Tag setzen"]);
-        assert_eq!(task.note, "mit @Jonas besprochen\n-kein Schritt");
-        let idea = e.into_new_item(Target::Idea);
-        assert!(idea.checklist.is_empty());
-        assert_eq!(
-            idea.note,
-            "mit @Jonas besprochen\n- Changelog\n- Tag setzen\n-kein Schritt"
-        );
+        let note = "mit @Jonas besprochen\n- Changelog\n* Tag setzen\n-kein Schritt";
+        for target in [Target::Focus, Target::Idea] {
+            let item = e.clone().into_new_item(target);
+            assert!(item.checklist.is_empty());
+            assert_eq!(item.note, note);
+        }
     }
 
     #[test]
@@ -530,7 +511,7 @@ mod tests {
         let e = parse("https://github.com/o/r/pull/42", today);
         assert_eq!(e.title, "PR #42");
         assert!(e.body.is_empty());
-        let e = parse("\n- erster Schritt", today);
+        let e = parse("\n- erste Zeile", today);
         assert_eq!(e.title, "");
         assert!(!e.is_empty());
     }

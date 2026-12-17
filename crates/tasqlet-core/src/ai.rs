@@ -511,18 +511,7 @@ pub fn run(session: &mut Session, tool: &Tool, now: DateTime<Utc>) -> Result<Ans
                 .iter()
                 .map(|t| t.trim().to_string())
                 .filter(|t| !t.is_empty());
-            if *place == Place::Idea {
-                // Ideas keep their points as bullets in the note (D32, D46).
-                for step in steps {
-                    if !item.note.is_empty() {
-                        item.note.push('\n');
-                    }
-                    item.note.push_str("- ");
-                    item.note.push_str(&step);
-                }
-            } else {
-                item.checklist = steps.collect();
-            }
+            item.checklist = steps.collect();
             let mut learn = Vec::new();
             for link in links {
                 let target = normalize(link.trim());
@@ -708,8 +697,7 @@ pub fn tools() -> Vec<Value> {
             "add_task",
             format!(
                 "Capture a new entry: a task at the end of the user's focus list (default) or an \
-                 idea. It is not started and does not replace the task in focus. For an idea the checklist becomes bullets of its \
-                 note. {ON_REQUEST}"
+                 idea. It is not started and does not replace the task in focus. For an idea the checklist becomes its bullet points. {ON_REQUEST}"
             ),
             json!({
                 "title": { "type": "string" },
@@ -1062,8 +1050,8 @@ mod tests {
         )
         .unwrap();
         let idea = s.store().list(State::Idea)[0].clone();
-        assert_eq!(idea.note, "Why\n- a\n- b");
-        assert!(idea.checklist.is_empty());
+        assert_eq!(idea.note, "Why");
+        assert_eq!(idea.checklist.len(), 2);
         assert_eq!(s.store().list(State::Focus)[0].id, id);
         for refused in ["now", "intermezzo", "delegated"] {
             assert!(

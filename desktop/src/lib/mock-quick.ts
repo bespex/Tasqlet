@@ -68,10 +68,9 @@ export function mockParse(input: string, today: Date = new Date()): QuickEntry {
     words.push(raw);
   }
   entry.title = words.join(" ") || (rest.join("").trim() ? "" : entry.resources[0]?.shown || "");
-  // Like the core: links leave the text and become resources, "- " and "* " lines are steps.
+  // Like the core: links leave the text and become resources; every line is description.
   for (const line of rest) {
-    const step = line.match(/^\s*[-*]\s+(\S.*)$/);
-    let lineText = step ? step[1].trim() : line.trimEnd();
+    let lineText = line.trimEnd();
     const links = lineText.split(/\s+/).filter((w) => kind(w));
     for (const link of links) {
       if (!entry.resources.some((r) => r.target === link))
@@ -84,7 +83,7 @@ export function mockParse(input: string, today: Date = new Date()): QuickEntry {
         .join(" ");
       if (!lineText) continue;
     }
-    entry.body.push({ text: lineText, step: !!step });
+    entry.body.push({ text: lineText });
   }
   while (entry.body.length && !entry.body[0].text.trim()) entry.body.shift();
   while (entry.body.length && !entry.body[entry.body.length - 1].text.trim()) entry.body.pop();
