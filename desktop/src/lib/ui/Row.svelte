@@ -5,7 +5,7 @@
   import type { Snippet } from "svelte";
   import { GripVertical } from "@lucide/svelte";
   import { t } from "../i18n";
-  import type { PreviewLine } from "../format";
+  import type { PreviewLine } from "../types";
   import Badge from "./Badge.svelte";
 
   let {

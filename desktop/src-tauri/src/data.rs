@@ -11,6 +11,7 @@ use std::sync::{Mutex, MutexGuard};
 use chrono::Utc;
 use serde_json::{Value, json};
 use tasqlet_core::jira::{self, JiraProjects};
+use tasqlet_core::markdown::preview_lines;
 use tasqlet_core::settings::{SETTINGS_FILE, Settings};
 use tasqlet_core::storage::{self, LoadError, Saver, Storage, Watcher};
 use tasqlet_core::{Action, Error, Id, SCHEMA_VERSION, Session, State, Store, title_icon};
@@ -191,6 +192,10 @@ impl Data {
             .filter(|it| it.state != State::Done || Some(it.id) == include)
             .map(|it| {
                 let mut json = item_json(it);
+                // What the lists show (docs/INHALT.md 4.9, 4.11): the title, also of an entry without one, and
+                // up to two lines of preview; the density of the list decides how many it uses.
+                json["shown_title"] = it.effective_title().into();
+                json["preview"] = serde_json::to_value(preview_lines(it, 2)).unwrap_or_default();
                 if let Some((icon, rest)) = title_icon(&it.title) {
                     json["icon"] = icon.into();
                     json["icon_title"] = rest.into();
@@ -386,6 +391,30 @@ mod tests {
         assert_eq!(resources[1]["shown"], "Mail: Ops");
         assert_eq!(snapshot["load_error"], Value::Null);
         assert_eq!(snapshot["items"][0]["icon"], Value::Null);
+    }
+
+    #[test]
+    fn snapshot_carries_title_and_preview_to_show() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = Data::open(dir.path().to_path_buf()).unwrap();
+        let mut item = NewItem::new("");
+        item.note = "# **Plan**\nzweite Zeile".into();
+        item.checklist = vec!["offen".into()];
+        data.session()
+            .apply(
+                Action::Add {
+                    item,
+                    target: Target::Idea,
+                },
+                Utc::now(),
+            )
+            .unwrap();
+        let it = &data.snapshot(None)["items"][0];
+        assert_eq!(it["shown_title"], "Plan");
+        assert_eq!(
+            it["preview"],
+            json!([{ "text": "offen", "point": true }, { "text": "zweite Zeile", "point": false }])
+        );
     }
 
     #[test]

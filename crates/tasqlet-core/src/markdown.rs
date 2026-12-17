@@ -5,6 +5,8 @@
 //! an idea. Both are stored the same way (`checklist`); [`parse_list`] reads either face from text and
 //! [`list_to_text`] writes it, [`match_checklist`] keeps ids and ticks when the text is saved.
 
+use serde::Serialize;
+
 use crate::model::{ChecklistItem, Id, Item, State};
 
 /// One line of a list as text: its words and whether it is ticked.
@@ -35,18 +37,23 @@ impl ListKind {
 /// Read a list from text, line by line (`docs/INHALT.md` 3.2). The same for both kinds.
 ///
 /// A bullet (`-`, `*`, `+`, `•`) or a number (`1.`, `1)`) and a box (`[]`, `[ ]`, `[x]`) are optional and may
-/// come together (`- [x] Text`). Indentation is ignored: there is one level. A line without any mark is a
+/// come together (`- [x] Text`). Boxes pasted from a mail or chat count as well (`☐`, `□` open; `☑`, `☒`, `✓`,
+/// `✔` ticked). Indentation is ignored: there is one level. A line without any mark is a
 /// step as well; empty lines are skipped.
 pub fn parse_list(text: &str) -> Vec<ListLine> {
     text.lines().filter_map(parse_line).collect()
 }
 
 fn parse_line(line: &str) -> Option<ListLine> {
-    let mut rest = line.trim();
-    rest = strip_marker(rest);
+    let mut rest = strip_marker(line.trim());
     let mut done = false;
     if let Some((ticked, after)) = strip_box(rest) {
         done = ticked;
+        rest = after;
+    } else if let Some(after) = rest.strip_prefix(['☐', '□']) {
+        rest = after;
+    } else if let Some(after) = rest.strip_prefix(['☑', '☒', '✓', '✔']) {
+        done = true;
         rest = after;
     }
     let text = rest.trim();
@@ -304,7 +311,7 @@ pub fn title_from_content<'a>(note: &str, mut steps: impl Iterator<Item = &'a st
 }
 
 /// One line of the preview under a title in a list.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct PreviewLine {
     pub text: String,
     /// Shown with a point: a point of the list, or a bullet of the description.
@@ -377,6 +384,21 @@ mod tests {
                 ("zwölf", false),
                 ("eingerückt", false),
                 ("ohne Zeichen", false),
+            ]
+        );
+    }
+
+    #[test]
+    fn boxes_from_a_mail_or_chat_are_read_too() {
+        let lines = parse_list("☐ offen\n□offen\n☑ fertig\n- ✓ fertig\n✔fertig");
+        assert_eq!(
+            texts(&lines),
+            [
+                ("offen", false),
+                ("offen", false),
+                ("fertig", true),
+                ("fertig", true),
+                ("fertig", true),
             ]
         );
     }

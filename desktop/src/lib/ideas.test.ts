@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { act, capture, loadSnapshot, mock, undo } from "./backend";
-import { ageLabel, bullets, previewLines } from "./format";
+import { ageLabel, bullets } from "./format";
+import { listToText } from "./markdown";
+import { previewLines } from "./mock-markdown";
 import { setLang } from "./i18n";
 
 describe("brainstorming an idea", () => {
@@ -12,17 +14,18 @@ describe("brainstorming an idea", () => {
     await act({ kind: "brainstorm", id, text: "Willkommensmail kürzen" });
     await act({ kind: "brainstorm", id, text: "Checkliste für Tag 1" });
     await act({ kind: "brainstorm", id, text: "https://wiki.example.com/onboarding" });
-    expect(idea().note).toBe("- Willkommensmail kürzen\n- Checkliste für Tag 1");
+    expect(idea().checklist.map((c) => c.text)).toEqual(["Willkommensmail kürzen", "Checkliste für Tag 1"]);
+    expect(idea().note).toBe("");
     expect(idea().resources.map((r) => r.target)).toEqual(["https://wiki.example.com/onboarding"]);
     await act({ kind: "send_to", id, to: "focus" });
     const now = idea();
     expect(now.state).toBe("focus");
-    expect(bullets(now.note)).toHaveLength(2);
+    expect(now.checklist).toHaveLength(2);
     expect(now.resources).toHaveLength(1);
     await expect(act({ kind: "brainstorm", id, text: "  " })).rejects.toThrow();
     await undo(); // back to the idea, thoughts kept
     expect(idea().state).toBe("idea");
-    expect(bullets(idea().note)).toHaveLength(2);
+    expect(idea().checklist).toHaveLength(2);
     expect((await loadSnapshot()).items.filter((i) => i.state === "idea").length).toBeGreaterThan(0);
   });
 });
@@ -54,20 +57,43 @@ describe("ideas have an order of their own (D62)", () => {
   });
 });
 
-describe("the preview under a title (D62)", () => {
-  const steps = (...open: string[]) => open.map((text) => ({ text, done: false }));
-  it("shows the open steps with a point, else the first lines of the note", () => {
-    expect(
-      previewLines({ note: "Text", checklist: [{ text: "fertig", done: true }, ...steps("a", "b", "c")] }),
-    ).toEqual([
+describe("the preview under a title (INHALT 4.11, mock of the core)", () => {
+  const steps = (...open: string[]) => open.map((text, i) => ({ id: `s${i}`, text, done: false }));
+  it("shows the open points first, then the description without Markdown", () => {
+    const item = {
+      title: "T",
+      note: "# Plan\n\n**fett**",
+      checklist: [{ id: "x", text: "fertig", done: true }, ...steps("a")],
+    };
+    expect(previewLines(item)).toEqual([
       { text: "a", point: true },
-      { text: "b", point: true },
+      { text: "Plan", point: false },
     ]);
-    expect(previewLines({ note: "\nErste Zeile\n- Punkt\nDritte", checklist: [] })).toEqual([
-      { text: "Erste Zeile", point: false },
+    expect(previewLines({ title: "", note: "Erste Zeile\n- Punkt", checklist: [] })).toEqual([
       { text: "Punkt", point: true },
     ]);
-    expect(previewLines({ note: "", checklist: [{ text: "x", done: true }] })).toEqual([]);
+  });
+});
+
+describe("the list as text (INHALT 3.2)", () => {
+  const list = [
+    { id: "a", text: "Milch", done: false },
+    { id: "b", text: "Brot", done: true },
+  ];
+  it("is written in the form of its kind", () => {
+    expect(listToText(list, "task")).toBe("[] Milch\n[x] Brot");
+    expect(listToText(list, "idea")).toBe("- Milch\n- [x] Brot");
+    expect(listToText(list, "task", true)).toBe("- [ ] Milch\n- [x] Brot");
+  });
+  it("keeps the ids of the steps when saved back", async () => {
+    mock.reset();
+    const item = mock.snapshot().items.find((i) => i.state === "focus" && i.checklist.length >= 2)!;
+    const [first, second] = item.checklist;
+    await act({ kind: "set_checklist", id: item.id, text: `[] ${second.text}\n[x] ${first.text} (neu)\n[] Dazu` });
+    const after = mock.snapshot().items.find((i) => i.id === item.id)!.checklist;
+    expect(after.map((c) => c.id).slice(0, 2)).toEqual([second.id, first.id]);
+    expect(after[1]).toMatchObject({ text: `${first.text} (neu)`, done: true });
+    expect(after).toHaveLength(3);
   });
 });
 

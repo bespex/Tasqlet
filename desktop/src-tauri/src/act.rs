@@ -85,6 +85,11 @@ pub enum Act {
         id: Id,
         check: Id,
     },
+    /// The whole list from its Markdown text; the core keeps the ids of the steps (docs/INHALT.md 3.2).
+    SetChecklist {
+        id: Id,
+        text: String,
+    },
     MoveCheck {
         id: Id,
         check: Id,
@@ -142,6 +147,7 @@ impl Act {
             Act::ToggleCheck { id, check } => Action::ToggleCheck { id, check },
             Act::RenameCheck { id, check, text } => Action::RenameCheck { id, check, text },
             Act::RemoveCheck { id, check } => Action::RemoveCheck { id, check },
+            Act::SetChecklist { id, text } => Action::SetChecklist { id, text },
             Act::MoveCheck { id, check, delta } => Action::MoveCheck { id, check, delta },
             Act::MoveResource {
                 id,

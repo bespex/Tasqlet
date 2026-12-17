@@ -48,31 +48,6 @@ export function bullets(note: string): string[] {
     .filter(Boolean);
 }
 
-/** One line of the preview under a title in a list (D62): text, or a point before a step or bullet. */
-export interface PreviewLine {
-  text: string;
-  point: boolean;
-}
-
-/**
- * At most `max` lines to preview an entry in a list, like the preview of a mail in Maillet (D62): the open
- * steps of the checklist if there are any, else the first lines of the note. Steps and the note's bullets get
- * a point, never a box: the preview is to read, not to tick.
- */
-export function previewLines(
-  item: { note: string; checklist: { text: string; done: boolean }[] },
-  max = 2,
-): PreviewLine[] {
-  const open = item.checklist.filter((c) => !c.done);
-  if (open.length) return open.slice(0, max).map((c) => ({ text: c.text, point: true }));
-  return item.note
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .slice(0, max)
-    .map((l) => (/^[-*•]\s*/.test(l) ? { text: l.replace(/^[-*•]\s*/, ""), point: true } : { text: l, point: false }));
-}
-
 /**
  * A day typed by hand: `2026-11-27`, `27.11.`, `27.11.26`, `27.11.2026`, "today", "tomorrow" (also in
  * German). Empty text clears the date (null); anything else yields `undefined` (not understood).

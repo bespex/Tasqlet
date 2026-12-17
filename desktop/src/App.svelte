@@ -174,9 +174,13 @@
 
   /** Why the last sync round failed, for the hint in the status bar (T37); null while it works. */
   let syncError = $state<SyncRunProblem | null>(null);
+  /** When the last sync round went through, for the status line of the workspace. */
+  let lastSync = $state<string | null>(null);
   async function refreshSync() {
     try {
-      syncError = (await syncActivity()).error?.kind ?? null;
+      const a = await syncActivity();
+      syncError = a.error?.kind ?? null;
+      lastSync = a.last_ok;
     } catch {
       syncError = null;
     }
@@ -548,6 +552,7 @@
           open={(id, resource) => void openFor(id, resource)}
           onpick={(id) => (elab = id)}
           onclose={closeElab}
+          {lastSync}
         />
       </div>
     {/if}

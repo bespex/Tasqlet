@@ -1,0 +1,35 @@
+// How the lists and the workspace look, as the user left them (D64): density of the lists, the outline switch,
+// list or Markdown per entry. Kept in the webview's storage: a matter of the view, not of the data.
+
+export type Density = "compact" | "normal" | "full";
+
+/** Lines of preview per density (INHALT 4.11): only the title, one line, two lines. */
+export const previewCount: Record<Density, number> = { compact: 0, normal: 1, full: 2 };
+
+const KEY = "tasqlet.view";
+
+function load(): { density: Density; outline: boolean | null } {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+    return {
+      density: v.density in previewCount ? v.density : "normal",
+      outline: typeof v.outline === "boolean" ? v.outline : null,
+    };
+  } catch {
+    return { density: "normal", outline: null };
+  }
+}
+
+export const view = $state(load());
+
+/** Store the choice; call after changing `view`. */
+export function keepView() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(view));
+  } catch {
+    // no storage (tests): the choice lasts until the window closes
+  }
+}
+
+/** List or Markdown, per entry, for this session (INHALT 3.3). */
+export const listMode = $state<Record<string, "list" | "md">>({});

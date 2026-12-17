@@ -23,6 +23,13 @@ export interface ChecklistItem {
   done: boolean;
 }
 
+/** One line of the preview under a title in a list (core: `markdown::PreviewLine`). */
+export interface PreviewLine {
+  text: string;
+  /** Shown with a point: a point of the list, or a bullet of the description. */
+  point: boolean;
+}
+
 export interface Item {
   id: string;
   title: string;
@@ -49,6 +56,10 @@ export interface Item {
   parked_at?: string | null;
   /** First taken into focus (D58): the mark "started". */
   started_at?: string | null;
+  /** The title to show, also of an entry without one (snapshot only, INHALT 4.9). */
+  shown_title?: string;
+  /** Up to two lines of preview: open points of the list, then the description as plain text (snapshot only). */
+  preview?: PreviewLine[];
 }
 
 export interface Snapshot {
@@ -114,6 +125,7 @@ export type Act =
   | { kind: "brainstorm"; id: string; text: string }
   | { kind: "rename_check"; id: string; check: string; text: string }
   | { kind: "remove_check"; id: string; check: string }
+  | { kind: "set_checklist"; id: string; text: string }
   | { kind: "move_check"; id: string; check: string; delta: number }
   | { kind: "move_resource"; id: string; resource: string; delta: number }
   | { kind: "delete"; id: string }

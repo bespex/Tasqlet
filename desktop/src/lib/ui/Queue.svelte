@@ -6,7 +6,6 @@
   import { tick } from "svelte";
   import { Check, Link, Maximize2 } from "@lucide/svelte";
   import { short } from "../text";
-  import { previewLines } from "../format";
   import { convertMessage, finishOutcome, type Follow } from "../finish";
   import { t } from "../i18n";
   import { icons } from "../places";
@@ -173,13 +172,13 @@
     <Row
       id={item.id}
       num={i + 2}
-      title={item.icon ? (item.icon_title ?? item.title) : item.title}
+      title={item.icon ? (item.icon_title ?? item.title) : (item.shown_title ?? item.title)}
       icon={item.icon}
       done={item.checklist.filter((c) => c.done).length}
       total={item.checklist.length}
       selected={item.id === selected}
       dragging={drag?.id === item.id}
-      preview={previewLines(item)}
+      preview={item.preview ?? []}
       onselect={() => (selected = item.id)}
       onopen={() => onelaborate(item.id)}
       ongrip={(e) => startDrag(e, item.id)}

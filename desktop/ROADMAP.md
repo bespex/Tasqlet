@@ -165,9 +165,24 @@ Voraussetzung: 2.16
 - [x] Popover: beide Reiter mit Karte im Fokus und Liste dahinter; Verben als beschriftete Knöpfe auf der Karte, Schnellaktionen beim Überfahren, Tasten wie in Maillet.
 - [x] Kaffeepause als eigene Ansicht (Tasse im Kopf, `Strg+P`); Starten, Wartet und „Zurückgestellt“ nicht mehr in der Oberfläche; Tray ohne Pause.
 - [ ] Abnahme am Desktop, danach Release zusammen mit der Android-App.
-- [ ] Arbeitsbereich (`Strg+E`) ausbauen: alle Aufgaben und Ideen gleichzeitig sehen und bearbeiten; Inhalt nach `../docs/INHALT.md` (D63), erst Click-Dummy, dann eigener Schritt.
+- [~] Arbeitsbereich (`Strg+E`) ausbauen: alle Aufgaben und Ideen gleichzeitig sehen und bearbeiten; Inhalt nach `../docs/INHALT.md` (D63). Click-Dummy abgestimmt (2026-12-17, D64), Bau in 2.18.
 
 Prüfung: Eine am Handy umsortierte Idee steht am Desktop an derselben Stelle und umgekehrt; Fokus, Zurückstellen, Umwandeln und Erledigt wirken in beiden Reitern gleich; die Pause zeigt keine Aufgaben.
+
+## 2.18: Inhalt: Beschreibung und Liste
+Status: in Arbeit
+Ziel: Beschreibung als Markdown und Liste (Checkliste oder Stichpunkte) wie in `../docs/INHALT.md` und dem Dummy (D64), zuerst im Arbeitsbereich.
+Voraussetzung: Core-Teil von INHALT (`markdown.rs`, `SetChecklist`)
+
+- [x] Brücke: Snapshot mit `shown_title` und `preview` aus dem Core, Aktion `set_checklist`; „Danach“ zeigt die Vorschau des Core; Mock in `mock-markdown.ts`.
+- [~] Arbeitsbereich: obere Leiste (Art, Stelle, ‹ ›, Gliederung, Öffnen mit, Aktionen), Abschnitte Beschreibung, Liste, Arbeitsmittel als Felder, zwei Statuszeilen; Liste links mit drei Dichten, ohne Fokus und ohne Schnellaktionen. Gebaut bis auf „Öffnen mit“ (`ElaborateView`, `ElabEditor`, `view.svelte.ts`).
+- [x] Beschreibung als Markdown-Editor mit leiser Hervorhebung, Listen fortsetzen, `Tab`, `/`-Menü, Einfügen als Markdown-Liste; schwebende Gliederung ab drei Überschriften.
+- [x] Liste: Umschalter Liste ↔ Markdown, Speichern mit `set_checklist` und Meldung; Kopieren als Markdown.
+- [ ] „Öffnen mit …“: Betrachter in den Einstellungen, Marq erkennen, Datei in `$XDG_RUNTIME_DIR/tasqlet/`, beim Schließen löschen.
+- [ ] Popover: drei Dichten für „Danach“, Karte mit Beschreibung als Textfeld und Liste mit Umschalter; Symbole der Ziele (◉, Danach, 💡).
+- [ ] Hinweis beim ersten Auftreten einer Konfliktkopie (INHALT 4.8).
+
+Prüfung: Eine Checkliste als Markdown umgestellt und zurück behält die IDs (Abgleich mit dem Handy zeigt keine Doppelten); Vorschau und Titel ohne Markdown-Zeichen in allen Listen; Bildschirmfotos der Vorschau gegen den Dummy.
 
 ## 3.1: `tasqlet capture`
 Status: offen

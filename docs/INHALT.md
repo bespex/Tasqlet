@@ -99,6 +99,7 @@ Checkliste und Stichpunkte lassen sich als Text bearbeiten. Das Lesen ist für b
 | `- Text`, `* Text`, `+ Text`, `• Text` | offener Punkt |
 | `[] Text`, `[ ] Text`, `- [ ] Text` | offener Punkt |
 | `[x] Text`, `- [x] Text`, `- [X] Text` | abgehakter Punkt |
+| `☐ Text`, `□ Text` / `☑ Text`, `☒ Text`, `✓ Text`, `✔ Text` (aus Mail oder Chat) | offener / abgehakter Punkt |
 | `1. Text`, `1) Text` | offener Punkt (Nummern sind nur Aufzählung) |
 | Einrückung | wird ignoriert, alles ist eine Ebene |
 | Zeile ohne Zeichen | ebenfalls ein Punkt (eine Liste aus einfachen Zeilen ist auch eine Liste) |
@@ -156,7 +157,7 @@ Checkliste und Stichpunkte lassen sich als Text bearbeiten. Das Lesen ist für b
    - Der Nutzer stellt einen beliebigen Markdown-Betrachter ein.
    - Marq wird erkannt und vorgeschlagen, wenn es installiert ist.
 8. **Gleichzeitiges Schreiben:** Die Konfliktkopie bleibt, ein Zusammenführen nach Absätzen kommt erst, wenn sie im Alltag stört. Erscheint zum ersten Mal eine Konfliktkopie, erklärt ein Hinweis, was sie ist und was zu tun ist. Der Nutzer bestätigt ihn, danach erscheint er nicht wieder.
-9. **Eintrag ohne Titel:** Es gilt die erste nicht leere Zeile der Beschreibung ohne die Markdown-Zeichen am Anfang (`#`, `-`, `*`, `[ ]`, `>`) und ohne Hervorhebung (`**`, `_`), überall, wo ein Titel fehlt.
+9. **Eintrag ohne Titel:** Es gilt die erste nicht leere Zeile der Beschreibung ohne die Markdown-Zeichen am Anfang (`#`, `-`, `*`, `[ ]`, `>`) und ohne Hervorhebung (`**`, `_`), überall, wo ein Titel fehlt. Ist auch die Beschreibung leer, gilt der erste Punkt der Liste (2026-12-17), damit eine Idee aus reinen Stichpunkten einen Namen hat.
 10. **KI:** Ihre Rolle beim neuen Inhalt wird später geklärt. Vorgemerkt ist: Darf sie die Beschreibung umschreiben oder gliedern, nicht nur ergänzen, und die Checkliste als Markdown setzen?
 11. **Arbeitsbereich:** Aus dem Dummy kommt in den nächsten Entwurf, was in der Tabelle unter 5 steht, mit zwei Ergänzungen:
     - **Die Liste hat drei Dichten wie in Maillet**, umzuschalten im Kopf der Liste:
@@ -188,6 +189,6 @@ Zurzeit keine.
 ## 6. Nächste Schritte
 
 1. Entscheidungen D63 und A49 bestätigen lassen.
-2. Click-Dummy für den Desktop (Karte und Arbeitsbereich: Liste mit drei Dichten, Checkliste Liste ↔ Markdown, Beschreibung als Markdown-Editor mit Gliederung, „Öffnen mit …“) und einen schmalen für das Handy (Detailseite).
+2. Click-Dummy für den Desktop (Karte und Arbeitsbereich: Liste mit drei Dichten, Checkliste Liste ↔ Markdown, Beschreibung als Markdown-Editor mit Gliederung, „Öffnen mit …“) und einen schmalen für das Handy (Detailseite). Entwurf 2026-12-17 in `.scratch/click-dummy-inhalt/` (`index.html` Desktop, `handy.html` Handy, nur lokal), wartet auf Durchsicht.
 3. ~~Core~~ erledigt 2026-12-17 (`crates/tasqlet-core/src/markdown.rs`, Aktion `SetChecklist`): Checkliste aus Markdown mit Zuordnung der Schritte (gleicher Text, dann ähnlicher an gleicher Stelle oder anderswo, auch umformuliert und verschoben), Markdown für Vorschau und Titel (ohne Titel auch aus dem ersten Punkt der Liste), Darstellung der Liste je Art (`ListKind`), Brainstorm und KI legen bei Ideen Stichpunkte in der Liste an, Schnelleingabe ohne Schritte (Desktop-Vorschau und Hinweis nachgezogen), Tests.
 4. Desktop, dann Android.

@@ -6,6 +6,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import type { Appearance } from "@bespex/themes";
 import { systemLang } from "./i18n";
 import { mockSnapshot } from "./mock-data";
+import { matchChecklist, parseList, previewLines, shownTitle } from "./mock-markdown";
 import { mockParse } from "./mock-quick";
 import { mockRecentlyDone, mockSearch, searchTerms } from "./mock-search";
 import providerList from "../../../crates/tasqlet-sync/providers/v1/providers.json";
@@ -86,6 +87,10 @@ export const mock = {
   snapshot: () => {
     const copy = structuredClone(preview.snapshot);
     rankResources(copy.items);
+    for (const it of copy.items) {
+      it.shown_title = shownTitle(it);
+      it.preview = previewLines(it);
+    }
     return copy;
   },
   /** Back to the sample data (tests). */
@@ -464,7 +469,7 @@ export async function act(change: Act): Promise<void> {
         if (!item.resources.some((r) => r.target === text))
           item.resources.push({ ...found, id: newId("mr"), used_at: null });
       } else {
-        item.note = `${item.note}${item.note && !item.note.endsWith("\n") ? "\n" : ""}- ${text}`;
+        item.checklist.push({ id: newId("mc"), text, done: false });
       }
       break;
     }
@@ -509,6 +514,13 @@ export async function act(change: Act): Promise<void> {
       const item = find(change.id);
       if (!item.checklist.some((c) => c.id === change.check)) throw new Error("unknown step");
       item.checklist = item.checklist.filter((c) => c.id !== change.check);
+      break;
+    }
+    case "set_checklist": {
+      const item = find(change.id);
+      const list = matchChecklist(item.checklist, parseList(change.text), () => newId("mc"));
+      if (JSON.stringify(list) === JSON.stringify(item.checklist)) return; // unchanged: success, no undo step
+      item.checklist = list;
       break;
     }
     case "move_check":
