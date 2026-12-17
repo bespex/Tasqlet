@@ -232,8 +232,10 @@ private fun ListHeader(tasks: Boolean, count: Int, doneToday: Int, onPause: (() 
         trailing = onPause?.let { pause ->
             {
                 val label = stringResource(R.string.pause_open)
+                // The title's capitals stand about 4 dp above the middle of this 44 dp box: lift the cup to them.
                 Box(
-                    Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).clickable(onClickLabel = label, onClick = pause)
+                    Modifier.offset(y = (-4).dp).size(44.dp).clip(RoundedCornerShape(14.dp))
+                        .clickable(onClickLabel = label, onClick = pause)
                         .semantics { contentDescription = label },
                     contentAlignment = Alignment.Center,
                 ) { SymbolIcon(CupMark, tq.muted, size = 24.dp, stroke = 1.6f) }

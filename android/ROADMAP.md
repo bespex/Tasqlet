@@ -96,7 +96,7 @@ Prüfung: Eine am Desktop als wartend gekennzeichnete Aufgabe sieht am Handy gle
 
 ## E10: Neue Bedienung
 
-Status: in Arbeit
+Status: erledigt
 
 Ziel: Aufgaben und Ideen gleich bedienen: Kachel im Fokus, Liste wie in Maillet, geöffneter Eintrag wie eine Mail, Neu als Formular, Kaffeepause (A48).
 
@@ -104,7 +104,7 @@ Voraussetzung: E6
 
 - [x] T49 Ideen mit eigener Reihenfolge im Core (Tasqlet D61), Brücke mit In den Fokus nehmen, Zurückstellen, Neu als Formular und Zeitpunkt der letzten Änderung
 - [x] T50 Kachel, Liste, geöffneter Eintrag, Neu und Kaffeepause auf dem Handy
-- [ ] T51 Abnahme am Handy
+- [x] T51 Abnahme am Handy (2026-12-17, Pixel 6; Tasse im Kopf auf die Höhe des Titels gehoben; Verschieben der Liste und kleinere Schrift kommen mit E11)
 
 Prüfung: Am Handy durchgespielt: Fokus, Zurückstellen, Umwandeln (auch im geöffneten Eintrag), Wischen, langes Drücken, Neu mit beiden Zielen, Pause; eine am Handy umsortierte Idee kommt am Desktop an, ohne dass dort etwas anders aussieht.
 

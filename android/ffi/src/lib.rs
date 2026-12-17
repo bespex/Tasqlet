@@ -775,9 +775,9 @@ mod tests {
         let e = &c.overview.entries[0];
         assert_eq!(e.id, c.id);
         assert_eq!((e.title.as_str(), e.active), ("Angebot @Ben prüfen", true));
-        let steps: Vec<_> = e.steps.iter().map(|s| s.text.as_str()).collect();
-        assert_eq!(steps, ["Preise", "Rabatt"]);
-        assert_eq!(e.note, "bis Freitag");
+        // Every further line is description, `- ` included: a capture makes no steps (INHALT 4.4).
+        assert!(e.steps.is_empty());
+        assert_eq!(e.note, "- Preise\n- Rabatt\nbis Freitag");
         assert_eq!(e.links[0].target, "https://example.org/offer");
 
         let idea = tasks
