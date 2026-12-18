@@ -4,8 +4,9 @@
 
 import { apply, normalize, type Appearance, type Axis } from "@bespex/themes";
 
-/** The default (D19, before: preset "Leitstand"): Fjord, the current task stands out, bars set off. */
-export const DEFAULT_APPEARANCE: Appearance = normalize({ theme: "fjord", style: { chrome: "raised" } });
+/** The default (D19, before: preset "Leitstand"; D67: Dusk instead of Fjord, which left the kit): the
+ *  current task stands out, bars set off. */
+export const DEFAULT_APPEARANCE: Appearance = normalize({ theme: "dusk", style: { chrome: "raised" } });
 
 /** The style axes that change something in Tasqlet; the picker offers only these. Density, colour
  *  of areas and effects have no place in the popover yet. */

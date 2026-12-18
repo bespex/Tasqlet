@@ -58,7 +58,7 @@ Status: in Arbeit
 Ziel: Farbthema und Stil kommen aus dem be spex kit (`../../../kit`, D38) und sind in den Einstellungen wählbar.
 Voraussetzung: Kit K1–K4
 
-- [x] Auswahl des Kits (`<sx-appearance>`) im Abschnitt „Erscheinungsbild“, wirkt sofort, gespeichert als `appearance` in `settings.json`; Vorgabe Leitstand (Fjord, Leisten abgesetzt, Aufgabe betont); Achsen `shape`, `structure`, `chrome`, `emphasis`.
+- [x] Auswahl des Kits (`<sx-appearance>`) im Abschnitt „Erscheinungsbild“, wirkt sofort, gespeichert als `appearance` in `settings.json`; Vorgabe Leitstand (Fjord, seit D67 Dämmerung; Leisten abgesetzt, Aufgabe betont); Achsen `shape`, `structure`, `chrome`, `emphasis`.
 - [ ] Abnahme am Desktop.
 - [ ] Eigene Theme-Dateien der Nutzer in `~/.config/tasqlet/themes/`, geprüft mit `check` des Kits und mit Hinweis abgelehnt, wenn sie die Prüfung verfehlen (hängt an der Kit-Idee „Eigene Themen der Nutzer“).
 

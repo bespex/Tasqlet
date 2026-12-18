@@ -25,12 +25,12 @@
   ];
 
   const variants: { label: string; look: Appearance }[] = [
-    { label: "Fjord · Vorgabe (Leitstand)", look: DEFAULT_APPEARANCE },
-    { label: "Düne · Ruhig", look: { theme: "paper", style: "calm" } },
-    { label: "Vulkan · Werkzeug", look: { theme: "graphite", style: "tool" } },
+    { label: "Dämmerung · Vorgabe (Leitstand)", look: DEFAULT_APPEARANCE },
+    { label: "Sonne · Ruhig", look: { theme: "sonne", style: "calm" } },
+    { label: "Schiefer · Werkzeug", look: { theme: "graphite", style: "tool" } },
     { label: "Kirschblüte · Bühne", look: { theme: "colorful", style: "stage" } },
     { label: "Klippe · Ruhig", look: { theme: "ink", style: "calm" } },
-    { label: "Bernstein · Bühne", look: { theme: "elegance", style: "stage" } },
+    { label: "Venus · Bühne", look: { theme: "venus", style: "stage" } },
   ];
   /** Theme and style as the attributes the kit's stylesheet reads, on the frame itself. */
   const attrs = (look: Appearance) => ({

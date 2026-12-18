@@ -15,24 +15,26 @@ function fakeElement() {
 }
 
 describe("appearance (plan 2.6)", () => {
-  it("defaults to the former Leitstand: Fjord, task emphasised, bars set off (D19)", () => {
-    expect(DEFAULT_APPEARANCE.theme).toBe("fjord");
+  it("defaults to the former Leitstand: Dusk, task emphasised, bars set off (D19, D67)", () => {
+    expect(DEFAULT_APPEARANCE.theme).toBe("dusk");
     expect(DEFAULT_APPEARANCE.style).toMatchObject({ chrome: "raised", emphasis: "strong" });
     expect(appearanceOf(undefined)).toEqual(DEFAULT_APPEARANCE);
   });
 
   it("makes stored values safe: unknown themes and steps fall back, a full preset is stored by name", () => {
     expect(appearanceOf({ theme: "nope", style: "calm" })).toEqual({ theme: "auto", style: "calm" });
-    expect(appearanceOf({ theme: "fjord", style: { chrome: "wild" } })).toEqual({ theme: "fjord", style: "calm" });
+    expect(appearanceOf({ theme: "dusk", style: { chrome: "wild" } })).toEqual({ theme: "dusk", style: "calm" });
+    // A theme that left the kit without a successor falls back to "auto"
+    expect(appearanceOf({ theme: "fjord", style: "calm" })).toEqual({ theme: "auto", style: "calm" });
     // Themes and styles that left the kit move to the nearest one
     expect(appearanceOf({ theme: "sage", style: "plastic" })).toEqual({ theme: "ink", style: "calm" });
   });
 
   it("puts theme and all seven axes on the element as attributes", () => {
     const el = fakeElement();
-    applyAppearance({ theme: "paper", style: "stage" }, el);
+    applyAppearance({ theme: "sonne", style: "stage" }, el);
     expect(Object.fromEntries(el.attrs)).toEqual({
-      "data-sx-theme": "paper",
+      "data-sx-theme": "sonne",
       "data-sx-shape": "round",
       "data-sx-structure": "lines",
       "data-sx-chrome": "contrast",

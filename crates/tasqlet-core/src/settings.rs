@@ -66,7 +66,7 @@ pub struct Settings {
     pub sidebar_side: SidebarSide,
     /// Global key that shows or hides the popover, as `Ctrl+Alt+KeyT`; empty means none (D36).
     pub toggle_key: String,
-    /// Colour theme and style, `{"theme": "fjord", "style": "calm"}` (plan 2.6). Kept as it comes:
+    /// Colour theme and style, `{"theme": "dusk", "style": "calm"}` (plan 2.6). Kept as it comes:
     /// what the values mean is the business of `@bespex/themes` in the interface, which also
     /// replaces unknown ones. `None` until the user chooses.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -130,7 +130,7 @@ mod tests {
             window_form: WindowForm::Sidebar,
             sidebar_side: SidebarSide::Left,
             toggle_key: "Ctrl+Alt+KeyT".into(),
-            appearance: Some(serde_json::json!({"theme": "fjord", "style": {"chrome": "raised"}})),
+            appearance: Some(serde_json::json!({"theme": "dusk", "style": {"chrome": "raised"}})),
         };
         s.save(&path).unwrap();
         assert_eq!(Settings::load(&path).unwrap(), s);
