@@ -637,7 +637,9 @@ impl Tasks {
         // The store is written before the sync state, so the state never runs ahead of it.
         let (merged, changed) = {
             let mut session = self.lock();
-            let merged = round.merge(session.store(), &mut state);
+            let merged = round
+                .merge(session.store(), &mut state)
+                .map_err(round_error)?;
             let changed = merged != *session.store();
             if changed {
                 self.storage.save(&merged).map_err(files)?;

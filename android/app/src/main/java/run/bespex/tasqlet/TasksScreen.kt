@@ -12,6 +12,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -75,6 +76,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -268,7 +270,7 @@ private fun Empty(tasks: Boolean) {
 /**
  * The card of the entry in focus (A48): the mark, the title, about five lines of the text, the links,
  * every step to tick, "Schritt hinzufügen"; below the buttons Umwandeln, Zurückstellen, Löschen and
- * Erledigt. A tap on title or text opens the entry, which is what "Bearbeiten" would do.
+ * Erledigt. A tap anywhere above the steps opens the entry, which is what "Bearbeiten" would do.
  */
 @Composable
 private fun FocusCard(e: Entry, kind: ListKind, count: Int, actions: TaskActions, onFinish: () -> Unit) {
@@ -283,7 +285,11 @@ private fun FocusCard(e: Entry, kind: ListKind, count: Int, actions: TaskActions
         ),
     ) {
         Box(Modifier.fillMaxWidth().height(5.dp).background(tq.accent))
-        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 8.dp)) {
+        // Everything above the steps opens the entry, out to the card's edge; the links keep their own tap.
+        Column(
+            Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.edit)) { actions.open(e.id) }
+                .padding(start = 18.dp, end = 18.dp, top = 14.dp),
+        ) {
             Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 SymbolIcon(if (tasks) FocusMark else BulbMark, if (tasks) tq.accent else tq.amber, size = 14.dp, stroke = 2f)
                 Text(
@@ -295,16 +301,18 @@ private fun FocusCard(e: Entry, kind: ListKind, count: Int, actions: TaskActions
             }
             Text(
                 e.label.ifEmpty { stringResource(R.string.untitled) }, fontSize = 23.sp, lineHeight = 29.sp, fontWeight = FontWeight.Medium, fontFamily = TitleFont,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { actions.open(e.id) }.padding(bottom = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
             )
             if (e.note.isNotBlank()) {
                 Text(
                     e.note.trim(), color = tq.muted, fontSize = 16.sp, lineHeight = 24.sp, fontFamily = TitleFont,
                     maxLines = 5, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().clickable { actions.open(e.id) }.padding(bottom = 6.dp),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
                 )
             }
             if (e.links.isNotEmpty()) Links(e.links, actions.cannotOpen)
+        }
+        Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 8.dp)) {
             Column(Modifier.padding(top = 4.dp)) {
                 e.steps.forEachIndexed { i, s -> StepRow(s, first = i == 0, tasks) { actions.toggleStep(e.id, s.id) } }
                 AddStep(first = total == 0, tasks) { actions.addStep(e.id, it) }
@@ -395,7 +403,7 @@ private fun StepRow(s: Step, first: Boolean, tasks: Boolean, onToggle: () -> Uni
         if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(tq.line))
         Row(
             Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                .then(if (tasks) Modifier.clickable { tick(); onToggle() } else Modifier).padding(horizontal = 2.dp, vertical = 6.dp),
+                .then(if (tasks) Modifier.toggleable(s.done, role = Role.Checkbox) { tick(); onToggle() } else Modifier).padding(horizontal = 2.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // An idea has bullet points, not ticked there (INHALT 4.5).
@@ -494,8 +502,22 @@ private fun Hairline() {
 private fun EntryRow(e: Entry, number: Int, kind: ListKind, actions: TaskActions) {
     val haptic = LocalHapticFeedback.current
     val tasks = kind == ListKind.FOCUS
+    // Finishing by swipe asks first: the phone shows nothing done afterwards (A52).
+    var asking by remember { mutableStateOf(false) }
+    if (asking) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(stringResource(R.string.finish_ask, e.label.ifEmpty { stringResource(R.string.untitled) })) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { asking = false; actions.finish(e.id, false) }) { Text(stringResource(R.string.finish)) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
     SwipeRow(
-        right = SwipeAction(stringResource(R.string.finish), TickMark, tq.okSoft, tq.ok, confirm = true) { actions.finish(e.id, false) },
+        right = SwipeAction(stringResource(R.string.finish), TickMark, tq.okSoft, tq.ok) { asking = true },
         left = SwipeAction(
             stringResource(if (tasks) R.string.to_idea_short else R.string.to_task_short),
             if (tasks) BulbMark else TaskMark, if (tasks) tq.amberSoft else tq.accentSoft, if (tasks) tq.amber else tq.accent,

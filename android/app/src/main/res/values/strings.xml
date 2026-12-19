@@ -7,6 +7,7 @@
     <string name="steps_done">%1$d of %2$d done</string>
     <string name="add_step">Add a step</string>
     <string name="finish">Done</string>
+    <string name="finish_ask">Mark “%1$s” as done?</string>
     <string name="take_over">Take into focus</string>
     <string name="label_after">Then</string>
     <string name="last_active">last worked on</string>
@@ -158,6 +159,7 @@
     <string name="sync_now">Sync now</string>
     <string name="notice_sync_failed">Sync failed</string>
     <string name="sync_files">The data on this phone could not be read or written.</string>
+    <string name="sync_key_missing">The key for the sync is no longer on this phone. End the sync on this device and pair it again from the desktop.</string>
     <plurals name="sub_open">
         <item quantity="one">%d open</item>
         <item quantity="other">%d open</item>
@@ -250,6 +252,7 @@
     <string name="density_normal">One line of preview</string>
     <string name="density_full">Two lines of preview</string>
     <string name="untitled">Untitled</string>
+    <string name="remove_named">Remove: %1$s</string>
     <string name="conflict_title">Conflict copy in “%1$s”</string>
     <string name="conflict_text">Two devices changed this description at the same time. Nothing is lost: the newer text stays on top, the other one follows below the line “--- Konflikt vom … ---”. Keep what you need and delete that line and the text below it. This hint comes only once.</string>
     <string name="conflict_show">Show</string>

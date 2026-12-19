@@ -2,6 +2,7 @@ package run.bespex.tasqlet
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +46,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
@@ -193,7 +195,12 @@ private fun StepLine(
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (tasks) {
-                Tick(s.done, Modifier.clickable { tick(); model.toggleStep(id, s.id) }, size = 22.dp)
+                val label = s.text
+                Tick(
+                    s.done,
+                    Modifier.toggleable(s.done, role = Role.Checkbox) { tick(); model.toggleStep(id, s.id) }.semantics { contentDescription = label },
+                    size = 22.dp,
+                )
             } else {
                 // An idea is not ticked; a point ticked while it was a task stays struck through (INHALT 4.5).
                 Box(Modifier.width(22.dp), contentAlignment = Alignment.Center) { Text("•", color = tq.muted, fontSize = 18.sp) }
@@ -207,8 +214,9 @@ private fun StepLine(
                         .pointerInput(s.id) { detectTapGestures(onTap = { onEdit(true) }) },
                 )
             }
+            val remove = stringResource(R.string.remove_named, s.text)
             Box(
-                Modifier.size(36.dp).clip(CircleShape).clickable { model.removeStep(id, s.id) },
+                Modifier.size(36.dp).clip(CircleShape).clickable(role = Role.Button) { model.removeStep(id, s.id) }.semantics { contentDescription = remove },
                 contentAlignment = Alignment.Center,
             ) { Text("×", color = tq.muted, fontSize = 19.sp) }
         }

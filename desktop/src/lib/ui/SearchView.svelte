@@ -47,8 +47,12 @@
 
   async function lookup() {
     const mine = ++asked;
-    const found = await search(query, scope);
-    if (mine === asked) result = found;
+    try {
+      const found = await search(query, scope);
+      if (mine === asked) result = found;
+    } catch {
+      // The hits shown stay; the next key asks again.
+    }
   }
 
   // New words: after a short pause, so typing does not ask for every key. Changed items: at once.
@@ -149,7 +153,7 @@
           aria-expanded={unfolded === item.id}
           onclick={() => (unfolded = unfolded === item.id ? null : item.id)}
         >
-          <span class="t"><Mark text={item.title || t("Untitled")} {terms} /></span>
+          <span class="t"><Mark text={item.shown_title || item.title || t("Untitled")} {terms} /></span>
           <span class="w" class:done={item.state === "done"}><Icon size={12} />{where(item)}</span>
           {#if snippet(item)}<span class="s"><Mark text={snippet(item)} {terms} /></span>{/if}
         </button>

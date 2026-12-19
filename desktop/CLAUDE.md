@@ -106,7 +106,7 @@ Browser-Vorschau prüfen.
 | `../crates/tasqlet-core/src/model.rs` | Typen `Item`, `State`, `Resource`, `ChecklistItem`, `NewItem`, `Target` |
 | `../crates/tasqlet-core/src/store.rs` | `Store`: Übergänge (`Action`), Invarianten (`check_invariants`) |
 | `../crates/tasqlet-core/src/session.rs` | `Session`: Store mit Undo-Verlauf (50 Schritte) |
-| `../crates/tasqlet-core/src/storage/` | `Storage` (Laden, Speichern in zwei Phasen, Archiv je Jahr, `.bak`), `Saver` (300 ms gebündelt), `watch` (Änderungen von außen), `migrate` (`schema`) |
+| `../crates/tasqlet-core/src/storage/` | `Storage` (Laden, Speichern in zwei Phasen, Archiv je Jahr, `.bak`), `Saver` (300 ms gebündelt), Tagessicherung `backups/` (D69), `watch` (Änderungen von außen), `migrate` (`schema`) |
 | `../crates/tasqlet-core/src/legacy.rs` | Frühere Zustände (`intermezzo`, `delegated`) aus Dateien und von älteren Geräten als Aufgaben am Ende des Fokus (D53); muss bleiben, solange ältere Geräte synchronisieren |
 | `../crates/tasqlet-core/src/quick.rs` | Schnelleingabe-Parser (`!Datum`, Links und Pfade) |
 | `../crates/tasqlet-core/src/jira.rs` | Jira-Projekte aus Links lernen, Keys verlinken, vergessen (`~/.config/tasqlet/jira.json`) |

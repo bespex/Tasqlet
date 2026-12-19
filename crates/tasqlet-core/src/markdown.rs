@@ -177,6 +177,8 @@ pub fn match_checklist(existing: &[ChecklistItem], lines: &[ListLine]) -> Vec<Ch
             id: e.map_or_else(Id::generate, |e| existing[e].id),
             text: line.text.clone(),
             done: line.done,
+            // A matched step keeps what a newer version stored with it.
+            extra: e.map_or_else(serde_json::Map::new, |e| existing[e].extra.clone()),
         })
         .collect()
 }
@@ -437,6 +439,7 @@ mod tests {
             id: Id::generate(),
             text: text.into(),
             done,
+            extra: serde_json::Map::new(),
         }
     }
 

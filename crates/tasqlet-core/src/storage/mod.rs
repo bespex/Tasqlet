@@ -6,7 +6,9 @@
 //! ```
 //!
 //! In memory the [`Store`] holds all items, done ones included, so undo and search need no extra
-//! loading. Every file is replaced atomically and keeps its previous version as `.bak`.
+//! loading. Every file is replaced atomically and keeps its previous version as `.bak`. Of
+//! `items.json` there is also one copy per day in `backups/`, the state before the day's first
+//! change, for the last 14 days ([`DAILY_KEPT`]).
 //!
 //! When an item moves from one file to another (finished, or reopened from the archive), the save
 //! runs in two phases: first every file is written with its new items while still keeping the
@@ -37,7 +39,7 @@ use crate::legacy;
 use crate::model::{Id, Item, State};
 use crate::store::Store;
 
-pub use atomic::backup_path;
+pub use atomic::{DAILY_DIR, DAILY_KEPT, backup_path};
 pub use saver::{SAVE_DELAY, Saver};
 pub use watch::Watcher;
 
@@ -366,7 +368,12 @@ impl Storage {
         if known.get(path).is_some_and(|k| k.hash == new.hash) {
             return Ok(());
         }
-        atomic::write_atomic(path, &bytes, worth_backing_up(path, known.get(path)))?;
+        let backup = worth_backing_up(path, known.get(path));
+        if is_items_file && backup {
+            // Best effort: a copy that cannot be written must not keep the data from being saved.
+            let _ = atomic::daily_copy(path, Local::now().date_naive());
+        }
+        atomic::write_atomic(path, &bytes, backup)?;
         known.insert(path.to_path_buf(), new);
         Ok(())
     }

@@ -53,6 +53,9 @@ pub struct Resource {
     pub label: Option<String>,
     /// Last time it was opened from Tasqlet; ranks the visible resources.
     pub used_at: Option<DateTime<Utc>>,
+    /// Fields of a newer version, kept and written back like [`Item::extra`].
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
 /// One line of an item's checklist.
@@ -62,6 +65,9 @@ pub struct ChecklistItem {
     pub text: String,
     #[serde(default)]
     pub done: bool,
+    /// Fields of a newer version, kept and written back like [`Item::extra`].
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
 /// A task, idea or note.

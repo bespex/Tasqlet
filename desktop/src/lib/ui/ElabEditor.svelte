@@ -7,6 +7,7 @@
   import { ChevronLeft, ChevronRight, Copy, Ellipsis, Eye, GripVertical, ListTree, Plus, X } from "@lucide/svelte";
   import { dateLabel, parseDay } from "../format";
   import { t } from "../i18n";
+  import { withKey } from "../keys";
   import { listKind, listToText } from "../markdown";
   import { headings, outlineShown } from "../mdedit";
   import { mergeNote } from "../note";
@@ -100,6 +101,11 @@
   }
   onDestroy(flushNote);
 
+  /** Delete asks once: the menu entry turns into "Sure?" for three seconds, as on the card. */
+  let sure = $state(false);
+  let sureTimer: ReturnType<typeof setTimeout> | undefined;
+  onDestroy(() => clearTimeout(sureTimer));
+
   // --- Marq (D65): the description rendered beside the workspace, redrawn with every change of `note`
   //     (typing, undo, the assistant); it closes with the entry ---
   startMarq();
@@ -157,6 +163,7 @@
     const end = (ev: PointerEvent) => {
       window.removeEventListener("pointermove", over);
       window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
       over(ev);
       const delta = drag && ev.type === "pointerup" ? moveDelta(drag.from, drag.drop) : 0;
       drag = null;
@@ -164,6 +171,7 @@
     };
     window.addEventListener("pointermove", over);
     window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
   }
   function resKey(e: KeyboardEvent, id: string) {
     if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
@@ -241,7 +249,7 @@
     <span class="navs">
       <button
         disabled={at <= 0}
-        title="{idea ? t('Previous idea') : t('Previous task')} (Alt+PgUp)"
+        title={withKey(idea ? t("Previous idea") : t("Previous task"), "Alt+PgUp")}
         aria-label={t("Previous")}
         onclick={() => go(-1)}
       >
@@ -249,7 +257,7 @@
       </button>
       <button
         disabled={at < 0 || at >= siblings.length - 1}
-        title="{idea ? t('Next idea') : t('Next task')} (Alt+PgDn)"
+        title={withKey(idea ? t("Next idea") : t("Next task"), "Alt+PgDn")}
         aria-label={t("Next")}
         onclick={() => go(1)}
       >
@@ -277,7 +285,7 @@
       class="act"
       class:on={outline}
       disabled={!heads.length}
-      title="{t('Outline on or off')} (Ctrl+Shift+O)"
+      title={withKey(t("Outline on or off"), "Ctrl+Shift+O")}
       onclick={toggleOutline}
     >
       <ListTree size={14} />{t("Outline")}
@@ -309,16 +317,23 @@
             role="menuitem"
             class="danger"
             onclick={() => {
+              if (!sure) {
+                sure = true;
+                sureTimer = setTimeout(() => (sure = false), 3000);
+                return;
+              }
+              clearTimeout(sureTimer);
+              sure = false;
               menu = false;
               ondelete();
             }}
           >
-            <X size={14} />{t("Delete")}
+            <X size={14} />{sure ? t("Sure?") : t("Delete")}
           </button>
         </div>
       {/if}
     </span>
-    <button class="close" title="{t('Close')} (Ctrl+E)" aria-label={t("Close")} onclick={onclose}>
+    <button class="close" title={withKey(t("Close"), "Ctrl+E")} aria-label={t("Close")} onclick={onclose}>
       <X size={16} />
     </button>
   </div>

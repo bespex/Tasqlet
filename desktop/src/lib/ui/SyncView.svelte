@@ -101,8 +101,12 @@
   }
 
   async function syncNowClick() {
-    await syncNow();
-    await refreshActivity();
+    try {
+      await syncNow();
+      await refreshActivity();
+    } catch (e) {
+      problem = String(e);
+    }
   }
 
   const lastText = $derived.by(() => {

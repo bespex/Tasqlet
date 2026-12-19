@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -307,8 +308,9 @@ private fun EditLinks(e: Entry, model: TasksModel, cannotOpen: () -> Unit) {
                     "🔗 " + l.label, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.clickable { openLink(context, l.target, cannotOpen) }.padding(start = 16.dp, end = 6.dp, top = 14.dp, bottom = 14.dp),
                 )
+                val remove = stringResource(R.string.remove_named, l.label)
                 Box(
-                    Modifier.size(40.dp).clip(CircleShape).clickable { model.removeLink(e.id, l.id) },
+                    Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button) { model.removeLink(e.id, l.id) }.semantics { contentDescription = remove },
                     contentAlignment = Alignment.Center,
                 ) { Text("×", color = tq.muted, fontSize = 20.sp) }
             }

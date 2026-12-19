@@ -79,9 +79,13 @@
       const saved = await capture(text, key);
       text = "";
       entry = null;
-      showToast({ text: message(saved), undo: () => void undo() });
-    } catch {
-      // Nothing recognisable to save: leave the text as it is.
+      showToast({
+        text: message(saved),
+        undo: () => void undo().catch(() => showToast({ text: t("Nothing to undo") })),
+      });
+    } catch (e) {
+      // The text stays as it is; say why nothing happened (read-only data, nothing to save).
+      showToast({ text: t("Not saved: {reason}", { reason: String(e) }) });
     }
   }
 
@@ -140,6 +144,7 @@
       oninput={recognise}
       {onkeydown}
       rows="1"
+      data-quick
       autocomplete="off"
       spellcheck="false"
       aria-label={t("Quick entry")}

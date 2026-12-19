@@ -6,6 +6,7 @@
     <string name="steps_done">%1$d von %2$d erledigt</string>
     <string name="add_step">Schritt hinzufügen</string>
     <string name="finish">Erledigt</string>
+    <string name="finish_ask">„%1$s“ als erledigt markieren?</string>
     <string name="take_over">In den Fokus nehmen</string>
     <string name="label_after">Danach</string>
     <string name="last_active">zuletzt dran</string>
@@ -157,6 +158,7 @@
     <string name="sync_now">Jetzt synchronisieren</string>
     <string name="notice_sync_failed">Synchronisieren fehlgeschlagen</string>
     <string name="sync_files">Die Daten auf diesem Handy ließen sich nicht lesen oder schreiben.</string>
+    <string name="sync_key_missing">Der Schlüssel für das Synchronisieren ist nicht mehr auf diesem Handy. Beende das Synchronisieren auf diesem Gerät und kopple es am Desktop neu.</string>
     <plurals name="sub_open">
         <item quantity="one">%d offen</item>
         <item quantity="other">%d offen</item>
@@ -249,6 +251,7 @@
     <string name="density_normal">Eine Zeile Vorschau</string>
     <string name="density_full">Zwei Zeilen Vorschau</string>
     <string name="untitled">Ohne Titel</string>
+    <string name="remove_named">Entfernen: %1$s</string>
     <string name="conflict_title">Konfliktkopie in „%1$s“</string>
     <string name="conflict_text">Zwei Geräte haben diese Beschreibung gleichzeitig geändert. Es geht nichts verloren: Der neuere Text steht oben, der andere folgt unter der Zeile „--- Konflikt vom … ---“. Behalte, was du brauchst, und lösche diese Zeile mit dem Text darunter. Dieser Hinweis erscheint nur einmal.</string>
     <string name="conflict_show">Ansehen</string>

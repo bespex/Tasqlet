@@ -198,6 +198,13 @@
   const typing = (target: EventTarget | null) =>
     target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA"].includes(target.tagName));
 
+  /**
+   * The quick entry has the focus whenever the popover opens. While it is empty it has nothing of its
+   * own to undo, so Ctrl+Z means the last change there too.
+   */
+  const emptyQuick = (target: EventTarget | null) =>
+    target instanceof HTMLTextAreaElement && target.dataset.quick !== undefined && target.value === "";
+
   async function undoLast() {
     endMoment();
     try {
@@ -434,7 +441,7 @@
       else if (elab) closeElab();
       else if (searching) closeSearch();
       else void hidePopover();
-    } else if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === "z" && !typing(e.target)) {
+    } else if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === "z" && (!typing(e.target) || emptyQuick(e.target))) {
       e.preventDefault();
       void undoLast();
     }

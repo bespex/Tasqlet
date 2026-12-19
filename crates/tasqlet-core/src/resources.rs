@@ -297,6 +297,7 @@ mod tests {
             target: target.into(),
             label: label.map(Into::into),
             used_at: used_at.map(|m| Utc.with_ymd_and_hms(2026, 11, 24, 9, m, 0).unwrap()),
+            extra: serde_json::Map::new(),
         }
     }
 

@@ -289,7 +289,19 @@ fn round(app: &AppHandle, setup: &Setup) -> Result<(), Failure> {
     }
     .map_err(|e| Failure::of(&e))?;
 
-    let (merged, differs) = match data.merge_and_save(|current| round.merge(current, &mut state)) {
+    // An entry of a newer Tasqlet that this version cannot read: the data stay as they are and
+    // nothing is sent, or the entry would be reported to all devices as deleted.
+    let mut unreadable = None;
+    let saved = data.merge_and_save(|current| {
+        round.merge(current, &mut state).unwrap_or_else(|e| {
+            unreadable = Some(e);
+            current.clone()
+        })
+    });
+    if let Some(e) = unreadable {
+        return Err(Failure::of(&e));
+    }
+    let (merged, differs) = match saved {
         None => return Ok(()), // read-only meanwhile: nothing is written
         Some(result) => result.map_err(|e| Failure::new("files", e))?,
     };

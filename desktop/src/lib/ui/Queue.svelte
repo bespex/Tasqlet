@@ -13,6 +13,7 @@
   import { withKey } from "../keys";
   import { dropIndex, moveDelta } from "../queue";
   import type { Act, Item } from "../types";
+  import { showToast } from "../toast.svelte";
   import Chip from "./Chip.svelte";
   import Row from "./Row.svelte";
 
@@ -39,6 +40,19 @@
   let list: HTMLElement;
   /** The task whose resources are unfolded below its line (the 🔗 on the line). */
   let unfolded = $state<string | null>(null);
+  /** Del asks once: the entry whose second Del within three seconds deletes it, as "Sure?" on the card. */
+  let armed: { id: string; timer: ReturnType<typeof setTimeout> } | null = null;
+  function deleteKey(item: Item) {
+    if (armed?.id === item.id) {
+      clearTimeout(armed.timer);
+      armed = null;
+      void leave(item, { kind: "delete", id: item.id }, t("Deleted: {title}", { title: named(item) }));
+      return;
+    }
+    if (armed) clearTimeout(armed.timer);
+    armed = { id: item.id, timer: setTimeout(() => (armed = null), 3000) };
+    showToast({ text: t("Press Del again to delete: {title}", { title: named(item) }) });
+  }
   let selected = $state<string | null>(null);
   let drag = $state<{ id: string; from: number; drop: number; y: number } | null>(null);
   /** The copy of the dragged line that follows the pointer: position, size and what it shows. */
@@ -107,8 +121,7 @@
     else if (e.altKey || e.ctrlKey || e.metaKey) return;
     else if (e.key === "i" || e.key === "I") void focus(item);
     else if (e.key === "e" || e.key === "E") void finish(item);
-    else if (e.key === "Delete")
-      void leave(item, { kind: "delete", id: item.id }, t("Deleted: {title}", { title: named(item) }));
+    else if (e.key === "Delete") deleteKey(item);
     else return;
     e.preventDefault();
   }

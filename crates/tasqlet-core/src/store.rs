@@ -393,6 +393,7 @@ impl Store {
             id: Id::generate(),
             text: text.to_string(),
             done: false,
+            extra: serde_json::Map::new(),
         });
         self.at(i).updated_at = now;
         Ok(())
@@ -596,6 +597,7 @@ impl Store {
             target: target.to_string(),
             label: None,
             used_at: None,
+            extra: serde_json::Map::new(),
         });
         self.at(i).updated_at = now;
         Ok(())
@@ -630,6 +632,7 @@ impl Store {
                     id: Id::generate(),
                     text,
                     done: false,
+                    extra: serde_json::Map::new(),
                 })
                 .collect(),
             resources: new
@@ -641,6 +644,7 @@ impl Store {
                     target: r.target,
                     label: r.label,
                     used_at: None,
+                    extra: serde_json::Map::new(),
                 })
                 .collect(),
             date: new.date,

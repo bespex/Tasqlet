@@ -4,7 +4,7 @@ Android-App zu Tasqlet (Fokus- und Notiz-Werkzeug): dieselben Daten wie am Deskt
 Handy. Kotlin mit Jetpack Compose, gemeinsame Logik in Rust (`tasqlet-core`, `tasqlet-sync` aus
 `../crates`, über UniFFI). Die Anbieterliste für den Speicher-Abgleich liegt im Repository `../../../Data` (A15).
 
-Stand (2026-12-11): E1 bis E5 erledigt: Der Desktop richtet den Abgleich ein, gleicht ab, zeigt den Stand und
+Stand (2026-12-19): E1 bis E11 gebaut (E9 bis auf T45 erledigt oder überholt, A53; E11 wartet auf die Abnahme T57); Aufgaben und Fragen in `TODO.md`, der Vertrieb ist als eigene Downloads entschieden (A53, T38). Prüfbericht vom 2026-12-19 mit Lücken und Befunden: `../.scratch/vollstaendigkeit/BERICHT.md` (nur lokal). Frühere Stände: E1 bis E5 erledigt: Der Desktop richtet den Abgleich ein, gleicht ab, zeigt den Stand und
 koppelt per QR-Code (A27 bis A29). E6, die Android-App, läuft: T33 bestätigt die Grundlage auf einem Pixel 6 (A30), das Projekt steht (T22, A31), die Ansicht
 „Aufgaben“, Bearbeiten, „Neu“, „Ideen“ und „Suche“ laufen (T23 bis T26, A32 bis A38), Einrichtung und Kopplung
 (T27, A39) laufen, der Abgleich auf dem Handy läuft (T28, A40). Abgleich, Verbindungstest und Anbieterliste liegen in `../crates`

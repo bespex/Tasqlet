@@ -119,7 +119,14 @@ fn conflict_note(note: &str, other: &str, other_at: &Hlc) -> String {
 /// `last_active`; focus and ideas are ordered by `(order, stamp of order, id)` and renumbered. Run
 /// [`SyncState::observe`] on the store before, so local changes are known, and after, so the
 /// recomputed fields go out as changes too.
-pub fn merge_into(store: &Store, state: &mut SyncState, batches: &[Batch]) -> Store {
+///
+/// An entry this version cannot read (a newer Tasqlet wrote it) is an error: left out, it would be
+/// reported to all devices as deleted. The caller drops `state` then, as after any failed round.
+pub fn merge_into(
+    store: &Store,
+    state: &mut SyncState,
+    batches: &[Batch],
+) -> Result<Store, SyncError> {
     let mut doc = doc_of(store, state.since);
     // The records the sync knows here. A deletion takes them out of the doc again, so what was
     // never in it has to be told apart before merging.
@@ -142,12 +149,16 @@ pub fn merge_into(store: &Store, state: &mut SyncState, batches: &[Batch]) -> St
     let mut items: Vec<Item> = records
         .iter()
         .filter(|(name, _)| name.as_str() != STORE_RECORD)
-        .filter_map(|(_, fields)| {
+        .map(|(name, fields)| {
             let mut fields = fields.clone();
             legacy::convert(&mut fields); // a device with an older version may have sent it
-            serde_json::from_value(Value::Object(fields)).ok()
+            serde_json::from_value(Value::Object(fields)).map_err(|e| {
+                SyncError::Format(format!(
+                    "entry {name} of a newer Tasqlet ({e}); update this device"
+                ))
+            })
         })
-        .collect();
+        .collect::<Result<_, _>>()?;
     let in_doc = |id: Id| doc.contains_key(&format!("{id}/{}", tasqlet_sync::doc::EXISTS));
     items.extend(
         store
@@ -197,7 +208,7 @@ pub fn merge_into(store: &Store, state: &mut SyncState, batches: &[Batch]) -> St
         }
     }
     items.sort_by_key(|it| (it.created_at, it.id));
-    Store::repaired(on_break, items).0
+    Ok(Store::repaired(on_break, items).0)
 }
 
 /// After how many own packets a device writes a snapshot (`docs/KONZEPT.md` 2.1).
@@ -215,7 +226,7 @@ pub fn sync_round(
     vault: &Vault<'_>,
 ) -> Result<Store, SyncError> {
     let mut round = Round::begin(store, state, vault)?;
-    let merged = round.merge(store, state);
+    let merged = round.merge(store, state)?;
     round.finish(&merged, state, vault)?;
     Ok(merged)
 }
@@ -266,8 +277,9 @@ impl Round {
     }
 
     /// Merge the fetched changes into `current`, the store as it is now; it may have changed since
-    /// [`Round::begin`]. No storage access.
-    pub fn merge(&mut self, current: &Store, state: &mut SyncState) -> Store {
+    /// [`Round::begin`]. No storage access. Fails on an entry this version cannot read; nothing
+    /// may be saved or sent then.
+    pub fn merge(&mut self, current: &Store, state: &mut SyncState) -> Result<Store, SyncError> {
         if !self.joining {
             let meanwhile = state.observe_batch(&doc_of(current, state.since));
             if !meanwhile.changes.is_empty() {
@@ -493,7 +505,7 @@ mod tests {
             let unsent = self.state.observe(&doc_of(&self.store, self.state.since));
             let joining = self.state.seen.is_empty(); // sends nothing first (A17)
             assert!(joining || unsent.is_empty(), "send first: {unsent:?}");
-            self.store = merge_into(&self.store, &mut self.state, batches);
+            self.store = merge_into(&self.store, &mut self.state, batches).expect("readable");
             self.store
                 .check_invariants()
                 .expect("invariants after merge");
@@ -901,7 +913,7 @@ mod tests {
             .unwrap();
         let mut round = Round::begin(&second.store, &mut second.state, &vault).unwrap();
         assert!(round.joining());
-        second.store = round.merge(&second.store, &mut second.state);
+        second.store = round.merge(&second.store, &mut second.state).unwrap();
         round
             .finish(&second.store, &mut second.state, &vault)
             .unwrap();
@@ -939,7 +951,7 @@ mod tests {
             id,
             title: "Renamed meanwhile".into(),
         });
-        desk.store = round.merge(&desk.store, &mut desk.state);
+        desk.store = round.merge(&desk.store, &mut desk.state).unwrap();
         round.finish(&desk.store, &mut desk.state, &vault).unwrap();
         assert_eq!(desk.item(id).unwrap().title, "Renamed meanwhile");
         assert_eq!(desk.item(id).unwrap().note, "from the phone");
@@ -1031,5 +1043,56 @@ mod tests {
         let mut desk = Device::new("desk", store_with_tasks());
         let result = sync_round(&desk.store, &mut desk.state, &vault);
         assert!(matches!(result, Err(SyncError::Format(_))), "{result:?}");
+    }
+
+    /// A batch of a newer device: the entry `id` with one step and one link, each changed by `edit`.
+    fn newer_entry(id: Id, edit: impl FnOnce(&mut Value)) -> Batch {
+        let now = Utc::now();
+        let mut fields = serde_json::json!({
+            "id": id, "title": "From the future", "state": "focus", "active": false,
+            "last_active": false, "order": 9, "note": "", "date": null, "tags": [],
+            "checklist": [{"id": Id::generate(), "text": "Step", "done": false}],
+            "resources": [{"id": Id::generate(), "type": "url", "target": "https://example.org",
+                "label": null, "used_at": null}],
+            "created_at": now, "updated_at": now, "done_at": null,
+        });
+        edit(&mut fields);
+        let mut doc = Doc::new();
+        let fields = fields.as_object().unwrap();
+        tasqlet_sync::doc::add_record(&mut doc, &id.to_string(), fields, &COLLECTIONS);
+        SyncState::new("newer").observe_batch(&doc)
+    }
+
+    #[test]
+    fn unknown_fields_of_steps_and_links_are_kept_and_not_reported_as_changed() {
+        let (mut desk, _) = desk_and_phone();
+        let id = Id::generate();
+        let batch = newer_entry(id, |f| {
+            f["checklist"][0]["due"] = "soon".into();
+            f["resources"][0]["pinned"] = true.into();
+        });
+        desk.receive(&[batch]);
+        let item = desk.item(id).unwrap();
+        assert_eq!(item.checklist[0].extra["due"], "soon");
+        assert_eq!(item.resources[0].extra["pinned"], true);
+        let sent = desk.send();
+        assert!(
+            sent.changes
+                .iter()
+                .all(|c| !c.path.ends_with("/due") && !c.path.ends_with("/pinned")),
+            "the unknown fields are neither cleared nor rewritten: {sent:?}"
+        );
+    }
+
+    #[test]
+    fn an_unreadable_entry_of_a_newer_version_stops_the_merge_instead_of_deleting() {
+        let (mut desk, _) = desk_and_phone();
+        let batch = newer_entry(Id::generate(), |f| {
+            f["resources"][0]["type"] = "calendar".into();
+        });
+        let before = desk.store.clone();
+        let result = merge_into(&desk.store, &mut desk.state, &[batch]);
+        assert!(matches!(result, Err(SyncError::Format(_))), "{result:?}");
+        assert_eq!(desk.store, before);
     }
 }

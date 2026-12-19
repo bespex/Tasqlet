@@ -285,7 +285,7 @@ private fun HitRow(e: Entry, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(e.title.ifEmpty { e.note.lineSequence().first() }, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, fontFamily = TitleFont)
+            Text(e.label.ifEmpty { stringResource(R.string.untitled) }, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, fontFamily = TitleFont)
             val place = when (e.list) {
                 ListKind.FOCUS -> stringResource(R.string.kind_task)
                 ListKind.IDEA -> "💡 " + stringResource(R.string.kind_idea)

@@ -125,6 +125,9 @@ private const val EVERY_MS = 60_000L
 /** Why the last round failed: a message (string resource) and its detail. */
 data class SyncFailure(val text: Int, val detail: String?)
 
+/** The Keystore no longer holds this device's key (restored phone, cleared credentials). */
+private class KeyMissing : Exception("no key in the keystore")
+
 /**
  * The sync's setup on this phone (T27): what `sync.json` says, the secrets in the Keystore, and
  * the run of the setup, and the rounds (T28, A10, A41): when the app is opened and every minute while
@@ -225,7 +228,7 @@ class SyncModel(app: Application) : AndroidViewModel(app) {
                 try {
                     val core = model.core()
                     val changed = withContext(Dispatchers.IO) {
-                        val key = secrets.get(SecretStore.vaultKey(s.device)) ?: error("no key in the keystore")
+                        val key = secrets.get(SecretStore.vaultKey(s.device)) ?: throw KeyMissing()
                         val secret = (s.storage as? SyncStorage.S3)?.let { secrets.get(SecretStore.s3Secret(s.device)) }
                         core.sync(s, secret, access(s.storage), key)
                     }
@@ -248,6 +251,7 @@ class SyncModel(app: Application) : AndroidViewModel(app) {
         is RoundException.WrongKey -> SyncFailure(R.string.vault_wrong_key, e.detail)
         is RoundException.NoVault -> SyncFailure(R.string.vault_missing, e.detail)
         is RoundException.Files -> SyncFailure(R.string.sync_files, e.detail)
+        is KeyMissing -> SyncFailure(R.string.sync_key_missing, null)
         else -> SyncFailure(R.string.sync_failed, e.message ?: e.javaClass.simpleName)
     }
 

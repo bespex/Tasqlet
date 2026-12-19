@@ -1,7 +1,8 @@
 # Konzept: Tasqlet auf Android
 
 Stand: 2026-12-07. Die Entscheidungen stehen in `ENTSCHEIDUNGEN.md` (A1 …), die Umsetzung in `ROADMAP.md`,
-Offenes in `TODO.md`. Gebaut ist noch nichts außer der Anbieterliste. Das Oberflächenbild ist der
+Offenes in `TODO.md`. Gebaut ist die App bis E11 (Stand in `ROADMAP.md`); wo dieses Konzept und die neueren
+Entscheidungen (A44, A48 bis A51) auseinandergehen, gelten die Entscheidungen. Das Oberflächenbild ist der
 Click-Dummy `click-dummy/index.html` (Zielbild, kein Bauplan). Das Datenmodell des Desktops steht in
 `../../desktop/docs/KONZEPT.md`.
 

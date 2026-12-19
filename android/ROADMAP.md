@@ -81,16 +81,16 @@ Prüfung: Abgleich über den App-Ordner, Änderungen kommen per Long-Poll an.
 
 ## E9: Review gegen die Ziele
 
-Status: offen
+Status: in Arbeit
 
 Ziel: Erledigen, Warten und Zurückstellen sehen aus und wirken wie am Desktop (`../desktop/docs/Review.md`).
 
-Voraussetzung: Tasqlet 2.13 bis 2.16, je Aufgabe der entsprechende Schritt; T47 zusammen mit 2.15
+Voraussetzung: Tasqlet 2.13 bis 2.16, je Aufgabe der entsprechende Schritt
 
-- [~] T45 Moment des Erledigens und Wortlaut der Meldungen
-- [~] T46 Reste beim Abschluss
-- [~] T47 Kennzeichen „wartet“, „Zurückgestellt“ und „angefangen“
-- [~] T48 „Heute erledigt“ als Zahl
+- [~] T45 Moment des Erledigens und Wortlaut der Meldungen wie am Desktop
+- [x] T46 Reste beim Abschluss
+- [x] T47 Kennzeichen „wartet“, „Zurückgestellt“ und „angefangen“
+- [x] T48 „Heute erledigt“ als Zahl
 
 Prüfung: Eine am Desktop als wartend gekennzeichnete Aufgabe sieht am Handy gleich aus und umgekehrt; Erledigen fühlt sich auf beiden gleich an.
 

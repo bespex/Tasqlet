@@ -51,6 +51,45 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8], backup: bool) -> io::Resul
     sync_dir(path)
 }
 
+/// Folder with one copy of the main data file per day, beside it.
+pub const DAILY_DIR: &str = "backups";
+/// How many daily copies are kept.
+pub const DAILY_KEPT: usize = 14;
+
+/// Keep `path` as it is now as the copy of `day` (`backups/<stem>-<day>.<ext>`), unless that day
+/// has one already: the state before the first change of the day. Older copies beyond
+/// [`DAILY_KEPT`] go. `.bak` only covers the last write; this covers a mistake noticed later.
+pub(crate) fn daily_copy(path: &Path, day: chrono::NaiveDate) -> io::Result<()> {
+    let (Some(dir), Some(stem)) = (path.parent(), path.file_stem().and_then(|s| s.to_str())) else {
+        return Ok(());
+    };
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("json");
+    let dir = dir.join(DAILY_DIR);
+    let prefix = format!("{stem}-");
+    let copy = dir.join(format!("{prefix}{}.{ext}", day.format("%Y-%m-%d")));
+    if copy.exists() || !path.exists() {
+        return Ok(());
+    }
+    fs::create_dir_all(&dir)?;
+    // Under a temporary name first, so a crash never leaves half a copy under the day's name.
+    let tmp = tmp_path(&copy);
+    fs::copy(path, &tmp)?;
+    fs::rename(&tmp, &copy)?;
+    let mut copies: Vec<PathBuf> = fs::read_dir(&dir)?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| {
+            let name = p.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+            name.starts_with(&prefix) && name.ends_with(&format!(".{ext}"))
+        })
+        .collect();
+    copies.sort(); // the date in the name sorts by age
+    let surplus = copies.len().saturating_sub(DAILY_KEPT);
+    for old in &copies[..surplus] {
+        fs::remove_file(old)?;
+    }
+    Ok(())
+}
+
 /// Make the rename itself durable.
 fn sync_dir(path: &Path) -> io::Result<()> {
     match path.parent() {
@@ -75,6 +114,32 @@ mod tests {
         write_atomic(&path, b"three", false).unwrap();
         assert_eq!(fs::read(backup_path(&path)).unwrap(), b"one");
         assert!(!tmp_path(&path).exists());
+    }
+
+    #[test]
+    fn one_copy_per_day_of_the_state_before_the_first_change_and_only_the_newest_are_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("items.json");
+        let day = |n: u32| chrono::NaiveDate::from_ymd_opt(2026, 11, n).unwrap();
+        daily_copy(&path, day(1)).unwrap(); // nothing to copy yet
+        assert!(!dir.path().join(DAILY_DIR).exists());
+        for n in 1..=16 {
+            fs::write(&path, format!("day {n}")).unwrap();
+            daily_copy(&path, day(n)).unwrap();
+            fs::write(&path, "later that day").unwrap();
+            daily_copy(&path, day(n)).unwrap();
+        }
+        let copy = |n: u32| {
+            dir.path()
+                .join(DAILY_DIR)
+                .join(format!("items-2026-11-{n:02}.json"))
+        };
+        assert_eq!(fs::read(copy(16)).unwrap(), b"day 16");
+        assert!(copy(3).exists() && !copy(2).exists());
+        assert_eq!(
+            fs::read_dir(dir.path().join(DAILY_DIR)).unwrap().count(),
+            DAILY_KEPT
+        );
     }
 
     #[test]
