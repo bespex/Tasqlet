@@ -1,5 +1,10 @@
 package run.bespex.tasqlet
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import run.bespex.tasqlet.kit.LocalWide
+import run.bespex.tasqlet.kit.TWO_COLUMNS
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -132,6 +137,122 @@ fun DetailScreen(
     }
     val prevName = stringResource(R.string.entry_prev)
     val nextName = stringResource(R.string.entry_next)
+    // The parts, shared by the narrow and the wide layout.
+    val fertig = @Composable {
+        Box(
+            Modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).clickable { focusManager.clearFocus() }.padding(horizontal = 16.dp),
+            contentAlignment = Alignment.Center,
+        ) { Text(stringResource(R.string.done_editing), color = tq.accent, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+    }
+    val moreMenu = @Composable {
+        Box {
+            Box(
+                Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.more)) { more = true },
+                contentAlignment = Alignment.Center,
+            ) { SymbolIcon(MoreMark, tq.ink, size = 24.dp, stroke = 1.8f) }
+            DropdownMenu(more, onDismissRequest = { more = false }, containerColor = tq.surface, shape = RoundedCornerShape(18.dp)) {
+                MenuItem(FocusMark, stringResource(R.string.take_over), enabled = !first) { more = false; model.takeIntoFocus(e.id) }
+                MenuItem(if (tasks) BulbMark else TaskMark, stringResource(if (tasks) R.string.convert_to_idea else R.string.convert_to_task)) {
+                    more = false; model.convert(e.id)
+                }
+                MenuItem(ParkMark, stringResource(R.string.park), enabled = !last) { more = false; model.toBack(e.id) }
+                MenuItem(TickMark, stringResource(R.string.finish), tint = tq.ok) { more = false; leave { model.finish(e.id) } }
+                var sure by remember { mutableStateOf(false) }
+                if (!sure) {
+                    MenuItem(TrashMark, stringResource(R.string.delete), tint = tq.danger) { sure = true }
+                } else {
+                    MenuItem(TrashMark, stringResource(R.string.sure_delete), tint = Color.White, ground = tq.danger) {
+                        more = false; leave { model.delete(e.id) }
+                    }
+                }
+            }
+        }
+    }
+    val mainPart = @Composable {
+    Text(
+        stringResource(
+            when {
+                first && tasks -> R.string.in_focus
+                first -> R.string.idea_in_focus
+                tasks -> R.string.kind_task
+                else -> R.string.kind_idea
+            },
+        ).uppercase(),
+        color = if (first) tq.accent else tq.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
+        modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
+    )
+    val (title, setTitle) = rememberTyped("title:" + e.id, e.title, model.synced) { model.rename(e.id, it) }
+    BasicTextField(
+        value = title, onValueChange = setTitle,
+        textStyle = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, fontFamily = TitleFont, color = tq.ink),
+        cursorBrush = SolidColor(tq.accent),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        decorationBox = { inner ->
+            Box {
+                if (title.isEmpty()) Text(e.label.ifEmpty { stringResource(R.string.title_hint) }, color = tq.muted, fontSize = 20.sp, fontFamily = TitleFont)
+                inner()
+            }
+        },
+    )
+    // The same order everywhere (INHALT 4.1): description, list, resources.
+    Label(stringResource(R.string.label_description), 0)
+    if (e.conflict) ConflictMark()
+    val (note, setNote) = rememberTyped("note:" + e.id, e.note, model.synced) { model.setNote(e.id, it) }
+    NoteField(note, setNote, typing)
+
+    }
+    val sidePart = @Composable {
+    if (tasks) {
+        Label(stringResource(R.string.label_checklist), e.steps.size, countText = "${e.steps.count { it.done }}/${e.steps.size}")
+    } else {
+        Label(stringResource(R.string.label_points), e.steps.size)
+    }
+    StepList(e, tasks, model)
+
+    Label(stringResource(R.string.label_links), e.links.size)
+    EditLinks(e, model, cannotOpen)
+
+    }
+    val stamps = @Composable {
+    Text(
+        stringResource(R.string.created_at, whenText(e.createdMs)) + "\n" + stringResource(R.string.edited_at, whenText(e.updatedMs)),
+        color = tq.muted, fontSize = 12.5.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 28.dp),
+    )
+    }
+    // Wide (A54): one rail at the left as in every sub view: the way back, under a line the verbs, the menu at the foot; the
+    // entry gets the rest, its text on the left and checklist and links in a narrower column beside it.
+    if (LocalWide.current) {
+        SubFrame(null, close, rail = {
+            Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.CenterHorizontally) {
+                ActionIcon(FocusMark, stringResource(R.string.bar_into_focus), Modifier.fillMaxWidth(), enabled = !first) { model.takeIntoFocus(e.id) }
+                ActionIcon(if (tasks) BulbMark else TaskMark, stringResource(if (tasks) R.string.bar_to_idea else R.string.bar_to_task), Modifier.fillMaxWidth()) { model.convert(e.id) }
+                ActionIcon(TickMark, stringResource(R.string.bar_finish), Modifier.fillMaxWidth(), tint = tq.ok, confirm = true) { leave { model.finish(e.id) } }
+            }
+            moreMenu()
+        }) {
+            Column(Modifier.fillMaxSize().background(tq.page).padding(top = padding.calculateTopPadding()).imePadding()) {
+                // Previous and next beside the count, at the top right; "Fertig" there while the keyboard is up.
+                Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = HEAD_TOP).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f))
+                    if (typing) fertig() else {
+                        ActionIcon(PrevMark, null, Modifier.width(48.dp).semantics { contentDescription = prevName }, enabled = !first) { open(siblings[index - 1].id) }
+                        Text("${index + 1} / ${siblings.size}", color = tq.muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp))
+                        ActionIcon(NextMark, null, Modifier.width(48.dp).semantics { contentDescription = nextName }, enabled = !last) { open(siblings[index + 1].id) }
+                    }
+                }
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                    if (maxWidth >= TWO_COLUMNS) Row(Modifier.fillMaxSize().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                        Column(Modifier.weight(0.58f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) { mainPart(); stamps() }
+                        Column(Modifier.weight(0.42f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) { sidePart() }
+                    } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
+                        mainPart(); sidePart(); stamps()
+                    }
+                }
+            }
+        }
+        return
+    }
     Column(Modifier.fillMaxSize().background(tq.page).padding(top = padding.calculateTopPadding()).imePadding()) {
         // The same head as every view: the angle stands where the magnifier is and leads back (A48).
         Row(
@@ -140,86 +261,17 @@ fun DetailScreen(
         ) {
             Logo("TASQLET", stringResource(R.string.back), back = true, onClick = close)
             Box(Modifier.weight(1f))
-            if (typing) {
-                Box(
-                    Modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).clickable { focusManager.clearFocus() }.padding(horizontal = 16.dp),
-                    contentAlignment = Alignment.Center,
-                ) { Text(stringResource(R.string.done_editing), color = tq.accent, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
-            } else {
+            if (typing) fertig() else {
                 Text("${index + 1} / ${siblings.size}", color = tq.muted, fontSize = 13.sp, modifier = Modifier.padding(end = 4.dp))
-                Box {
-                    Box(
-                        Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.more)) { more = true },
-                        contentAlignment = Alignment.Center,
-                    ) { SymbolIcon(MoreMark, tq.ink, size = 24.dp, stroke = 1.8f) }
-                    DropdownMenu(more, onDismissRequest = { more = false }, containerColor = tq.surface, shape = RoundedCornerShape(18.dp)) {
-                        MenuItem(FocusMark, stringResource(R.string.take_over), enabled = !first) { more = false; model.takeIntoFocus(e.id) }
-                        MenuItem(if (tasks) BulbMark else TaskMark, stringResource(if (tasks) R.string.convert_to_idea else R.string.convert_to_task)) {
-                            more = false; model.convert(e.id)
-                        }
-                        MenuItem(ParkMark, stringResource(R.string.park), enabled = !last) { more = false; model.toBack(e.id) }
-                        MenuItem(TickMark, stringResource(R.string.finish), tint = tq.ok) { more = false; leave { model.finish(e.id) } }
-                        var sure by remember { mutableStateOf(false) }
-                        if (!sure) {
-                            MenuItem(TrashMark, stringResource(R.string.delete), tint = tq.danger) { sure = true }
-                        } else {
-                            MenuItem(TrashMark, stringResource(R.string.sure_delete), tint = Color.White, ground = tq.danger) {
-                                more = false; leave { model.delete(e.id) }
-                            }
-                        }
-                    }
-                }
+                moreMenu()
             }
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
         ) {
-            Text(
-                stringResource(
-                    when {
-                        first && tasks -> R.string.in_focus
-                        first -> R.string.idea_in_focus
-                        tasks -> R.string.kind_task
-                        else -> R.string.kind_idea
-                    },
-                ).uppercase(),
-                color = if (first) tq.accent else tq.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
-                modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
-            )
-            val (title, setTitle) = rememberTyped("title:" + e.id, e.title, model.synced) { model.rename(e.id, it) }
-            BasicTextField(
-                value = title, onValueChange = setTitle,
-                textStyle = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, fontFamily = TitleFont, color = tq.ink),
-                cursorBrush = SolidColor(tq.accent),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                decorationBox = { inner ->
-                    Box {
-                        if (title.isEmpty()) Text(e.label.ifEmpty { stringResource(R.string.title_hint) }, color = tq.muted, fontSize = 20.sp, fontFamily = TitleFont)
-                        inner()
-                    }
-                },
-            )
-            // The same order everywhere (INHALT 4.1): description, list, resources.
-            Label(stringResource(R.string.label_description), 0)
-            if (e.conflict) ConflictMark()
-            val (note, setNote) = rememberTyped("note:" + e.id, e.note, model.synced) { model.setNote(e.id, it) }
-            NoteField(note, setNote, typing)
-
-            if (tasks) {
-                Label(stringResource(R.string.label_checklist), e.steps.size, countText = "${e.steps.count { it.done }}/${e.steps.size}")
-            } else {
-                Label(stringResource(R.string.label_points), e.steps.size)
-            }
-            StepList(e, tasks, model)
-
-            Label(stringResource(R.string.label_links), e.links.size)
-            EditLinks(e, model, cannotOpen)
-
-            Text(
-                stringResource(R.string.created_at, whenText(e.createdMs)) + "\n" + stringResource(R.string.edited_at, whenText(e.updatedMs)),
-                color = tq.muted, fontSize = 12.5.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 28.dp),
-            )
+            mainPart()
+            sidePart()
+            stamps()
         }
         if (!typing) Row(
             Modifier.fillMaxWidth().background(tq.page).navigationBarsPadding().padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),

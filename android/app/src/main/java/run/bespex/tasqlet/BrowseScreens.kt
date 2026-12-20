@@ -1,5 +1,11 @@
 package run.bespex.tasqlet
 
+import run.bespex.tasqlet.kit.LocalWide
+
+import run.bespex.tasqlet.kit.MainRail
+import run.bespex.tasqlet.kit.RailTab
+import run.bespex.tasqlet.kit.formWidth
+
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -114,6 +120,41 @@ internal fun BottomBar(tab: Tab, select: (Tab) -> Unit, alert: Boolean, capture:
 }
 
 /**
+ * The bottom bar turned on its side for a wide window (A54, the kit's `MainRail`): the logo at the top (the search), a clear
+ * line, then the same row standing up: Im Blick, Ideen, the "+", Einstellungen.
+ */
+@Composable
+internal fun SideRail(tab: Tab, select: (Tab) -> Unit, alert: Boolean, capture: () -> Unit) {
+    val failed = stringResource(R.string.notice_sync_failed)
+    val dot = tq.accent
+    MainRail(
+        mark = { RailLogo(stringResource(R.string.search_open), name = true, onClick = LocalOpenSearch.current) },
+        entries = listOf(
+            { RailEntry(stringResource(R.string.tab_tasks), tab == Tab.TASKS, NavInView) { select(Tab.TASKS) } },
+            { RailEntry(stringResource(R.string.tab_ideas), tab == Tab.IDEAS, NavIdeas) { select(Tab.IDEAS) } },
+            { PlusButton(Modifier, capture) },
+            {
+                // A dot on "Einstellungen" while the last sync failed.
+                RailEntry(
+                    stringResource(R.string.tab_settings), tab == Tab.SETTINGS, NavSettings,
+                    if (!alert) Modifier else Modifier.semantics { stateDescription = failed }
+                        .drawBehind { drawCircle(dot, 4.dp.toPx(), Offset(size.width / 2 + 15.dp.toPx(), 7.dp.toPx())) },
+                ) { select(Tab.SETTINGS) }
+            },
+        ),
+    )
+}
+
+/** An entry of the rail: the kit's `RailTab` with the drawn symbol of the bar and its springy tap with a tick. */
+@Composable
+private fun RailEntry(text: String, on: Boolean, symbol: Symbol, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val tick = rememberTick()
+    val ink = if (on) tq.ink else tq.muted
+    val mark = if (on) tq.accent else tq.muted
+    RailTab(text, on, { SymbolIcon(symbol, ink, mark = mark, size = 26.dp, stroke = 1.7f) }, modifier, press = { Modifier.springy(it) }) { tick(); onClick() }
+}
+
+/**
  * A tab: a drawn line symbol of 28 dp. Closed it is all grey; open, its line is dark and the one
  * part that lives is in the accent, with the word and the short stroke below it (A38, A42).
  */
@@ -157,13 +198,14 @@ private fun TabButton(
 /** A list below the top bar, with the status bar kept readable and room for the bottom bar. */
 @Composable
 private fun Browse(padding: PaddingValues, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+    // No wider than a form (rule 13): settings and search hits read as one column, also on a wide window.
     Box(Modifier.fillMaxSize().background(tq.page)) {
         LazyColumn(
-            Modifier.fillMaxSize().imePadding(),
+            Modifier.formWidth().fillMaxSize().imePadding(),
             contentPadding = PaddingValues(
                 start = 16.dp, end = 16.dp,
                 top = padding.calculateTopPadding(),
-                bottom = padding.calculateBottomPadding() + 120.dp,
+                bottom = padding.calculateBottomPadding() + barRoom(),
             ),
         ) {
             content()
@@ -219,12 +261,15 @@ fun SearchScreen(overview: Overview, find: (String) -> List<String>, from: Tab, 
     val focus = remember { FocusRequester() }
     val keyboard = LocalFocusManager.current
     LaunchedEffect(Unit) { focus.requestFocus() }
+    // Wide (A54): the way back stands in the rail at the left, the field alone at the top.
+    val wide = LocalWide.current
+    SubFrame(null, { keyboard.clearFocus(); close() }) {
     Box(Modifier.fillMaxSize().background(tq.page)) {
     Browse(padding) {
         item(key = "field") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val back = stringResource(R.string.back)
-                Box(
+                if (!wide) Box(
                     Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = back) { keyboard.clearFocus(); close() },
                     contentAlignment = Alignment.Center,
                 ) { Text("‹", fontSize = 28.sp, color = tq.ink) }
@@ -273,6 +318,7 @@ fun SearchScreen(overview: Overview, find: (String) -> List<String>, from: Tab, 
             item(key = "count") { Label(pluralStringResource(R.plurals.hits, hits.size, hits.size), 0, showCount = false) }
             items(hits, key = { it.id }) { e -> HitRow(e) { keyboard.clearFocus(); open(e.id) } }
         }
+    }
     }
     }
 }

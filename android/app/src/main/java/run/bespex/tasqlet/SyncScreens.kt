@@ -1,5 +1,8 @@
 package run.bespex.tasqlet
 
+import run.bespex.tasqlet.kit.LocalWide
+import run.bespex.tasqlet.kit.formWidth
+
 import android.text.format.DateUtils
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -164,8 +167,12 @@ fun SetupScreen(f: SetupFlow, model: SyncModel, padding: PaddingValues) {
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) model.folderChosen(f, uri)
     }
-    Column(Modifier.fillMaxSize().background(tq.page).padding(top = padding.calculateTopPadding()).imePadding()) {
-        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Wide (A54): the way back and the title in the rail at the left, the steps no wider than a form (rule 13).
+    val wide = LocalWide.current
+    SubFrame(stringResource(if (f.pairing) R.string.sync_pair else R.string.sync_setup), { if (!f.back()) model.close() }) {
+    Column(Modifier.then(if (wide) Modifier.formWidth() else Modifier).fillMaxSize().background(tq.page).padding(top = padding.calculateTopPadding()).imePadding()) {
+        if (wide) Box(Modifier.height(12.dp))
+        else Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.back)) { if (!f.back()) model.close() },
                 contentAlignment = Alignment.Center,
@@ -193,6 +200,7 @@ fun SetupScreen(f: SetupFlow, model: SyncModel, padding: PaddingValues) {
             f.problem?.let { (text, detail) -> ProblemCard(stringResource(text), detail) }
         }
         Box(Modifier.navigationBarsPadding())
+    }
     }
 }
 

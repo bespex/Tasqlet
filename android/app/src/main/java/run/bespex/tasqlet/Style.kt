@@ -1,11 +1,15 @@
 package run.bespex.tasqlet
 
+import run.bespex.tasqlet.kit.LocalInRail
+import run.bespex.tasqlet.kit.LocalWide
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.paddingFromBaseline
 import androidx.compose.foundation.layout.width
@@ -44,6 +48,7 @@ val HEAD_TOP = 8.dp
  */
 @Composable
 fun Header(title: String, detail: String?, trailing: (@Composable () -> Unit)? = null) {
+    if (LocalWide.current) return WideHeader(title, detail, trailing)
     val search = LocalOpenSearch.current
     // The same head as in Maillet: the logo and the title stand at the same place on every view, so nothing jumps.
     Row(Modifier.fillMaxWidth().padding(start = 0.dp, end = 4.dp, top = HEAD_TOP, bottom = 18.dp)) {
@@ -63,6 +68,39 @@ fun Header(title: String, detail: String?, trailing: (@Composable () -> Unit)? =
         }
     }
 }
+
+/**
+ * The head when the window is wide (A54): the logo stands in the rail, so only one line is left: the title on the left (with its
+ * small symbol), the detail on the right. In a sub view the rail carries the title too; then only the detail is left.
+ */
+@Composable
+private fun WideHeader(title: String, detail: String?, trailing: (@Composable () -> Unit)?) {
+    val side = detail?.let { d -> @Composable { Text(d, color = tq.muted, fontSize = 13.sp, lineHeight = 18.sp, textAlign = TextAlign.End) } }
+    if (LocalInRail.current) {
+        if (side == null) { Box(Modifier.height(12.dp)); return }
+        Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp, end = 4.dp).heightIn(min = 32.dp), contentAlignment = Alignment.CenterEnd) { side() }
+        return
+    }
+    Row(Modifier.fillMaxWidth().padding(top = HEAD_TOP, bottom = 10.dp, end = 4.dp).heightIn(min = LOGO_BOX), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, fontWeight = FontWeight.Light, fontSize = 20.sp, lineHeight = 24.sp, letterSpacing = (-0.2).sp, maxLines = 1,
+            modifier = Modifier.padding(start = 6.dp, end = 4.dp))
+        if (trailing != null) trailing()
+        Box(Modifier.weight(1f).padding(start = 12.dp), contentAlignment = Alignment.CenterEnd) { side?.invoke() }
+    }
+}
+
+/** The way back in the rail of a sub view (A54): the angle of the logo. */
+@Composable
+fun BackMark(onBack: () -> Unit) = RailLogo(stringResource(R.string.back), back = true, onClick = onBack)
+
+/** A sub view when the window is wide (A54): the rail at the left with the way back, the [title] and its [rail] buttons. */
+@Composable
+fun SubFrame(title: String?, onBack: () -> Unit, rail: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)? = null, content: @Composable () -> Unit) =
+    run.bespex.tasqlet.kit.SubFrame({ BackMark(onBack) }, title, rail, content)
+
+/** Room kept free below a list: for the bar below, or a little when the bar stands at the left (A54). */
+@Composable
+fun barRoom(): androidx.compose.ui.unit.Dp = if (LocalWide.current) 32.dp else 120.dp
 
 /**
  * How long something has waited or been set aside, in steps and without a verdict (A45, R2): "since today",

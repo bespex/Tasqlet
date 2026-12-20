@@ -1,5 +1,12 @@
 package run.bespex.tasqlet
 
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.WindowInsets
+
+import run.bespex.tasqlet.kit.LocalWide
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -52,6 +59,7 @@ import androidx.compose.ui.unit.sp
  * off from "Ideen"); "Fokus" puts the entry on top of its list, "Eingereiht" at the end. The text gets the
  * room; checkbox and buttons sit above the keyboard.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun CaptureScreen(padding: PaddingValues, asTask: Boolean, add: (title: String, note: String, task: Boolean, front: Boolean) -> Unit, close: () -> Unit) {
     BackHandler(onBack = close)
@@ -62,8 +70,12 @@ fun CaptureScreen(padding: PaddingValues, asTask: Boolean, add: (title: String, 
     LaunchedEffect(Unit) { focus.requestFocus() }
     val ready = title.isNotBlank()
     val submit = { front: Boolean -> if (ready) { add(title.trim(), note.trim(), task, front); close() } }
+    // Wide (A54): the way back and the title in the rail at the left, text and targets side by side.
+    val wide = LocalWide.current
+    SubFrame(stringResource(R.string.new_entry), close) {
     Column(Modifier.fillMaxSize().background(tq.page).padding(top = padding.calculateTopPadding()).imePadding().navigationBarsPadding()) {
-        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (wide) Box(Modifier.height(12.dp))
+        else Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.close), onClick = close),
                 contentAlignment = Alignment.Center,
@@ -74,7 +86,9 @@ fun CaptureScreen(padding: PaddingValues, asTask: Boolean, add: (title: String, 
             )
             Box(Modifier.size(48.dp))
         }
-        Column(Modifier.weight(1f).padding(horizontal = 20.dp)) {
+        val tick = rememberTick()
+        val fields = @Composable { modifier: Modifier ->
+        Column(modifier.padding(horizontal = 20.dp)) {
             BasicTextField(
                 value = title, onValueChange = { title = it.replace("\n", "") }, singleLine = true,
                 textStyle = TextStyle(fontSize = 22.sp, lineHeight = 30.sp, color = tq.ink, fontFamily = TitleFont, fontWeight = FontWeight.SemiBold),
@@ -103,8 +117,9 @@ fun CaptureScreen(padding: PaddingValues, asTask: Boolean, add: (title: String, 
                 },
             )
         }
+        }
+        val readyBox = @Composable {
         // "Bereit als Aufgabe": on, the entry goes to "Im Blick"; off, it becomes an idea.
-        val tick = rememberTick()
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(14.dp))
                 .clickable(role = Role.Checkbox) { tick(); task = !task }.padding(horizontal = 4.dp, vertical = 8.dp),
@@ -116,13 +131,35 @@ fun CaptureScreen(padding: PaddingValues, asTask: Boolean, add: (title: String, 
                 Text(stringResource(if (task) R.string.ready_task_sub else R.string.ready_idea_sub), color = tq.muted, fontSize = 13.sp)
             }
         }
-        Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Target(FocusMark, stringResource(R.string.target_focus), main = true, enabled = ready, Modifier.weight(1f)) { submit(true) }
-            Target(ListMark, stringResource(R.string.target_queue), main = false, enabled = ready, Modifier.weight(1f)) { submit(false) }
         }
+        // Wide (A54): the text gets the width and keeps its height above the keyboard; check box and targets stand in a
+        // column at the right, under the thumb.
+        if (wide) Row(Modifier.weight(1f).fillMaxWidth()) {
+            fields(Modifier.weight(1f).fillMaxHeight())
+            // With the keyboard up the window is low: the check box steps aside, the two targets stand side by side.
+            val low = WindowInsets.isImeVisible
+            Column(Modifier.width(if (low) 280.dp else 220.dp).fillMaxHeight().padding(end = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.Bottom)) {
+                if (low) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Target(FocusMark, stringResource(R.string.target_focus), main = true, enabled = ready, Modifier.weight(1f)) { submit(true) }
+                    Target(ListMark, stringResource(R.string.target_queue), main = false, enabled = ready, Modifier.weight(1f)) { submit(false) }
+                } else {
+                    readyBox()
+                    Target(FocusMark, stringResource(R.string.target_focus), main = true, enabled = ready, Modifier.fillMaxWidth()) { submit(true) }
+                    Target(ListMark, stringResource(R.string.target_queue), main = false, enabled = ready, Modifier.fillMaxWidth()) { submit(false) }
+                }
+            }
+        } else {
+            fields(Modifier.weight(1f))
+            readyBox()
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Target(FocusMark, stringResource(R.string.target_focus), main = true, enabled = ready, Modifier.weight(1f)) { submit(true) }
+                Target(ListMark, stringResource(R.string.target_queue), main = false, enabled = ready, Modifier.weight(1f)) { submit(false) }
+            }
+        }
+    }
     }
 }
 

@@ -83,6 +83,7 @@ Die Anbieterliste wird in `../../../Data` geprüft (`python3 scripts/validate.py
 | `docs/KONZEPT.md`, `docs/ENTSCHEIDUNGEN.md`, `docs/click-dummy/` | Konzept, Entscheidungen `A1 …`, Click-Dummy (Zielbild der Oberfläche) |
 | `ROADMAP.md`, `TODO.md` | Etappen E1 …, Aufgaben und offene Punkte T1 … |
 | `app/` | Android-App (`run.bespex.tasqlet`, Kotlin, Compose, ab Android 13); `app/build.gradle.kts` baut den Core mit `cargo-ndk` und erzeugt die Anbindung |
+| `app/src/main/java/run/bespex/tasqlet/kit/` | Kopie aus `../../../kit/android/` (Leisten und Breiten für breite Fenster, A54): nicht hier ändern, sondern im Kit, dann `../../../kit/android/sync.sh app/src/main/java run.bespex.tasqlet.kit`; `--check` prüft die Kopie |
 | `ffi/` | Crate `tasqlet-ffi`: Brücke zum Core über UniFFI, ohne eigene Fachlogik; zeigt nur Offenes |
 | `../.github/workflows/android.yml` | CI: prüft `ffi`, baut das APK |
 | `../../../Data/storage-providers/` | Anbieterliste (Repository `Data`, öffentlich), von der App über die Raw-Adresse von `main` geladen, mit mitgelieferter Kopie |

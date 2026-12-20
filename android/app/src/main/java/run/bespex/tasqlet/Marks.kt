@@ -166,6 +166,50 @@ fun Logo(name: String, description: String, modifier: Modifier = Modifier, back:
     }
 }
 
+/**
+ * The logo for the rail of a wide window (A54, kit `BREITE-FENSTER.md`): only the sign (magnifier, or the angle with [back]),
+ * with [name] the word drawn small below it with its accent stroke. Same tap and description as [Logo].
+ */
+@Composable
+fun RailLogo(description: String, modifier: Modifier = Modifier, back: Boolean = false, name: Boolean = false, onClick: () -> Unit) {
+    val ink = tq.ink
+    val accent = tq.accent
+    val press = remember { MutableInteractionSource() }
+    val tick = rememberTick()
+    val word = remember { PathParser().parsePathString(LOGO_NAME).toPath() }
+    Box(
+        modifier.heightIn(min = LOGO_BOX).width(if (name) 72.dp else LOGO_BOX).springy(press)
+            .clickable(interactionSource = press, indication = null, role = Role.Button) { tick(); onClick() }
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.width(if (name) 64.dp else 28.dp).height(if (name) 44.dp else 28.dp)) {
+            // The sign spans x 11…66 and y 22…80 of the drawing; it is scaled to [sign] and centred at the top.
+            val sign = if (name) 26.dp.toPx() else size.height
+            val s = sign / 58f
+            val ox = size.width / 2 - 38.5f * s
+            val oy = -22f * s
+            val w = 6.5f * s
+            fun p(x: Float, y: Float) = Offset(ox + x * s, oy + y * s)
+            if (back) {
+                val angle = Path().apply { moveTo(p(62f, 22f).x, p(62f, 22f).y); lineTo(p(33f, 51f).x, p(33f, 51f).y); lineTo(p(62f, 80f).x, p(62f, 80f).y) }
+                drawPath(angle, accent, style = Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            } else {
+                drawCircle(accent, 23f * s, p(34f, 45f), style = Stroke(w))
+                drawLine(accent, p(50.3f, 61.3f), p(66f, 77f), w, StrokeCap.Round)
+            }
+            if (name) {
+                // The word spans x 8.5…294.5 and y 24…64 of the drawing (before it is moved right for the sign).
+                val n = size.width / 292f
+                val nx = (size.width - 286f * n) / 2 - 8.5f * n
+                val ny = size.height - 83f * n
+                withTransform({ translate(nx, ny); scale(n, n, pivot = Offset.Zero) }) { drawPath(word, ink, style = androidx.compose.ui.graphics.drawscope.Fill) }
+                drawLine(accent, Offset(nx + 11.8f * n, ny + 80f * n), Offset(nx + 169.7f * n, ny + 80f * n), 6.5f * n, StrokeCap.Round)
+            }
+        }
+    }
+}
+
 /** Height of the drawing and of its tap area; the logo is centred in the area. */
 val LOGO_HEIGHT = 40.dp
 val LOGO_BOX = 48.dp

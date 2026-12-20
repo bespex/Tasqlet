@@ -1,5 +1,9 @@
 package run.bespex.tasqlet
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import run.bespex.tasqlet.kit.LocalWide
+import run.bespex.tasqlet.kit.TWO_COLUMNS
+
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -167,16 +171,7 @@ fun EntriesScreen(kind: ListKind, overview: Overview, actions: TaskActions, padd
             }
         },
     ) {
-        LazyColumn(
-            state = list,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 16.dp, end = 16.dp,
-                top = padding.calculateTopPadding(),
-                bottom = padding.calculateBottomPadding() + 120.dp,
-            ),
-        ) {
-            item(key = "title") { ListHeader(tasks, entries.size, overview.doneToday.toInt(), onPause) }
+        val heroPart: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
             val m = moment
             if (holding && m != null) {
                 item(key = "gone") {
@@ -206,6 +201,8 @@ fun EntriesScreen(kind: ListKind, overview: Overview, actions: TaskActions, padd
                     ) { FocusCard(e, kind, entries.size, actions) { finishTop(e) } }
                 }
             }
+        }
+        val restPart: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
             if (rest.isNotEmpty()) {
                 item(key = "after") {
                     Row(verticalAlignment = Alignment.Bottom) {
@@ -217,6 +214,41 @@ fun EntriesScreen(kind: ListKind, overview: Overview, actions: TaskActions, padd
                     if (i > 0) Hairline()
                     EntryRow(e, i + 2, kind, actions)
                 }
+            }
+        }
+        val room = barRoom()
+        // Wide (A54): the card in focus on the left, the rest beside it, each column scrolling on its own; alone, the card
+        // keeps the whole width.
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+            if (LocalWide.current && rest.isNotEmpty() && maxWidth >= TWO_COLUMNS) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                LazyColumn(
+                    state = list,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    contentPadding = PaddingValues(start = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + room),
+                ) {
+                    item(key = "title") { ListHeader(tasks, entries.size, overview.doneToday.toInt(), onPause) }
+                    heroPart()
+                }
+                LazyColumn(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    contentPadding = PaddingValues(end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + room),
+                ) {
+                    // The label of the rest stands level with the card's top edge.
+                    item(key = "level") { Spacer(Modifier.height(36.dp)) }
+                    restPart()
+                }
+            } else LazyColumn(
+                state = list,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 16.dp, end = 16.dp,
+                    top = padding.calculateTopPadding(),
+                    bottom = padding.calculateBottomPadding() + room,
+                ),
+            ) {
+                item(key = "title") { ListHeader(tasks, entries.size, overview.doneToday.toInt(), onPause) }
+                heroPart()
+                restPart()
             }
         }
         // The status bar stays readable over scrolled content.

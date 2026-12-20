@@ -1,5 +1,7 @@
 package run.bespex.tasqlet
 
+import run.bespex.tasqlet.kit.LocalWide
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -80,25 +82,35 @@ fun PauseScreen(padding: PaddingValues, back: () -> Unit) {
                 ) { SymbolIcon(CupMark, tq.accent, size = 24.dp, stroke = 1.6f) }
             },
         )
-        Column(
+        val words = @androidx.compose.runtime.Composable {
+        Text(
+            stringResource(R.string.pause_title), fontFamily = TitleFont, fontSize = 27.sp, fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(top = 18.dp),
+        )
+        Text(
+            stringResource(R.string.pause_text), color = tq.muted, fontSize = 15.sp, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 6.dp, bottom = 26.dp),
+        )
+        Row(
+            Modifier.clip(RoundedCornerShape(18.dp)).background(tq.accent).clickable(onClick = back).padding(horizontal = 34.dp, vertical = 15.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("▷  " + stringResource(R.string.pause_end), color = tq.onAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        }
+        }
+        // Wide (A54): the window is low, so the picture stands beside the words instead of above them.
+        if (LocalWide.current) Row(
+            Modifier.weight(1f).fillMaxWidth().padding(bottom = padding.calculateBottomPadding() + 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(40.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CoffeePicture(Modifier.size(220.dp))
+            Column(horizontalAlignment = Alignment.CenterHorizontally) { words() }
+        } else Column(
             Modifier.weight(1f).fillMaxWidth().padding(bottom = padding.calculateBottomPadding() + 40.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
         ) {
             CoffeePicture(Modifier.size(280.dp))
-            Text(
-                stringResource(R.string.pause_title), fontFamily = TitleFont, fontSize = 27.sp, fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(top = 18.dp),
-            )
-            Text(
-                stringResource(R.string.pause_text), color = tq.muted, fontSize = 15.sp, textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 6.dp, bottom = 26.dp),
-            )
-            Row(
-                Modifier.clip(RoundedCornerShape(18.dp)).background(tq.accent).clickable(onClick = back).padding(horizontal = 34.dp, vertical = 15.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("▷  " + stringResource(R.string.pause_end), color = tq.onAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            }
+            words()
         }
     }
 }

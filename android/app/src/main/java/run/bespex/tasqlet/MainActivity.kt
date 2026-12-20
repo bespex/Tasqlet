@@ -1,5 +1,16 @@
 package run.bespex.tasqlet
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
+import run.bespex.tasqlet.kit.LocalRailColors
+import run.bespex.tasqlet.kit.LocalWide
+import run.bespex.tasqlet.kit.MAIN_RAIL
+import run.bespex.tasqlet.kit.NOTE_WIDTH
+import run.bespex.tasqlet.kit.RailColors
+import run.bespex.tasqlet.kit.SUB_RAIL
+import run.bespex.tasqlet.kit.isWideWindow
+import run.bespex.tasqlet.kit.sideInsets
+
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -137,16 +148,23 @@ fun App(model: TasksModel, sync: SyncModel) {
             model.say(R.string.search_hint_first)
         }
     }
+    // Wide (A54): from 600 dp, a phone on its side or a tablet. The bar stands at the left then, and the camera cut-out and a
+    // system bar at the side are kept clear for every view.
+    val wide = isWideWindow()
+    val railColors = RailColors(page = tq.page, line = tq.line, ink = tq.ink, muted = tq.muted, accent = tq.accent)
+    androidx.compose.runtime.CompositionLocalProvider(LocalWide provides wide, LocalRailColors provides railColors) {
+    Box(Modifier.fillMaxSize().background(tq.page).sideInsets(wide)) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = tq.page,
         snackbarHost = {
             // In the detail view the notice sits above the bar with "In den Fokus nehmen" and "Erledigt".
-            val lift by animateDpAsState(if (open != null) DETAIL_BAR else PLUS_ROOM, label = "lift")
-            SnackbarHost(snackbar, Modifier.padding(bottom = lift)) { data ->
+            // Wide, the bars stand at the left: the notice sits low beside the rail, no wider than a phone.
+            val lift by animateDpAsState(if (wide) 16.dp else if (open != null) DETAIL_BAR else PLUS_ROOM, label = "lift")
+            SnackbarHost(snackbar, Modifier.padding(bottom = lift, start = if (!wide) 0.dp else if (open != null) SUB_RAIL else MAIN_RAIL)) { data ->
                 // Swiped aside, the notice goes away at once.
                 var dx by remember(data) { mutableFloatStateOf(0f) }
-                val side = Modifier.padding(horizontal = 6.dp)
+                val side = Modifier.widthIn(max = NOTE_WIDTH).padding(horizontal = 6.dp)
                     .offset { IntOffset(dx.roundToInt(), 0) }
                     .graphicsLayer { alpha = 1f - (abs(dx) / size.width).coerceIn(0f, 1f) }
                     .draggable(
@@ -185,17 +203,27 @@ fun App(model: TasksModel, sync: SyncModel) {
         when {
             error != null -> Text(stringResource(R.string.load_failed, error), modifier = Modifier.padding(padding).padding(24.dp))
             overview != null -> {
+                val selectTab: (Tab) -> Unit = { tab = it; pausing = false }
+                val bar = !(pausing && tab == Tab.TASKS)
                 androidx.compose.runtime.CompositionLocalProvider(LocalOpenSearch provides { searching = true }, LocalToday provides model.today) {
-                    when (tab) {
-                        Tab.TASKS -> if (pausing) PauseScreen(padding) { pausing = false }
-                        else PullToSync(sync, padding) { EntriesScreen(ListKind.FOCUS, overview, actions, padding) { pausing = true } }
-                        Tab.IDEAS -> PullToSync(sync, padding) { EntriesScreen(ListKind.IDEA, overview, actions, padding) }
-                        Tab.SETTINGS -> SettingsScreen(padding, sync, model::say)
+                    val views = @androidx.compose.runtime.Composable {
+                        when (tab) {
+                            Tab.TASKS -> if (pausing) PauseScreen(padding) { pausing = false }
+                            else PullToSync(sync, padding) { EntriesScreen(ListKind.FOCUS, overview, actions, padding) { pausing = true } }
+                            Tab.IDEAS -> PullToSync(sync, padding) { EntriesScreen(ListKind.IDEA, overview, actions, padding) }
+                            Tab.SETTINGS -> SettingsScreen(padding, sync, model::say)
+                        }
                     }
+                    if (wide) Row(Modifier.fillMaxSize()) {
+                        if (bar) Box(Modifier.fillMaxHeight().padding(top = padding.calculateTopPadding())) {
+                            SideRail(tab, selectTab, alert = sync.failure != null) { capturing = true }
+                        }
+                        Box(Modifier.weight(1f).fillMaxHeight()) { views() }
+                    } else views()
                 }
                 BackHandler(enabled = tab != Tab.TASKS) { tab = Tab.TASKS }
-                if (!(pausing && tab == Tab.TASKS)) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                    BottomBar(tab, { tab = it; pausing = false }, alert = sync.failure != null) { capturing = true }
+                if (bar && !wide) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    BottomBar(tab, selectTab, alert = sync.failure != null) { capturing = true }
                 }
                 ConflictHint(overview) { open = it }
                 val entry = open?.let { id -> overview.entries.find { it.id == id } }
@@ -247,6 +275,8 @@ fun App(model: TasksModel, sync: SyncModel) {
                 }
             }
         }
+    }
+    }
     }
 }
 
