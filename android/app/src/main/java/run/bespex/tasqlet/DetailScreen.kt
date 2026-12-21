@@ -190,13 +190,13 @@ fun DetailScreen(
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
         decorationBox = { inner ->
             Box {
-                if (title.isEmpty()) Text(e.label.ifEmpty { stringResource(R.string.title_hint) }, color = tq.muted, fontSize = 20.sp, fontFamily = TitleFont)
+                if (title.isEmpty()) Text(e.label.ifEmpty { stringResource(R.string.title_hint) }, color = tq.faint, fontSize = 20.sp, fontFamily = TitleFont)
                 inner()
             }
         },
     )
     // The same order everywhere (INHALT 4.1): description, list, resources.
-    Label(stringResource(R.string.label_description), 0)
+    Label(stringResource(R.string.label_description), 0, inset = 0.dp)
     if (e.conflict) ConflictMark()
     val (note, setNote) = rememberTyped("note:" + e.id, e.note, model.synced) { model.setNote(e.id, it) }
     NoteField(note, setNote, typing)
@@ -204,20 +204,20 @@ fun DetailScreen(
     }
     val sidePart = @Composable {
     if (tasks) {
-        Label(stringResource(R.string.label_checklist), e.steps.size, countText = "${e.steps.count { it.done }}/${e.steps.size}")
+        Label(stringResource(R.string.label_checklist), e.steps.size, countText = "${e.steps.count { it.done }}/${e.steps.size}", inset = 0.dp)
     } else {
-        Label(stringResource(R.string.label_points), e.steps.size)
+        Label(stringResource(R.string.label_points), e.steps.size, inset = 0.dp)
     }
     StepList(e, tasks, model)
 
-    Label(stringResource(R.string.label_links), e.links.size)
+    Label(stringResource(R.string.label_links), e.links.size, inset = 0.dp)
     EditLinks(e, model, cannotOpen)
 
     }
     val stamps = @Composable {
     Text(
         stringResource(R.string.created_at, whenText(e.createdMs)) + "\n" + stringResource(R.string.edited_at, whenText(e.updatedMs)),
-        color = tq.muted, fontSize = 12.5.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 28.dp),
+        color = tq.faint, fontSize = 12.5.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 28.dp),
     )
     }
     // Wide (A54): one rail at the left as in every sub view: the way back, under a line the verbs, the menu at the foot; the
@@ -338,7 +338,7 @@ private fun NoteField(note: String, setNote: (String) -> Unit, keyboardUp: Boole
             .padding(vertical = 2.dp).bringIntoViewRequester(requester),
         decorationBox = { inner ->
             Box {
-                if (note.isEmpty()) Text(stringResource(R.string.note_hint), color = tq.muted, fontSize = CONTENT_SIZE)
+                if (note.isEmpty()) Text(stringResource(R.string.note_hint), color = tq.faint, fontSize = CONTENT_SIZE, lineHeight = CONTENT_LINE)
                 inner()
             }
         },
@@ -391,7 +391,7 @@ private fun EditLinks(e: Entry, model: TasksModel, cannotOpen: () -> Unit) {
             modifier = Modifier.padding(top = 10.dp).fillMaxWidth().focusRequester(focus).card(RoundedCornerShape(16.dp), lift = 3.dp).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 16.dp),
             decorationBox = { inner ->
                 Box {
-                    if (target.isEmpty()) Text(stringResource(R.string.link_hint), color = tq.muted, fontSize = 17.sp)
+                    if (target.isEmpty()) Text(stringResource(R.string.link_hint), color = tq.faint, fontSize = 17.sp)
                     inner()
                 }
             },

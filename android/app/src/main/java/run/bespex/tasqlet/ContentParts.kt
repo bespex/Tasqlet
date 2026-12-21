@@ -191,7 +191,7 @@ private fun StepLine(
     Column {
         if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(tq.line))
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(start = 2.dp),
+            Modifier.fillMaxWidth().heightIn(min = 44.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (tasks) {
@@ -258,7 +258,7 @@ private fun AddPoint(tasks: Boolean, first: Boolean, onAdd: (String) -> Unit) {
     Column {
         if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(tq.line))
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(start = 2.dp),
+            Modifier.fillMaxWidth().heightIn(min = 44.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(Modifier.width(22.dp), contentAlignment = Alignment.Center) { Text("+", color = tq.muted, fontSize = 18.sp) }
@@ -271,7 +271,7 @@ private fun AddPoint(tasks: Boolean, first: Boolean, onAdd: (String) -> Unit) {
                 decorationBox = { inner ->
                     Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.heightIn(min = 40.dp)) {
                         if (text.isEmpty()) {
-                            Text(stringResource(if (tasks) R.string.add_step else R.string.add_point), color = tq.muted, fontSize = CONTENT_SIZE)
+                            Text(stringResource(if (tasks) R.string.add_step else R.string.add_point), color = tq.faint, fontSize = CONTENT_SIZE)
                         }
                         inner()
                     }
@@ -367,6 +367,6 @@ internal fun ConflictHint(overview: run.bespex.tasqlet.core.Overview, open: (Str
 internal fun ConflictMark() {
     Text(
         stringResource(R.string.conflict_mark), color = tq.accent, fontSize = 12.5.sp, lineHeight = 17.sp,
-        modifier = Modifier.padding(start = 6.dp, bottom = 6.dp),
+        modifier = Modifier.padding(bottom = 6.dp),
     )
 }

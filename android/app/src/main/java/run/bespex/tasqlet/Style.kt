@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -123,8 +124,14 @@ fun sinceText(ms: Long): String {
 
 /** A section head: small, spaced capitals, the count on the right. */
 @Composable
-internal fun Label(text: String, count: Int, showCount: Boolean = count > 0, countText: String = count.toString()) {
-    Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 30.dp, bottom = 12.dp)) {
+internal fun Label(
+    text: String,
+    count: Int,
+    showCount: Boolean = count > 0,
+    countText: String = count.toString(),
+    inset: Dp = 6.dp,
+) {
+    Row(Modifier.fillMaxWidth().padding(start = inset, end = inset, top = 30.dp, bottom = 12.dp)) {
         Text(
             text.uppercase(), color = tq.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
             letterSpacing = 1.2.sp, modifier = Modifier.weight(1f),

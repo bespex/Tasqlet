@@ -467,7 +467,7 @@ internal fun AddStep(first: Boolean, tasks: Boolean = true, onAdd: (String) -> U
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 decorationBox = { inner ->
                     Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.heightIn(min = 48.dp)) {
-                        if (text.isEmpty()) Text(stringResource(if (tasks) R.string.add_step else R.string.add_point), color = tq.muted, fontSize = 16.sp)
+                        if (text.isEmpty()) Text(stringResource(if (tasks) R.string.add_step else R.string.add_point), color = tq.faint, fontSize = 16.sp)
                         inner()
                     }
                 },
