@@ -2,7 +2,7 @@
 
 Persönliches Fokus- und Notiz-Werkzeug im Linux-Tray: einfach erfassen, schnell überblicken, kurze
 Wege zu den Arbeitsmitteln. Tauri 2 (Rust, `src-tauri/`), Domäne in `../crates/tasqlet-core/`, Frontend
-Svelte 5 + TypeScript (`src/`). Stand: Phase 0 und Schritte 1.1–1.10, 2.1 bis 2.5, schlanke Einstellungen, Release 0.2.0 und 0.3.0 (Rahmen der Familie, Popover oder Seitenleiste, D41, D42) fertig, 2.7 (MCP für die Aufgabe im Fokus) fertig, 2.6 Themenwahl über das Kit gebaut, Alltagstest läuft, gemeinsames Bedienkonzept (2.10, 2.11, D53) gebaut, Review umgesetzt (2.13 bis 2.16), Release 0.7.0, neues Logo (D59) in 0.7.1, aus 2.12 ist die Webseite offen, bei 1.4 steht die Abnahme am Desktop noch aus.
+Svelte 5 + TypeScript (`src/`). Stand: Phase 0 und Schritte 1.1–1.10, 2.1 bis 2.5, schlanke Einstellungen, Release 0.2.0 und 0.3.0 (Rahmen der Familie, Popover oder Seitenleiste, D41, D42) fertig, 2.7 (MCP für die Aufgabe im Fokus) fertig, 2.6 Themenwahl über das Kit gebaut, Alltagstest läuft, gemeinsames Bedienkonzept (2.10, 2.11, D53) gebaut, Review umgesetzt (2.13 bis 2.16), Release 0.7.0, neues Logo (D59) in 0.7.1, Inhalt von Aufgaben und Ideen (2.18) in 0.8.0, aus 2.12 ist die Webseite offen, bei 1.4 steht die Abnahme am Desktop noch aus.
 
 ## Lesen, bevor gearbeitet wird
 
