@@ -1,7 +1,7 @@
 # Konzept: Tasqlet auf Android
 
-Stand: 2026-12-07. Die Entscheidungen stehen in `ENTSCHEIDUNGEN.md` (A1 …), die Umsetzung in `ROADMAP.md`,
-Offenes in `TODO.md`. Gebaut ist die App bis E11 (Stand in `ROADMAP.md`); wo dieses Konzept und die neueren
+Stand: 2026-12-07. Die Entscheidungen stehen in `ENTSCHEIDUNGEN.md` (A1 …), die Umsetzung in `../ROADMAP.md`,
+Offenes in `../TODO.md`. Gebaut ist die App bis E11 (Stand in `../ROADMAP.md`); wo dieses Konzept und die neueren
 Entscheidungen (A44, A48 bis A51) auseinandergehen, gelten die Entscheidungen. Das Oberflächenbild ist der
 Click-Dummy `click-dummy/index.html` (Zielbild, kein Bauplan). Das Datenmodell des Desktops steht in
 `../../desktop/docs/KONZEPT.md`.
@@ -218,7 +218,7 @@ Die Zeitmarken je Feld liegen in einer Begleitdatei (`sync-state.json`, A17); `i
 und unverändert. Geht die Begleitdatei verloren, tritt das Gerät dem Abgleich neu bei (erst den Stand aus
 der Ablage holen). Ohne eingerichteten Abgleich ändert sich am Desktop nichts.
 
-## 6. Stufen (Umsetzung als Etappen in `ROADMAP.md`)
+## 6. Stufen (Umsetzung als Etappen in `../ROADMAP.md`)
 
 0. **Machbarkeitstest** (ein bis zwei Tage, Wegwerf-Code): Rust-Bibliothek per UniFFI auf dem Handy;
    HTTPS-Objekt schreiben und lesen, ein Paket verschlüsseln, Ordnerzugriff über `content://` durch
@@ -235,6 +235,6 @@ der Ablage holen). Ohne eingerichteten Abgleich ändert sich am Desktop nichts.
 6. **Dropbox** (auf Wunsch).
 7. Später: Teilen-Ziel („Teilen → Tasqlet“), Widget, Reihenfolge ändern, Gerät sperren.
 
-## 7. Offene Fragen (als Punkte in `TODO.md`)
+## 7. Offene Fragen (als Punkte in `../TODO.md`)
 
 - Beim Bau je S3-Anbieter prüfen, ob unser Auflisten und Schreiben ohne Eigenheiten klappt.

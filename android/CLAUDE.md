@@ -4,7 +4,7 @@ Android-App zu Tasqlet (Fokus- und Notiz-Werkzeug): dieselben Daten wie am Deskt
 Handy. Kotlin mit Jetpack Compose, gemeinsame Logik in Rust (`tasqlet-core`, `tasqlet-sync` aus
 `../crates`, über UniFFI). Die Anbieterliste für den Speicher-Abgleich liegt im Repository `../../../Data` (A15).
 
-Stand (2026-12-19): E1 bis E11 gebaut (E9 bis auf T45 erledigt oder überholt, A53; E11 wartet auf die Abnahme T57); Aufgaben und Fragen in `TODO.md`, der Vertrieb ist als eigene Downloads entschieden (A53, T38). Prüfbericht vom 2026-12-19 mit Lücken und Befunden: `../.scratch/vollstaendigkeit/BERICHT.md` (nur lokal). Frühere Stände: E1 bis E5 erledigt: Der Desktop richtet den Abgleich ein, gleicht ab, zeigt den Stand und
+Stand (2026-12-19): E1 bis E11 gebaut (E9 bis auf T45 erledigt oder überholt, A53; E11 wartet auf die Abnahme T57); Aufgaben und Fragen in `../TODO.md`, der Vertrieb ist als eigene Downloads entschieden (A53, T38). Prüfbericht vom 2026-12-19 mit Lücken und Befunden: `../.scratch/vollstaendigkeit/BERICHT.md` (nur lokal). Frühere Stände: E1 bis E5 erledigt: Der Desktop richtet den Abgleich ein, gleicht ab, zeigt den Stand und
 koppelt per QR-Code (A27 bis A29). E6, die Android-App, läuft: T33 bestätigt die Grundlage auf einem Pixel 6 (A30), das Projekt steht (T22, A31), die Ansicht
 „Aufgaben“, Bearbeiten, „Neu“, „Ideen“ und „Suche“ laufen (T23 bis T26, A32 bis A38), Einrichtung und Kopplung
 (T27, A39) laufen, der Abgleich auf dem Handy läuft (T28, A40). Abgleich, Verbindungstest und Anbieterliste liegen in `../crates`
@@ -13,8 +13,8 @@ koppelt per QR-Code (A27 bis A29). E6, die Android-App, läuft: T33 bestätigt d
 
 ## Lesen, bevor gearbeitet wird
 
-- `ROADMAP.md`: die erste offene Etappe suchen und nur deren Aufgaben bearbeiten. Details, offene Punkte
-  und Ideen in `TODO.md`.
+- `../ROADMAP.md`: die erste offene Android-Etappe (E…) suchen und nur deren Aufgaben bearbeiten. Details, offene Punkte
+  und Ideen in `../TODO.md`.
 - `docs/KONZEPT.md`: die Vorgabe (Umfang, Abgleich, Sicherheit, Anbieter, Aufbau). Nur lesen, was die
   Aufgabe nennt.
 - `docs/ENTSCHEIDUNGEN.md`: was schon entschieden ist (`A1 …`). Neue Entscheidungen dort eintragen.
@@ -81,7 +81,7 @@ Die Anbieterliste wird in `../../../Data` geprüft (`python3 scripts/validate.py
 | Pfad | Zuständig für |
 |---|---|
 | `docs/KONZEPT.md`, `docs/ENTSCHEIDUNGEN.md`, `docs/click-dummy/` | Konzept, Entscheidungen `A1 …`, Click-Dummy (Zielbild der Oberfläche) |
-| `ROADMAP.md`, `TODO.md` | Etappen E1 …, Aufgaben und offene Punkte T1 … |
+| `../ROADMAP.md`, `../TODO.md` | Etappen E1 …, Aufgaben und offene Punkte T1 … |
 | `app/` | Android-App (`run.bespex.tasqlet`, Kotlin, Compose, ab Android 13); `app/build.gradle.kts` baut den Core mit `cargo-ndk` und erzeugt die Anbindung |
 | `app/src/main/java/run/bespex/tasqlet/kit/` | Kopie aus `../../../kit/android/` (Leisten und Breiten für breite Fenster, A54): nicht hier ändern, sondern im Kit, dann `../../../kit/android/sync.sh app/src/main/java run.bespex.tasqlet.kit`; `--check` prüft die Kopie |
 | `ffi/` | Crate `tasqlet-ffi`: Brücke zum Core über UniFFI, ohne eigene Fachlogik; zeigt nur Offenes |
@@ -91,7 +91,7 @@ Die Anbieterliste wird in `../../../Data` geprüft (`python3 scripts/validate.py
 
 ## Aufgaben, Ideen, Roadmap
 
-Offene Punkte in `TODO.md`, Ideen in `IDEAS.md`, eine geplante Roadmap in `ROADMAP.md`
-(in `android/`; Aufbau und Regeln in `~/.claude/CLAUDE.md`). Alle landen im Repository: keine
+Offene Punkte, Aufgaben und Ideen in `../TODO.md`, die Roadmap in `../ROADMAP.md`
+(für das ganze Projekt; Aufbau und Regeln in `~/.claude/CLAUDE.md`). Alle landen im Repository: keine
 Zugangsdaten, privaten Daten, internen URLs, Hostnamen oder IPs. Ideen nur nach ausdrücklicher Freigabe
 umsetzen; eine neue Roadmap erst nach Vorlage beim Nutzer.

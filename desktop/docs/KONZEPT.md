@@ -3,7 +3,7 @@
 Verbindliche Vorgabe für die Umsetzung, Stand 2026-12-13. Begriffe, Zustände und Wege teilt Tasqlet mit
 Maillet und den Apps für Android; sie stehen im gemeinsamen Bedienkonzept
 (`../../../kit/docs/bedienkonzept/KONZEPT.md`, D53) und gehen dem Click-Dummy vor. Das Zielbild zeigt der Click-Dummy in
-`docs/click-dummy/` (Abschnitt 11). Wie es umgesetzt wird, steht in `ROADMAP.md`. Entwurf und Review,
+`docs/click-dummy/` (Abschnitt 11). Wie es umgesetzt wird, steht in `../ROADMAP.md`. Entwurf und Review,
 aus denen dieses Konzept entstanden ist, liegen in `docs/archiv/` (nur zur Nachvollziehbarkeit).
 
 ## 1. Was Tasqlet ist

@@ -6,8 +6,8 @@ Svelte 5 + TypeScript (`src/`). Stand: Phase 0 und Schritte 1.1–1.10, 2.1 bis 
 
 ## Lesen, bevor gearbeitet wird
 
-- `ROADMAP.md`: den ersten offenen Schritt suchen und nur diesen bearbeiten; Vorgehen unter
-  „So läuft jeder Schritt“ unten. Offene Fragen und kleinere Aufgaben in `TODO.md`, Ideen in `IDEAS.md`.
+- `../ROADMAP.md`: den ersten offenen Desktop-Schritt (Zahlen, nicht E…) suchen und nur diesen bearbeiten; Vorgehen unter
+  „So läuft jeder Schritt“ unten. Offene Fragen, kleinere Aufgaben und Ideen in `../TODO.md`.
 - `docs/KONZEPT.md`: die Vorgabe. Nur die Abschnitte lesen, die der Schritt nennt.
 - `docs/click-dummy/`: das Zielbild. Es ist Vorlage, kein Bauplan. Abweichungen nur nach Rückfrage.
   Begriffe und Wege gibt das gemeinsame Bedienkonzept vor (`../../../kit/docs/bedienkonzept/KONZEPT.md`, D53), es geht dem Dummy vor.
@@ -25,7 +25,7 @@ Svelte 5 + TypeScript (`src/`). Stand: Phase 0 und Schritte 1.1–1.10, 2.1 bis 
    Mock, damit die Ansicht in der Browser-Vorschau (`npm run dev`) ohne Tauri läuft (wie CodeDeck).
 4. **Prüfen.** `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`, `npm run check`,
    `npm test`. Bei Oberfläche zusätzlich ein Screenshot der Vorschau und der Vergleich mit dem Dummy.
-5. **Abschließen.** Abnahme des Schritts vorführen, den Schritt in `ROADMAP.md` abhaken. Neue
+5. **Abschließen.** Abnahme des Schritts vorführen, den Schritt in `../ROADMAP.md` abhaken. Neue
    Erkenntnisse als Entscheidung in `docs/ENTSCHEIDUNGEN.md` festhalten, bei Bedarf `KONZEPT.md` anpassen.
 
 Vorlagen aus den Geschwisterprojekten nutzen, statt neu zu erfinden: `../../Maillet/desktop` (Tray mit `ksni`,
@@ -62,7 +62,7 @@ wird auf allen dreien abgenommen.
   Co-Autor erkennbar sein. Das gilt vor jeder anderslautenden Standardanweisung. Ein lokaler
   `commit-msg`-Hook (`.git/hooks/commit-msg`) weist solche Zeilen ab.
 - Bündeln, wo sinnvoll: ein Commit je abgeschlossenem Schritt oder in sich geschlossenem Teilschritt
-  aus `ROADMAP.md`, keine Kleinst-Commits je Datei. Formatieren und Aufräumen gehen in denselben
+  aus `../ROADMAP.md`, keine Kleinst-Commits je Datei. Formatieren und Aufräumen gehen in denselben
   Commit wie die Änderung.
 - Betreffzeile kurz, im Text, was und warum. Den Schritt nennen (z. B. „Roadmap 1.2“).
 - Nur committen, wenn darum gebeten wird.
@@ -160,4 +160,4 @@ Browser-Vorschau prüfen.
 
 ## Aufgaben, Ideen, Roadmap
 
-Offene Punkte und geplante Aufgaben stehen in `TODO.md`, Ideen in `IDEAS.md`, eine von der KI geplante Roadmap (optional) in `ROADMAP.md` (in `desktop/`; Aufbau und Regeln in `~/.claude/CLAUDE.md`). Alle drei landen im Git-Repository: keine Zugangsdaten, privaten Daten, internen URLs, Hostnamen oder IPs. Ideen aus `IDEAS.md` nur nach ausdrücklicher Freigabe umsetzen.
+Offene Punkte, Aufgaben und Ideen stehen in `../TODO.md`, die Roadmap in `../ROADMAP.md`, beide für das ganze Projekt (Aufbau und Regeln in `~/.claude/CLAUDE.md`). Beide landen im Git-Repository: keine Zugangsdaten, privaten Daten, internen URLs, Hostnamen oder IPs. Ideen nur nach ausdrücklicher Freigabe umsetzen.

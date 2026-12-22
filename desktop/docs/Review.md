@@ -10,7 +10,7 @@ bleiben als Begründung stehen. Was beide Apps betrifft, steht im gemeinsamen Be
 
 **Nichts davon ist gebaut.** Dieses Dokument ist die Vorlage für die Umsetzung. Wer umsetzt, hält sich an
 `CLAUDE.md`: Core zuerst, neue Entscheidung in `docs/ENTSCHEIDUNGEN.md`, `KONZEPT.md` nachziehen. Die
-Schritte stehen in `ROADMAP.md` (2.13 bis 2.16), für Android dort in E9.
+Schritte stehen in `../ROADMAP.md` (2.13 bis 2.16), für Android dort in E9.
 
 ## Die Ziele
 

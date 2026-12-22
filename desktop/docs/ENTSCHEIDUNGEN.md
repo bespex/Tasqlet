@@ -1,6 +1,6 @@
 # Entscheidungen
 
-Getroffene Entscheidungen mit Grund, neueste unten. Offene Fragen stehen in `TODO.md`.
+Getroffene Entscheidungen mit Grund, neueste unten. Offene Fragen stehen in `../TODO.md`.
 
 | # | Datum | Entscheidung | Grund |
 |---|---|---|---|
