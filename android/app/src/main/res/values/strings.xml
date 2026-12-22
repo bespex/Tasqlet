@@ -215,12 +215,16 @@
     <string name="entry_prev">Previous</string>
     <string name="entry_next">Next</string>
     <string name="sure">Sure?</string>
-    <string name="bar_into_focus">Into\nfocus</string>
-    <string name="bar_to_task">Is a\ntask</string>
-    <string name="bar_to_idea">Is an\nidea</string>
-    <string name="bar_park">Set\naside</string>
-    <string name="bar_delete">Delete\nnow</string>
-    <string name="bar_finish">Done\nnow</string>
+    <string name="bar_into_focus">Focus</string>
+    <string name="bar_to_task">Task</string>
+    <string name="bar_to_idea">Idea</string>
+    <string name="bar_park">Later</string>
+    <string name="bar_delete">Delete</string>
+    <string name="bar_finish">Done</string>
+    <plurals name="more_steps">
+        <item quantity="one">… and %d more</item>
+        <item quantity="other">… and %d more</item>
+    </plurals>
     <string name="sure_delete">Sure? Delete</string>
     <string name="notice_into_focus">In focus: %1$s</string>
     <string name="notice_became_idea">Now an idea: %1$s</string>
@@ -230,7 +234,7 @@
     <string name="notice_idea_on_top">Idea in focus: %1$s</string>
     <string name="notice_idea_queued">Queued as an idea: %1$s</string>
     <string name="created_at">Created: %1$s</string>
-    <string name="edited_at">Last edited: %1$s</string>
+    <string name="edited_at">Edited: %1$s</string>
     <string name="today_at">today, %1$s</string>
     <string name="yesterday_at">yesterday, %1$s</string>
     <string name="done_today_short">%1$d done today</string>
@@ -258,4 +262,10 @@
     <string name="conflict_show">Show</string>
     <string name="conflict_ok">Got it</string>
     <string name="conflict_mark">Conflict copy: the other text is below “--- Konflikt vom … ---”.</string>
+    <string name="share_title">Add to Tasqlet</string>
+    <string name="share_new_task">New task</string>
+    <string name="share_new_idea">New idea</string>
+    <string name="share_existing">Or add to an entry</string>
+    <string name="notice_added_to">Added to %1$s</string>
+    <string name="notice_nothing_new">That is in there already</string>
 </resources>

@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -197,7 +198,7 @@ private fun TabButton(
 
 /** A list below the top bar, with the status bar kept readable and room for the bottom bar. */
 @Composable
-private fun Browse(padding: PaddingValues, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+fun Browse(padding: PaddingValues, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
     // No wider than a form (rule 13): settings and search hits read as one column, also on a wide window.
     Box(Modifier.fillMaxSize().background(tq.page)) {
         LazyColumn(
@@ -215,7 +216,7 @@ private fun Browse(padding: PaddingValues, content: androidx.compose.foundation.
 }
 
 @Composable
-private fun Nothing(icon: String, text: String) {
+fun Nothing(icon: String, text: String) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(icon, fontSize = 44.sp)
         Text(text, color = tq.muted, fontSize = 17.sp, textAlign = TextAlign.Center)
@@ -274,18 +275,18 @@ fun SearchScreen(overview: Overview, find: (String) -> List<String>, from: Tab, 
                     contentAlignment = Alignment.Center,
                 ) { Text("‹", fontSize = 28.sp, color = tq.ink) }
                 Row(
-                    Modifier.weight(1f).card(RoundedCornerShape(20.dp), lift = 4.dp).heightIn(min = 56.dp).padding(start = 20.dp, end = 6.dp),
+                    Modifier.weight(1f).card(RoundedCornerShape(14.dp), lift = 2.dp).heightIn(min = 48.dp).padding(start = 16.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     BasicTextField(
                         value = query, onValueChange = { query = it.replace("\n", "") }, singleLine = true,
-                        textStyle = TextStyle(fontSize = 18.sp, color = tq.ink), cursorBrush = SolidColor(tq.accent),
+                        textStyle = TextStyle(fontSize = 16.5.sp, color = tq.ink), cursorBrush = SolidColor(tq.accent),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(onSearch = { keyboard.clearFocus() }),
                         modifier = Modifier.weight(1f).focusRequester(focus),
                         decorationBox = { inner ->
                             Box {
-                                if (query.isEmpty()) Text(stringResource(R.string.search_hint), color = tq.muted, fontSize = 18.sp)
+                                if (query.isEmpty()) Text(stringResource(R.string.search_hint), color = tq.faint, fontSize = 16.5.sp)
                                 inner()
                             }
                         },
@@ -315,8 +316,11 @@ fun SearchScreen(overview: Overview, find: (String) -> List<String>, from: Tab, 
         } else if (hits.isEmpty()) {
             item(key = "none") { Nothing("🔍", stringResource(R.string.search_none)) }
         } else {
-            item(key = "count") { Label(pluralStringResource(R.plurals.hits, hits.size, hits.size), 0, showCount = false) }
-            items(hits, key = { it.id }) { e -> HitRow(e) { keyboard.clearFocus(); open(e.id) } }
+            item(key = "count") { Label(pluralStringResource(R.plurals.hits, hits.size, hits.size), 0, showCount = false, inset = 0.dp) }
+            itemsIndexed(hits, key = { _, e -> e.id }) { i, e ->
+                if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(tq.line))
+                HitRow(e) { keyboard.clearFocus(); open(e.id) }
+            }
         }
     }
     }
@@ -324,21 +328,23 @@ fun SearchScreen(overview: Overview, find: (String) -> List<String>, from: Tab, 
 }
 
 @Composable
-private fun HitRow(e: Entry, onClick: () -> Unit) {
+fun HitRow(e: Entry, onClick: () -> Unit) {
     Row(
-        Modifier.padding(bottom = 10.dp).fillMaxWidth().card(RoundedCornerShape(22.dp), lift = 4.dp)
-            .heightIn(min = 68.dp).clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp, horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(e.label.ifEmpty { stringResource(R.string.untitled) }, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, fontFamily = TitleFont)
+            Text(
+                e.label.ifEmpty { stringResource(R.string.untitled) }, fontSize = 16.sp, lineHeight = 21.sp,
+                fontFamily = TitleFont, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
             val place = when (e.list) {
                 ListKind.FOCUS -> stringResource(R.string.kind_task)
-                ListKind.IDEA -> "💡 " + stringResource(R.string.kind_idea)
+                ListKind.IDEA -> stringResource(R.string.kind_idea)
             }
-            Text(place, color = tq.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 3.dp))
+            Text(place, color = tq.faint, fontSize = 12.5.sp, modifier = Modifier.padding(top = 2.dp))
         }
-        Text("›", color = tq.muted, fontSize = 22.sp)
+        Text("›", color = tq.faint, fontSize = 20.sp, modifier = Modifier.padding(start = 8.dp))
     }
 }
 

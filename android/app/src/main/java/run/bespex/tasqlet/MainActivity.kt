@@ -15,7 +15,10 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
+import run.bespex.tasqlet.core.readShared
 import androidx.activity.compose.BackHandler
 import run.bespex.tasqlet.core.ListKind
 import androidx.activity.ComponentActivity
@@ -81,7 +84,7 @@ private class MoreVisuals(
 }
 
 /** Height of the detail view's bottom bar, which a notice must not cover. */
-private val DETAIL_BAR = 84.dp
+private val DETAIL_BAR = 72.dp
 
 /** Room for the "+" below a notice in the task view. */
 private val PLUS_ROOM = 84.dp
@@ -94,12 +97,49 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         sync.attach(model)
-        setContent { TasqletTheme { App(model, sync) } }
+        // After a rotation or a restart the intent is still the old one: what is open was saved.
+        incoming = if (savedInstanceState == null) read(intent)
+        else savedInstanceState.getStringArray(SHARED)?.let { Incoming(it[0], it[1]) }
+        setContent {
+            TasqletTheme {
+                App(model, sync, incoming) { message ->
+                    incoming = null
+                    message?.let { Toast.makeText(this, it, Toast.LENGTH_SHORT).show() }
+                    // Back to the app that shared.
+                    moveTaskToBack(true)
+                }
+            }
+        }
+    }
+
+    /** Set while something shared by another app waits for its place (A55). */
+    private var incoming by mutableStateOf<Incoming?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        read(intent)?.let { incoming = it }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        incoming?.let { outState.putStringArray(SHARED, arrayOf(it.text, it.subject)) }
+    }
+
+    private fun read(intent: Intent): Incoming? {
+        if (intent.action != Intent.ACTION_SEND || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty()
+        val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty()
+        return if (text.isBlank() && subject.isBlank()) null else Incoming(text, subject)
     }
 }
 
+private const val SHARED = "shared"
+
+/** Text and subject as another app sent them. */
+data class Incoming(val text: String, val subject: String)
+
 @androidx.compose.runtime.Composable
-fun App(model: TasksModel, sync: SyncModel) {
+fun App(model: TasksModel, sync: SyncModel, incoming: Incoming? = null, shareDone: (message: String?) -> Unit = {}) {
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val undoLabel = stringResource(R.string.undo)
@@ -272,6 +312,21 @@ fun App(model: TasksModel, sync: SyncModel) {
                     var shown by remember { mutableStateOf(sync.flow) }
                     sync.flow?.let { shown = it }
                     shown?.let { SetupScreen(it, sync, padding) }
+                }
+                // Above everything else: the user just came from another app for this.
+                if (incoming != null) androidx.compose.runtime.key(incoming) {
+                    // A subject without text is the text.
+                    val shared = remember { readShared(incoming.text.ifBlank { incoming.subject }, incoming.subject) }
+                    ShareScreen(
+                        shared, overview, model::search, padding,
+                        addNew = { title, note, task, front ->
+                            tab = if (task) Tab.TASKS else Tab.IDEAS
+                            pausing = false
+                            model.addEntry(title, note, task, front, shared.links) { shareDone(context.getString(it, short(title))) }
+                        },
+                        addTo = { id -> model.addShared(id, shared, incoming.subject) { text, name -> shareDone(context.getString(text, name)) } },
+                        close = { shareDone(null) },
+                    )
                 }
             }
         }

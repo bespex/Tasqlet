@@ -186,24 +186,24 @@ private fun StepLine(
     val tick = rememberTick()
     val style = TextStyle(
         fontSize = CONTENT_SIZE, lineHeight = CONTENT_LINE, fontFamily = TitleFont,
-        color = if (s.done) tq.muted else tq.ink, textDecoration = if (s.done) TextDecoration.LineThrough else null,
+        color = if (s.done) tq.faint else tq.ink, textDecoration = if (s.done) TextDecoration.LineThrough else null,
     )
     Column {
         if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(tq.line))
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 44.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth().heightIn(min = 40.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp),
         ) {
             if (tasks) {
                 val label = s.text
                 Tick(
                     s.done,
                     Modifier.toggleable(s.done, role = Role.Checkbox) { tick(); model.toggleStep(id, s.id) }.semantics { contentDescription = label },
-                    size = 22.dp,
+                    size = 19.dp,
                 )
             } else {
                 // An idea is not ticked; a point ticked while it was a task stays struck through (INHALT 4.5).
-                Box(Modifier.width(22.dp), contentAlignment = Alignment.Center) { Text("•", color = tq.muted, fontSize = 18.sp) }
+                Box(Modifier.width(19.dp), contentAlignment = Alignment.Center) { Text("•", color = tq.muted, fontSize = 17.sp) }
             }
             if (editing) {
                 EditPoint(id, s, style, model) { onEdit(false) }
@@ -216,9 +216,9 @@ private fun StepLine(
             }
             val remove = stringResource(R.string.remove_named, s.text)
             Box(
-                Modifier.size(36.dp).clip(CircleShape).clickable(role = Role.Button) { model.removeStep(id, s.id) }.semantics { contentDescription = remove },
+                Modifier.size(34.dp).clip(CircleShape).clickable(role = Role.Button) { model.removeStep(id, s.id) }.semantics { contentDescription = remove },
                 contentAlignment = Alignment.Center,
-            ) { Text("×", color = tq.muted, fontSize = 19.sp) }
+            ) { Text("×", color = tq.faint, fontSize = 18.sp) }
         }
     }
 }
@@ -258,10 +258,10 @@ private fun AddPoint(tasks: Boolean, first: Boolean, onAdd: (String) -> Unit) {
     Column {
         if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(tq.line))
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 44.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth().heightIn(min = 40.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp),
         ) {
-            Box(Modifier.width(22.dp), contentAlignment = Alignment.Center) { Text("+", color = tq.muted, fontSize = 18.sp) }
+            Box(Modifier.width(19.dp), contentAlignment = Alignment.Center) { Text("+", color = tq.muted, fontSize = 17.sp) }
             BasicTextField(
                 value = text, onValueChange = { text = it.replace("\n", "") }, singleLine = true,
                 textStyle = TextStyle(fontSize = CONTENT_SIZE, color = tq.ink, fontFamily = TitleFont), cursorBrush = SolidColor(tq.accent),
@@ -306,17 +306,17 @@ internal fun DensitySwitch(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) { ListDensity.load(context) }
     val names = listOf(R.string.density_compact, R.string.density_normal, R.string.density_full).map { stringResource(it) }
     Row(
-        modifier.clip(RoundedCornerShape(12.dp)).background(tq.surface2).padding(2.dp),
+        modifier.clip(RoundedCornerShape(9.dp)).background(tq.surface2).padding(2.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         listOf(DensityCompact, DensityNormal, DensityFull).forEachIndexed { n, symbol ->
             val on = ListDensity.lines == n
             Box(
-                Modifier.size(width = 40.dp, height = 32.dp).clip(RoundedCornerShape(10.dp))
+                Modifier.size(width = 32.dp, height = 26.dp).clip(RoundedCornerShape(7.dp))
                     .background(if (on) tq.surface else androidx.compose.ui.graphics.Color.Transparent)
                     .clickable { ListDensity.set(context, n) }.semantics { contentDescription = names[n] },
                 contentAlignment = Alignment.Center,
-            ) { SymbolIcon(symbol, if (on) tq.ink else tq.muted, size = 18.dp, stroke = 1.6f) }
+            ) { SymbolIcon(symbol, if (on) tq.ink else tq.muted, size = 15.dp, stroke = 1.6f) }
         }
     }
 }

@@ -184,6 +184,83 @@ const WEEKDAYS: [[&str; 2]; 7] = [
     ["sonntag", "sunday"],
 ];
 
+/// Text another app shares with Tasqlet, taken apart. Unlike the quick entry it knows no
+/// shortcuts: a `!` in foreign text means nothing.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Shared {
+    /// Title of a new entry: the subject, else the first line with words, else a link's label.
+    pub title: String,
+    /// Description of a new entry: the text without what already is the title or a link alone.
+    pub note: String,
+    /// What is added to the description of an existing entry.
+    pub addition: String,
+    /// Web links and mail targets. They stay in a sentence and leave a line of their own.
+    pub links: Vec<String>,
+}
+
+/// Longest title taken from the shared text; a longer first line stays in the description too.
+const SHARED_TITLE: usize = 100;
+
+/// Take shared `text` and its optional `subject` (a browser sends the page title) apart.
+pub fn shared(text: &str, subject: &str) -> Shared {
+    let subject = subject.split_whitespace().collect::<Vec<_>>().join(" ");
+    let link = |word: &str| {
+        let core = trim_punctuation(word);
+        matches!(classify(core), Some(ResourceType::Url | ResourceType::Mail))
+            .then(|| core.to_string())
+    };
+    let mut links: Vec<String> = Vec::new();
+    let mut lines: Vec<&str> = Vec::new();
+    for line in text.lines().map(str::trim_end) {
+        for target in line.split_whitespace().filter_map(link) {
+            if !links.contains(&target) {
+                links.push(target);
+            }
+        }
+        let only_links =
+            !line.trim().is_empty() && line.split_whitespace().all(|w| link(w).is_some());
+        if !only_links && line.trim() != subject {
+            lines.push(line);
+        }
+    }
+    let joined = |lines: &[&str]| lines.join("\n").trim_matches('\n').to_string();
+    let mut addition = joined(&lines);
+    // Without a link there is nothing the subject could name, so it is kept as text.
+    if links.is_empty() && !subject.is_empty() && !addition.is_empty() {
+        addition = format!("{subject}\n{addition}");
+    }
+
+    let mut title = subject.clone();
+    if title.is_empty()
+        && let Some(at) = lines
+            .iter()
+            .position(|l| l.split_whitespace().any(|w| link(w).is_none()))
+    {
+        let words: Vec<&str> = lines[at]
+            .split_whitespace()
+            .filter(|w| link(w).is_none())
+            .collect();
+        title = words.join(" ");
+        if title.chars().count() > SHARED_TITLE {
+            let cut: String = title.chars().take(SHARED_TITLE - 1).collect();
+            title = format!("{}…", cut.trim_end());
+        } else if title == lines[at].trim() {
+            lines.remove(at);
+        }
+    }
+    if title.is_empty()
+        && let Some(first) = links.first()
+    {
+        title = smart_label(first);
+    }
+    Shared {
+        title,
+        note: joined(&lines),
+        addition,
+        links,
+    }
+}
+
 /// A date from the text after `!`.
 pub fn date(word: &str, today: NaiveDate) -> Option<NaiveDate> {
     let w = word.to_lowercase();
@@ -514,5 +591,39 @@ mod tests {
         let e = parse("\n- erste Zeile", today);
         assert_eq!(e.title, "");
         assert!(!e.is_empty());
+    }
+
+    #[test]
+    fn a_shared_page_is_named_by_its_subject() {
+        let s = shared("https://example.org/a", "A  page");
+        assert_eq!((s.title.as_str(), s.note.as_str()), ("A page", ""));
+        assert_eq!(s.addition, "");
+        assert_eq!(s.links, ["https://example.org/a"]);
+    }
+
+    #[test]
+    fn shared_text_gives_title_description_and_links() {
+        let s = shared("Read this !morgen\nsee https://example.org/a.\n/tmp\n", "");
+        assert_eq!(s.title, "Read this !morgen");
+        assert_eq!(s.note, "see https://example.org/a.\n/tmp");
+        assert_eq!(
+            s.addition,
+            "Read this !morgen\nsee https://example.org/a.\n/tmp"
+        );
+        assert_eq!(s.links, ["https://example.org/a"]);
+    }
+
+    #[test]
+    fn a_long_first_line_is_cut_for_the_title_and_kept_as_text() {
+        let line = "word ".repeat(40);
+        let s = shared(&line, "");
+        assert_eq!(s.title.chars().count(), 100);
+        assert_eq!(s.note, line.trim_end());
+    }
+
+    #[test]
+    fn a_shared_link_alone_is_titled_by_its_label() {
+        let s = shared("https://www.example.org/x", "");
+        assert_eq!((s.title.as_str(), s.note.as_str()), ("example.org", ""));
     }
 }

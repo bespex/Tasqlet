@@ -74,7 +74,7 @@ fun SyncSection(model: SyncModel, say: (Int) -> Unit) {
     Label(stringResource(R.string.settings_sync), 0, showCount = false)
     val setup = model.setup
     Column(
-        Modifier.fillMaxWidth().card(RoundedCornerShape(22.dp), lift = 4.dp).padding(18.dp),
+        Modifier.fillMaxWidth().card(RoundedCornerShape(16.dp), lift = 3.dp).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (setup == null) {
@@ -296,7 +296,7 @@ private fun Input(
 private fun Choice(title: String, sub: String?, mark: String? = null, onClick: () -> Unit) {
     val tick = rememberTick()
     Row(
-        Modifier.fillMaxWidth().card(RoundedCornerShape(20.dp), lift = 4.dp).clickable { tick(); onClick() }.padding(horizontal = 18.dp, vertical = 16.dp),
+        Modifier.fillMaxWidth().card(RoundedCornerShape(16.dp), lift = 3.dp).clickable { tick(); onClick() }.padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -348,7 +348,7 @@ private fun Confirm(f: SetupFlow, model: SyncModel, pickFolder: () -> Unit) {
         Title(stringResource(R.string.pair_confirm_title))
         Para(stringResource(R.string.pair_confirm))
         Column(
-            Modifier.fillMaxWidth().card(RoundedCornerShape(22.dp), lift = 4.dp).padding(18.dp),
+            Modifier.fillMaxWidth().card(RoundedCornerShape(16.dp), lift = 3.dp).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Fact(stringResource(R.string.sync_address), place.endpoint)

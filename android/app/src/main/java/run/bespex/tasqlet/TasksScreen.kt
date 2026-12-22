@@ -7,6 +7,7 @@ import run.bespex.tasqlet.kit.TWO_COLUMNS
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
@@ -37,6 +38,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -300,78 +302,152 @@ private fun Empty(tasks: Boolean) {
 // ---- focus card -----------------------------------------------------------------------------
 
 /**
- * The card of the entry in focus (A48): the mark, the title, about five lines of the text, the links,
- * every step to tick, "Schritt hinzufügen"; below the buttons Umwandeln, Zurückstellen, Löschen and
- * Erledigt. A tap anywhere above the steps opens the entry, which is what "Bearbeiten" would do.
+ * The card of the entry in focus (C+): a flat index card with a short accent dash at the top left,
+ * a progress hairline that fills as steps are ticked, up to four steps shown on the card, and a
+ * quiet footer with three secondary icons and a clear "Erledigt" pill on the right.
  */
 @Composable
 private fun FocusCard(e: Entry, kind: ListKind, count: Int, actions: TaskActions, onFinish: () -> Unit) {
     val tasks = kind == ListKind.FOCUS
     val done = e.steps.count { it.done }
     val total = e.steps.size
+    val allDone = !tasks || total == 0 || done == total
+    val share by animateFloatAsState(if (total == 0) 0f else done.toFloat() / total, tween(280), label = "prog")
+    val shownSteps = remember(e.steps, tasks) {
+        if (!tasks || e.steps.size <= 4) e.steps
+        else (e.steps.filter { !it.done } + e.steps.filter { it.done }).take(4)
+    }
+    val hiddenSteps = e.steps.size - shownSteps.size
+
     Column(
-        Modifier.fillMaxWidth().padding(bottom = 6.dp).card(
-            RoundedCornerShape(28.dp), lift = 18.dp,
-            glow = tq.accent.copy(alpha = if (tq.dark) 0.30f else 0.22f),
-            rimTop = tq.accent.copy(alpha = 0.55f),
-        ),
+        Modifier.fillMaxWidth().padding(bottom = 4.dp).card(RoundedCornerShape(16.dp), lift = 4.dp),
     ) {
-        Box(Modifier.fillMaxWidth().height(5.dp).background(tq.accent))
-        // Everything above the steps opens the entry, out to the card's edge; the links keep their own tap.
+        // Short accent dash echoing the TASQLET logo.
+        Box(
+            Modifier.padding(start = 16.dp).width(44.dp).height(2.5.dp)
+                .clip(RoundedCornerShape(bottomStart = 2.dp, bottomEnd = 2.dp))
+                .background(if (tasks) tq.accent else tq.amber),
+        )
+        // Everything above the steps opens the entry; links keep their own tap.
         Column(
             Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.edit)) { actions.open(e.id) }
-                .padding(start = 18.dp, end = 18.dp, top = 14.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
         ) {
-            Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                SymbolIcon(if (tasks) FocusMark else BulbMark, if (tasks) tq.accent else tq.amber, size = 14.dp, stroke = 2f)
+            Row(Modifier.padding(bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                SymbolIcon(if (tasks) FocusMark else BulbMark, if (tasks) tq.accent else tq.amber, size = 13.dp, stroke = 2f)
                 Text(
                     stringResource(if (tasks) R.string.in_focus else R.string.idea_in_focus).uppercase(),
-                    color = if (tasks) tq.accent else tq.amber, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
+                    color = if (tasks) tq.accent else tq.amber, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp,
                     modifier = Modifier.padding(start = 6.dp).weight(1f),
                 )
-                if (total > 0) Text("$done/$total", color = tq.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                if (total > 0) Text("$done/$total", color = tq.faint, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
             }
             Text(
-                e.label.ifEmpty { stringResource(R.string.untitled) }, fontSize = 23.sp, lineHeight = 29.sp, fontWeight = FontWeight.Medium, fontFamily = TitleFont,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                e.label.ifEmpty { stringResource(R.string.untitled) }, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold, fontFamily = TitleFont,
+                modifier = Modifier.fillMaxWidth().padding(bottom = if (e.note.isNotBlank() || e.links.isNotEmpty()) 4.dp else 0.dp),
             )
             if (e.note.isNotBlank()) {
                 Text(
-                    e.note.trim(), color = tq.muted, fontSize = 16.sp, lineHeight = 24.sp, fontFamily = TitleFont,
-                    maxLines = 5, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                    e.note.trim(), color = tq.muted, fontSize = 14.5.sp, lineHeight = 21.sp, fontFamily = TitleFont,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = if (e.links.isNotEmpty()) 6.dp else 0.dp),
                 )
             }
             if (e.links.isNotEmpty()) Links(e.links, actions.cannotOpen)
         }
-        Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 8.dp)) {
-            Column(Modifier.padding(top = 4.dp)) {
-                e.steps.forEachIndexed { i, s -> StepRow(s, first = i == 0, tasks) { actions.toggleStep(e.id, s.id) } }
-                AddStep(first = total == 0, tasks) { actions.addStep(e.id, it) }
+        // Progress hairline separating the header from the checklist.
+        if (tasks && total > 0) {
+            Box(Modifier.fillMaxWidth().height(2.dp).background(tq.line)) {
+                Box(Modifier.fillMaxWidth(share).height(2.dp).background(tq.ok))
             }
-            if (total > 0 && done == total) {
+        } else {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(tq.line))
+        }
+        // Lightly tinted checklist area.
+        Column(
+            Modifier.fillMaxWidth().background(tq.ink.copy(alpha = 0.03f))
+                .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 6.dp),
+        ) {
+            shownSteps.forEachIndexed { i, s -> StepRow(s, first = i == 0, tasks) { actions.toggleStep(e.id, s.id) } }
+            if (hiddenSteps > 0) {
                 Text(
-                    "✓ " + stringResource(R.string.all_steps_done), color = tq.ok, fontSize = 13.sp,
-                    modifier = Modifier.padding(top = 6.dp),
+                    pluralStringResource(R.plurals.more_steps, hiddenSteps, hiddenSteps),
+                    color = tq.muted, fontSize = 12.5.sp,
+                    modifier = Modifier.fillMaxWidth().clickable { actions.open(e.id) }
+                        .padding(start = 29.dp, top = 4.dp, bottom = 4.dp),
                 )
             }
-            Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                ActionIcon(
-                    if (tasks) BulbMark else TaskMark, stringResource(if (tasks) R.string.bar_to_idea else R.string.bar_to_task),
-                    Modifier.weight(1f),
-                ) { actions.convert(e.id) }
-                ActionIcon(ParkMark, stringResource(R.string.bar_park), Modifier.weight(1f), enabled = count > 1) { actions.toBack(e.id) }
-                DeleteIcon(Modifier.weight(1f)) { actions.delete(e.id) }
-                ActionIcon(TickMark, stringResource(R.string.bar_finish), Modifier.weight(1f), tint = tq.ok, confirm = true, onClick = onFinish)
+            AddStep(first = shownSteps.isEmpty(), tasks) { actions.addStep(e.id, it) }
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(tq.line))
+        // Quiet footer: secondary icons on the left, "Erledigt" pill on the right.
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            CardIcon(
+                if (tasks) BulbMark else TaskMark,
+                stringResource(if (tasks) R.string.convert_to_idea else R.string.convert_to_task),
+            ) { actions.convert(e.id) }
+            CardIcon(ParkMark, stringResource(R.string.park), enabled = count > 1) { actions.toBack(e.id) }
+            CardDeleteIcon { actions.delete(e.id) }
+            Spacer(Modifier.weight(1f))
+            val okBg by animateColorAsState(if (allDone) tq.ok else tq.okSoft, tween(200), label = "okBg")
+            val okFg by animateColorAsState(if (allDone) tq.onOk else tq.ok, tween(200), label = "okFg")
+            val okPress = remember { MutableInteractionSource() }
+            val confirmed = rememberConfirm()
+            Row(
+                Modifier.height(34.dp).springy(okPress).clip(RoundedCornerShape(10.dp))
+                    .background(okBg)
+                    .clickable(interactionSource = okPress, indication = null, role = Role.Button) { confirmed(); onFinish() }
+                    .padding(horizontal = 13.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                SymbolIcon(TickMark, okFg, size = 15.dp, stroke = 2.2f)
+                Text(stringResource(R.string.bar_finish), color = okFg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
 }
 
+/** A quiet secondary icon in the focus card's footer. */
+@Composable
+private fun CardIcon(symbol: Symbol, description: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val press = remember { MutableInteractionSource() }
+    val impulse = rememberImpulse()
+    val ink = if (enabled) tq.muted else tq.muted.copy(alpha = 0.35f)
+    Box(
+        Modifier.size(width = 38.dp, height = 34.dp).clip(RoundedCornerShape(10.dp)).springy(press)
+            .clickable(enabled = enabled, interactionSource = press, indication = null, role = Role.Button) { impulse(); onClick() }
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) { SymbolIcon(symbol, ink, size = 19.dp, stroke = 1.6f) }
+}
+
+/** Inline delete confirmation on the focus card: turns into a compact red "Sicher?" pill for three seconds. */
+@Composable
+private fun CardDeleteIcon(onDelete: () -> Unit) {
+    var sure by remember { mutableStateOf(false) }
+    LaunchedEffect(sure) { if (sure) { delay(3000); sure = false } }
+    if (!sure) {
+        CardIcon(TrashMark, stringResource(R.string.delete)) { sure = true }
+    } else {
+        Box(
+            Modifier.height(32.dp).clip(RoundedCornerShape(9.dp)).background(tq.danger)
+                .clickable(role = Role.Button) { sure = false; onDelete() }
+                .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(stringResource(R.string.sure), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+        }
+    }
+}
+
 /**
- * A verb as Maillet draws it (ActionBar): a drawn symbol on a round touch area, the words small below it in
- * two short lines (A48); without a label (previous, next) only the symbol, its name read out by TalkBack.
- * Not possible here: greyed out and without effect.
+ * A verb in the detail bar or wide rail: a drawn symbol and one short word below it; without a
+ * label (previous, next) only the symbol, its name read out by TalkBack.
  */
 @Composable
 internal fun ActionIcon(
@@ -383,69 +459,50 @@ internal fun ActionIcon(
     val confirmed = rememberConfirm()
     val ink = if (enabled) tint else tq.muted.copy(alpha = 0.4f)
     Column(
-        modifier.heightIn(min = 64.dp).clip(RoundedCornerShape(16.dp)).springy(press)
+        modifier.heightIn(min = 52.dp).clip(RoundedCornerShape(14.dp)).springy(press)
             .clickable(enabled = enabled, interactionSource = press, indication = null) { if (confirm) confirmed() else impulse(); onClick() }
-            .padding(vertical = 6.dp),
+            .padding(vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        SymbolIcon(symbol, ink, size = 26.dp, stroke = 1.8f)
+        SymbolIcon(symbol, ink, size = 21.dp, stroke = 1.7f)
         if (label != null) {
             Text(
                 label, color = if (enabled) (if (tint == tq.ink) tq.muted else tint) else ink, fontSize = 11.sp, lineHeight = 13.sp,
-                maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
+                maxLines = 1, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp),
             )
         }
     }
 }
 
-/** "Löschen" asks first: "Sicher?" on red for three seconds, as in Maillet (A48). */
+/** The box of a step, green with a tick when done. */
 @Composable
-internal fun DeleteIcon(modifier: Modifier = Modifier, onDelete: () -> Unit) {
-    var sure by remember { mutableStateOf(false) }
-    LaunchedEffect(sure) { if (sure) { delay(3000); sure = false } }
-    if (!sure) {
-        ActionIcon(TrashMark, stringResource(R.string.bar_delete), modifier) { sure = true }
-    } else {
-        Box(modifier.heightIn(min = 64.dp), contentAlignment = Alignment.Center) {
-            Text(
-                stringResource(R.string.sure), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp,
-                modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(tq.danger).clickable { sure = false; onDelete() }
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
-            )
-        }
-    }
-}
-
-/** The box of a step (28 dp, smaller in the opened entry), green with a tick when done. */
-@Composable
-internal fun Tick(done: Boolean, modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 28.dp) {
+internal fun Tick(done: Boolean, modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 20.dp) {
     val pop by animateFloatAsState(if (done) 1f else 0.94f, spring(dampingRatio = 0.35f, stiffness = 600f), label = "pop")
     Box(
-        modifier.size(size).scale(pop).clip(RoundedCornerShape(size * 0.32f))
+        modifier.size(size).scale(pop).clip(RoundedCornerShape(size * 0.30f))
             .background(if (done) tq.ok else Color.Transparent)
-            .border(2.dp, if (done) tq.ok else tq.muted, RoundedCornerShape(size * 0.32f)),
+            .border(1.6.dp, if (done) tq.ok else tq.muted, RoundedCornerShape(size * 0.30f)),
         contentAlignment = Alignment.Center,
-    ) { if (done) Text("✓", color = tq.onOk, fontSize = (size.value * 0.6f).sp, fontWeight = FontWeight.Bold) }
+    ) { if (done) SymbolIcon(TickMark, tq.onOk, size = size * 0.68f, stroke = 2.6f) }
 }
 
 @Composable
 private fun StepRow(s: Step, first: Boolean, tasks: Boolean, onToggle: () -> Unit) {
     val tick = rememberTick()
-    Column {
-        if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(tq.line))
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                .then(if (tasks) Modifier.toggleable(s.done, role = Role.Checkbox) { tick(); onToggle() } else Modifier).padding(horizontal = 2.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            // An idea has bullet points, not ticked there (INHALT 4.5).
-            if (tasks) Tick(s.done) else Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { Text("•", color = tq.muted, fontSize = 18.sp) }
-            Text(
-                s.text, fontSize = 17.sp, lineHeight = 22.sp, fontFamily = TitleFont, modifier = Modifier.weight(1f),
-                color = if (s.done) tq.muted else tq.ink,
-                textDecoration = if (s.done) TextDecoration.LineThrough else null,
-            )
-        }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 38.dp)
+            .then(if (tasks) Modifier.toggleable(s.done, role = Role.Checkbox) { tick(); onToggle() } else Modifier)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        // An idea has bullet points, not ticked there (INHALT 4.5).
+        if (tasks) Tick(s.done, size = 19.dp)
+        else Box(Modifier.width(19.dp), contentAlignment = Alignment.Center) { Text("•", color = tq.muted, fontSize = 16.sp) }
+        Text(
+            s.text, fontSize = 15.sp, lineHeight = 20.sp, fontFamily = TitleFont, modifier = Modifier.weight(1f),
+            color = if (s.done) tq.faint else tq.ink,
+            textDecoration = if (s.done) TextDecoration.LineThrough else null,
+        )
     }
 }
 
@@ -453,40 +510,42 @@ private fun StepRow(s: Step, first: Boolean, tasks: Boolean, onToggle: () -> Uni
 internal fun AddStep(first: Boolean, tasks: Boolean = true, onAdd: (String) -> Unit) {
     var text by remember { mutableStateOf("") }
     val submit = { if (text.isNotBlank()) { onAdd(text); text = "" } }
-    Column {
-        if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(tq.line))
-        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(28.dp).border(2.dp, tq.muted.copy(alpha = 0.45f), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
-                Text("+", color = tq.muted, fontSize = 18.sp)
-            }
-            BasicTextField(
-                value = text, onValueChange = { text = it.replace("\n", "") }, singleLine = true,
-                textStyle = TextStyle(fontSize = 16.sp, color = tq.ink, fontFamily = TitleFont), cursorBrush = SolidColor(tq.accent),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { submit() }),
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                decorationBox = { inner ->
-                    Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.heightIn(min = 48.dp)) {
-                        if (text.isEmpty()) Text(stringResource(if (tasks) R.string.add_step else R.string.add_point), color = tq.faint, fontSize = 16.sp)
-                        inner()
-                    }
-                },
-            )
-        }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 36.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(Modifier.width(19.dp), contentAlignment = Alignment.Center) { Text("+", color = tq.muted, fontSize = 16.sp) }
+        BasicTextField(
+            value = text, onValueChange = { text = it.replace("\n", "") }, singleLine = true,
+            textStyle = TextStyle(fontSize = 14.5.sp, color = tq.ink, fontFamily = TitleFont), cursorBrush = SolidColor(tq.accent),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { submit() }),
+            modifier = Modifier.weight(1f).heightIn(min = 34.dp),
+            decorationBox = { inner ->
+                Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.heightIn(min = 34.dp)) {
+                    if (text.isEmpty()) Text(stringResource(if (tasks) R.string.add_step else R.string.add_point), color = tq.faint, fontSize = 14.5.sp)
+                    inner()
+                }
+            },
+        )
     }
 }
 
 @Composable
 internal fun Links(links: List<Link>, cannotOpen: () -> Unit) {
     val context = LocalContext.current
-    FlowRow(Modifier.padding(top = 6.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         links.forEach { l ->
-            Box(
-                Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(12.dp)).background(tq.surface2)
+            Row(
+                Modifier.heightIn(min = 28.dp).clip(RoundedCornerShape(8.dp)).background(tq.surface2)
                     .clickable { openLink(context, l.target, cannotOpen) }
-                    .padding(horizontal = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) { Text("🔗 " + l.label, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    .padding(horizontal = 9.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                SymbolIcon(LinkMark, tq.muted, size = 13.dp, stroke = 1.8f)
+                Text(l.label, color = tq.muted, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }
@@ -517,7 +576,7 @@ internal fun BigButton(
 // ---- list ---------------------------------------------------------------------------------------
 
 /** Where the text of a row begins, right of the badge; the hairlines start here too. */
-private val TEXT_START = 58.dp
+private val TEXT_START = 46.dp
 
 @Composable
 private fun Hairline() {
@@ -563,14 +622,14 @@ private fun EntryRow(e: Entry, number: Int, kind: ListKind, actions: TaskActions
                     onLongClickLabel = stringResource(R.string.take_over),
                     onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); actions.focus(e.id) },
                 )
-                .padding(start = 2.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(start = 2.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Badge(e, number.toString(), tq.surface2, tq.muted)
             Column(Modifier.weight(1f)) {
                 // Title and preview come from the core, without Markdown (INHALT 4.9, 4.11).
                 Text(
-                    e.label.ifEmpty { stringResource(R.string.untitled) }, fontSize = 17.sp, lineHeight = 22.sp, fontFamily = TitleFont,
+                    e.label.ifEmpty { stringResource(R.string.untitled) }, fontSize = 16.sp, lineHeight = 21.sp, fontFamily = TitleFont,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 PreviewLines(e.preview)
@@ -580,8 +639,8 @@ private fun EntryRow(e: Entry, number: Int, kind: ListKind, actions: TaskActions
 }
 
 /**
- * The round mark at the start of a row: the title's emoji if it has one, else [mark] (the
- * number). A ring around it fills with the ticked steps.
+ * The mark at the start of a row: the title's emoji, a thin progress ring with the step count,
+ * or a quiet number without a heavy circle.
  */
 @Composable
 internal fun Badge(e: Entry, mark: String, fill: Color, ink: Color) {
@@ -591,10 +650,11 @@ internal fun Badge(e: Entry, mark: String, fill: Color, ink: Color) {
     )
     val track = tq.surface3
     val ok = tq.ok
+    val icon = e.icon
     Box(
-        Modifier.size(42.dp).drawBehind {
-            if (total > 0) {
-                val w = 3.dp.toPx()
+        Modifier.size(34.dp).drawBehind {
+            if (total > 0 && icon == null) {
+                val w = 2.2.dp.toPx()
                 val inset = w / 2
                 val arcSize = Size(size.width - w, size.height - w)
                 drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(w))
@@ -603,18 +663,9 @@ internal fun Badge(e: Entry, mark: String, fill: Color, ink: Color) {
         },
         contentAlignment = Alignment.Center,
     ) {
-        val icon = e.icon
-        // Emoji come in every colour, white ones too: give them a darker ground in light mode.
-        val ground = if (icon != null && !tq.dark) tq.muted.copy(alpha = 0.32f).compositeOver(tq.surface) else fill
-        Box(
-            Modifier.size(32.dp).clip(CircleShape).background(ground)
-                .border(1.dp, if (icon != null) tq.edgeBottom else Color.Transparent, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (icon != null) Text(icon, fontSize = 17.sp)
-            else if (total > 0) Text("${e.steps.count { it.done }}/$total", color = ink, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-            else Text(mark, color = ink, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
-        }
+        if (icon != null) Text(icon, fontSize = 17.sp)
+        else if (total > 0) Text("${e.steps.count { it.done }}/$total", color = ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        else Text(mark, color = tq.faint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 

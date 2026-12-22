@@ -15,6 +15,7 @@ import kotlinx.coroutines.withContext
 import run.bespex.tasqlet.core.FfiException
 import run.bespex.tasqlet.core.ListKind
 import run.bespex.tasqlet.core.Overview
+import run.bespex.tasqlet.core.Shared
 import run.bespex.tasqlet.core.Tasks
 import java.io.File
 import java.time.LocalDate
@@ -115,14 +116,27 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
     fun undo() = run(Notice(R.string.notice_undone)) { it.undo() }
 
     /** "Neu": a task or an idea, on top ("Fokus") or at the end ("Eingereiht") of its list (A48). */
-    fun addEntry(title: String, note: String, task: Boolean, front: Boolean) {
+    fun addEntry(title: String, note: String, task: Boolean, front: Boolean, links: List<String> = emptyList(), after: (Int) -> Unit = {}) {
         val text = when {
             task && front -> R.string.notice_into_focus
             task -> R.string.notice_queued
             front -> R.string.notice_idea_on_top
             else -> R.string.notice_idea_queued
         }
-        run(Notice(text, short(title), undo = true)) { it.addEntry(title, note, task, front).overview }
+        run(Notice(text, short(title), undo = true), after = { after(text) }) { it.addEntry(title, note, task, front, links).overview }
+    }
+
+    /** Shared text and links go to an entry that is there already (A55). [after] gets the message. */
+    fun addShared(id: String, shared: Shared, subject: String, after: (Int, String) -> Unit) {
+        val name = title(id)
+        run(
+            Notice(R.string.notice_added_to, name, undo = true), refused = R.string.notice_nothing_new,
+            after = {
+                // An open detail view takes the new text, as after a sync round.
+                synced++
+                after(R.string.notice_added_to, name)
+            },
+        ) { it.addShared(id, shared.addition, shared.links, subject) }
     }
 
     // Typing: saved, but no step of its own for undo.
@@ -167,13 +181,14 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
     private val serial = Dispatchers.IO.limitedParallelism(1)
 
     /** [typing] is no step for undo, so a notice on screen stays right. */
-    private fun run(done: Notice?, refused: Int? = null, typing: Boolean = false, change: (Tasks) -> Overview) {
+    private fun run(done: Notice?, refused: Int? = null, typing: Boolean = false, after: () -> Unit = {}, change: (Tasks) -> Overview) {
         val t = tasks ?: return
         viewModelScope.launch {
             try {
                 overview = withContext(serial) { change(t) }
                 onChange()
                 if (done != null || !typing) notices.send(done)
+                after()
             } catch (e: FfiException.Refused) {
                 notices.send(if (refused != null) Notice(refused) else Notice(R.string.notice_failed, e.message ?: ""))
             } catch (e: FfiException) {

@@ -40,10 +40,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -61,13 +64,17 @@ import androidx.compose.ui.unit.sp
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun CaptureScreen(padding: PaddingValues, asTask: Boolean, add: (title: String, note: String, task: Boolean, front: Boolean) -> Unit, close: () -> Unit) {
+fun CaptureScreen(
+    padding: PaddingValues, asTask: Boolean, add: (title: String, note: String, task: Boolean, front: Boolean) -> Unit,
+    initialTitle: String = "", initialNote: String = "", links: List<String> = emptyList(), close: () -> Unit,
+) {
     BackHandler(onBack = close)
-    var title by rememberSaveable { mutableStateOf("") }
-    var note by rememberSaveable { mutableStateOf("") }
+    var title by rememberSaveable { mutableStateOf(initialTitle) }
+    var note by rememberSaveable { mutableStateOf(initialNote) }
     var task by rememberSaveable { mutableStateOf(asTask) }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    // Filled in from outside, the keyboard waits: often a tap on a target is all.
+    LaunchedEffect(Unit) { if (initialTitle.isEmpty()) focus.requestFocus() }
     val ready = title.isNotBlank()
     val submit = { front: Boolean -> if (ready) { add(title.trim(), note.trim(), task, front); close() } }
     // Wide (A54): the way back and the title in the rail at the left, text and targets side by side.
@@ -97,7 +104,7 @@ fun CaptureScreen(padding: PaddingValues, asTask: Boolean, add: (title: String, 
                 modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).focusRequester(focus),
                 decorationBox = { inner ->
                     Box {
-                        if (title.isEmpty()) Text(stringResource(R.string.new_title_hint), color = tq.muted, fontSize = 22.sp, fontFamily = TitleFont)
+                        if (title.isEmpty()) Text(stringResource(R.string.new_title_hint), color = tq.faint, fontSize = 22.sp, fontFamily = TitleFont)
                         inner()
                     }
                 },
@@ -111,24 +118,29 @@ fun CaptureScreen(padding: PaddingValues, asTask: Boolean, add: (title: String, 
                 modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 10.dp),
                 decorationBox = { inner ->
                     Box {
-                        if (note.isEmpty()) Text(stringResource(R.string.new_note_hint), color = tq.muted, fontSize = 17.sp, fontFamily = TitleFont)
+                        if (note.isEmpty()) Text(stringResource(R.string.new_note_hint), color = tq.faint, fontSize = 17.sp, fontFamily = TitleFont)
                         inner()
                     }
                 },
+            )
+            // Links that came with shared text; they become resources of the entry.
+            for (link in links) Text(
+                link, color = tq.muted, fontSize = 13.sp, maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 6.dp),
             )
         }
         }
         val readyBox = @Composable {
         // "Bereit als Aufgabe": on, the entry goes to "Im Blick"; off, it becomes an idea.
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(14.dp))
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(12.dp))
                 .clickable(role = Role.Checkbox) { tick(); task = !task }.padding(horizontal = 4.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp),
         ) {
-            Tick(task)
+            Tick(task, size = 20.dp)
             Column {
-                Text(stringResource(R.string.ready_as_task), fontSize = 16.sp)
-                Text(stringResource(if (task) R.string.ready_task_sub else R.string.ready_idea_sub), color = tq.muted, fontSize = 13.sp)
+                Text(stringResource(R.string.ready_as_task), fontSize = 15.5.sp)
+                Text(stringResource(if (task) R.string.ready_task_sub else R.string.ready_idea_sub), color = tq.muted, fontSize = 12.5.sp)
             }
         }
         }
@@ -168,24 +180,23 @@ fun CaptureScreen(padding: PaddingValues, asTask: Boolean, add: (title: String, 
 private fun Target(symbol: Symbol, label: String, main: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val press = remember { MutableInteractionSource() }
     val impulse = rememberImpulse()
-    val shape = RoundedCornerShape(16.dp)
-    val ground = if (main) tq.accent else tq.surface2
+    val shape = RoundedCornerShape(12.dp)
+    val ground = if (main) tq.accent else tq.surface
     val ink = if (main) tq.onAccent else tq.ink
     Row(
-        modifier.springy(press).heightIn(min = 52.dp).clip(shape)
+        modifier.springy(press).heightIn(min = 46.dp).clip(shape)
             .background(if (enabled) ground else ground.copy(alpha = 0.4f))
             .border(1.dp, if (main) Color.Transparent else tq.line, shape)
             .clickable(enabled = enabled, interactionSource = press, indication = null, role = Role.Button) { impulse(); onClick() },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {
-        SymbolIcon(symbol, if (enabled) ink else ink.copy(alpha = 0.5f), size = 20.dp, stroke = 1.9f)
-        Text(label, color = if (enabled) ink else ink.copy(alpha = 0.5f), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp))
+        SymbolIcon(symbol, if (enabled) ink else ink.copy(alpha = 0.5f), size = 18.dp, stroke = 1.8f)
+        Text(label, color = if (enabled) ink else ink.copy(alpha = 0.5f), fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp, modifier = Modifier.padding(start = 8.dp))
     }
 }
 
 /**
- * The "+" at the bottom of the lists: a round drop of the accent, lit from above, with a
- * fine light rim and a drawn plus with round ends (A35).
+ * The "+" at the bottom of the lists: a clean, flat accent circle with a soft shadow and drawn plus.
  */
 @Composable
 fun PlusButton(modifier: Modifier, onClick: () -> Unit) {
@@ -193,11 +204,13 @@ fun PlusButton(modifier: Modifier, onClick: () -> Unit) {
     val press = remember { MutableInteractionSource() }
     val tick = rememberTick()
     Box(
-        modifier.springy(press).size(60.dp)
-            .drop(CircleShape, accent, accent.copy(alpha = 0.45f))
+        modifier.springy(press).size(50.dp)
+            .dropShadow(CircleShape, Shadow(radius = 12.dp, color = accent.copy(alpha = if (tq.dark) 0.35f else 0.26f), offset = DpOffset(0.dp, 4.dp)))
+            .clip(CircleShape)
+            .background(accent)
             .clickable(interactionSource = press, indication = null, onClickLabel = stringResource(R.string.new_entry)) { tick(); onClick() },
         contentAlignment = Alignment.Center,
-    ) { DrawnPlus(tq.onAccent, 24.dp, 3.dp) }
+    ) { DrawnPlus(tq.onAccent, 21.dp, 2.5.dp) }
 }
 
 /** A plus of two strokes with round ends: softer than the "+" of a font. */

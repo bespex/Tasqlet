@@ -64,6 +64,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -169,18 +170,33 @@ fun DetailScreen(
         }
     }
     val mainPart = @Composable {
-    Text(
-        stringResource(
-            when {
-                first && tasks -> R.string.in_focus
-                first -> R.string.idea_in_focus
-                tasks -> R.string.kind_task
-                else -> R.string.kind_idea
-            },
-        ).uppercase(),
-        color = if (first) tq.accent else tq.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
-        modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
+    if (first) Box(
+        Modifier.padding(top = 4.dp, bottom = 6.dp).width(32.dp).height(2.5.dp)
+            .clip(RoundedCornerShape(2.dp))
+            .background(if (tasks) tq.accent else tq.amber),
     )
+    Row(
+        Modifier.fillMaxWidth().padding(top = if (first) 0.dp else 4.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            stringResource(
+                when {
+                    first && tasks -> R.string.in_focus
+                    first -> R.string.idea_in_focus
+                    tasks -> R.string.kind_task
+                    else -> R.string.kind_idea
+                },
+            ).uppercase(),
+            color = if (first) (if (tasks) tq.accent else tq.amber) else tq.muted, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            stringResource(R.string.edited_at, whenText(e.updatedMs)),
+            color = tq.faint, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+    }
     val (title, setTitle) = rememberTyped("title:" + e.id, e.title, model.synced) { model.rename(e.id, it) }
     BasicTextField(
         value = title, onValueChange = setTitle,
@@ -216,7 +232,7 @@ fun DetailScreen(
     }
     val stamps = @Composable {
     Text(
-        stringResource(R.string.created_at, whenText(e.createdMs)) + "\n" + stringResource(R.string.edited_at, whenText(e.updatedMs)),
+        stringResource(R.string.created_at, whenText(e.createdMs)),
         color = tq.faint, fontSize = 12.5.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 28.dp),
     )
     }
@@ -273,14 +289,15 @@ fun DetailScreen(
             sidePart()
             stamps()
         }
-        if (!typing) Row(
-            Modifier.fillMaxWidth().background(tq.page).navigationBarsPadding().padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
-        ) {
-            ActionIcon(PrevMark, null, Modifier.weight(1f).semantics { contentDescription = prevName }, enabled = !first) { open(siblings[index - 1].id) }
-            ActionIcon(FocusMark, stringResource(R.string.bar_into_focus), Modifier.weight(1f), enabled = !first) { model.takeIntoFocus(e.id) }
-            ActionIcon(if (tasks) BulbMark else TaskMark, stringResource(if (tasks) R.string.bar_to_idea else R.string.bar_to_task), Modifier.weight(1f)) { model.convert(e.id) }
-            ActionIcon(TickMark, stringResource(R.string.bar_finish), Modifier.weight(1f), tint = tq.ok, confirm = true) { leave { model.finish(e.id) } }
-            ActionIcon(NextMark, null, Modifier.weight(1f).semantics { contentDescription = nextName }, enabled = !last) { open(siblings[index + 1].id) }
+        if (!typing) Column(Modifier.fillMaxWidth().background(tq.page).navigationBarsPadding()) {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(tq.line))
+            Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 6.dp)) {
+                ActionIcon(PrevMark, null, Modifier.weight(1f).semantics { contentDescription = prevName }, enabled = !first) { open(siblings[index - 1].id) }
+                ActionIcon(FocusMark, stringResource(R.string.bar_into_focus), Modifier.weight(1f), enabled = !first) { model.takeIntoFocus(e.id) }
+                ActionIcon(if (tasks) BulbMark else TaskMark, stringResource(if (tasks) R.string.bar_to_idea else R.string.bar_to_task), Modifier.weight(1f)) { model.convert(e.id) }
+                ActionIcon(TickMark, stringResource(R.string.bar_finish), Modifier.weight(1f), tint = tq.ok, confirm = true) { leave { model.finish(e.id) } }
+                ActionIcon(NextMark, null, Modifier.weight(1f).semantics { contentDescription = nextName }, enabled = !last) { open(siblings[index + 1].id) }
+            }
         }
     }
 }
@@ -338,7 +355,10 @@ private fun NoteField(note: String, setNote: (String) -> Unit, keyboardUp: Boole
             .padding(vertical = 2.dp).bringIntoViewRequester(requester),
         decorationBox = { inner ->
             Box {
-                if (note.isEmpty()) Text(stringResource(R.string.note_hint), color = tq.faint, fontSize = CONTENT_SIZE, lineHeight = CONTENT_LINE)
+                if (note.isEmpty()) Text(
+                    stringResource(R.string.note_hint),
+                    color = tq.faint, fontSize = CONTENT_SIZE, lineHeight = CONTENT_LINE, fontStyle = FontStyle.Italic,
+                )
                 inner()
             }
         },
@@ -350,29 +370,34 @@ private fun NoteField(note: String, setNote: (String) -> Unit, keyboardUp: Boole
 private fun EditLinks(e: Entry, model: TasksModel, cannotOpen: () -> Unit) {
     val context = LocalContext.current
     var adding by remember(e.id) { mutableStateOf(false) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         e.links.forEach { l ->
             Row(
-                Modifier.heightIn(min = 50.dp).clip(RoundedCornerShape(16.dp)).background(tq.surface2).border(1.dp, tq.line, RoundedCornerShape(16.dp)),
+                Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(10.dp)).background(tq.surface2).border(1.dp, tq.line, RoundedCornerShape(10.dp)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    "🔗 " + l.label, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.clickable { openLink(context, l.target, cannotOpen) }.padding(start = 16.dp, end = 6.dp, top = 14.dp, bottom = 14.dp),
-                )
+                Row(
+                    Modifier.clickable { openLink(context, l.target, cannotOpen) }.padding(start = 11.dp, end = 4.dp, top = 7.dp, bottom = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    SymbolIcon(LinkMark, tq.muted, size = 13.dp, stroke = 1.8f)
+                    Text(l.label, fontSize = 13.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
                 val remove = stringResource(R.string.remove_named, l.label)
                 Box(
-                    Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button) { model.removeLink(e.id, l.id) }.semantics { contentDescription = remove },
+                    Modifier.size(30.dp).clip(CircleShape).clickable(role = Role.Button) { model.removeLink(e.id, l.id) }.semantics { contentDescription = remove },
                     contentAlignment = Alignment.Center,
-                ) { Text("×", color = tq.muted, fontSize = 20.sp) }
+                ) { Text("×", color = tq.faint, fontSize = 17.sp) }
             }
         }
         if (!adding) {
             Box(
-                Modifier.heightIn(min = 50.dp).clip(RoundedCornerShape(16.dp)).background(tq.surface2)
-                    .clickable { adding = true }.padding(horizontal = 16.dp),
+                Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(10.dp))
+                    .border(1.dp, tq.line, RoundedCornerShape(10.dp))
+                    .clickable { adding = true }.padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text("＋ " + stringResource(R.string.add_link), color = tq.muted, fontSize = 15.sp, fontWeight = FontWeight.Medium) }
+            ) { Text("＋ " + stringResource(R.string.add_link), color = tq.muted, fontSize = 13.5.sp, fontWeight = FontWeight.Medium) }
         }
     }
     if (adding) {

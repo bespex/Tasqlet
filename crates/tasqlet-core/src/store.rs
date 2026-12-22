@@ -603,6 +603,53 @@ impl Store {
         Ok(())
     }
 
+    /// Add what was shared with an existing entry: `addition` goes below the description, the
+    /// links become resources, those already there are skipped. A single link without one yet
+    /// takes `label`. `Unchanged` if nothing is new.
+    pub fn take_shared(
+        &mut self,
+        id: Id,
+        addition: &str,
+        links: &[String],
+        label: &str,
+        now: DateTime<Utc>,
+    ) -> Result<(), Error> {
+        let i = self.index(id)?;
+        let mut changed = false;
+        let addition = addition.trim_matches('\n');
+        if !addition.trim().is_empty() {
+            let note = self.items[i].note.trim_end();
+            let note = if note.is_empty() {
+                addition.to_string()
+            } else {
+                format!("{note}\n\n{addition}")
+            };
+            self.set_note(id, note, now)?;
+            changed = true;
+        }
+        let label = label.trim();
+        for target in links {
+            match self.add_resource(id, target, now) {
+                Ok(()) => {
+                    changed = true;
+                    if links.len() == 1
+                        && !label.is_empty()
+                        && let Some(added) = self.at(i).resources.last_mut()
+                    {
+                        added.label = Some(label.to_string());
+                    }
+                }
+                Err(Error::Unchanged) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        if changed {
+            Ok(())
+        } else {
+            Err(Error::Unchanged)
+        }
+    }
+
     /// Capture a new item at the given target (`docs/KONZEPT.md` 3.1).
     pub fn add(&mut self, new: NewItem, target: Target, now: DateTime<Utc>) -> Result<(), Error> {
         if self.get(new.id).is_some() {

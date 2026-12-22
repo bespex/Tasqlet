@@ -121,6 +121,12 @@ val DensityFull: Symbol = { ink, _, w -> line("M3 4h18M3 7.5h13M3 11h13M3 15h18M
 /** "Bearbeiten": a pencil. */
 val EditMark: Symbol = { ink, _, w -> line("M4 20l1-4L16 5l3 3L8 19zM14 7l3 3", ink, w) }
 
+/** A resource link: two interlocked chain rings. */
+val LinkMark: Symbol = { ink, _, w ->
+    line("M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71", ink, w)
+    line("M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71", ink, w)
+}
+
 /** A drawn [symbol] of [size]; one colour unless [mark] differs. */
 @Composable
 fun SymbolIcon(symbol: Symbol, ink: Color, modifier: Modifier = Modifier, mark: Color = ink, size: androidx.compose.ui.unit.Dp = 24.dp, stroke: Float = 1.7f) {

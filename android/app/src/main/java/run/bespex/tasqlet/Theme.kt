@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -66,23 +67,23 @@ data class Palette(
 
 private val Light = Palette(
     dark = false,
-    page = Color(0xFFECEAE3), surface = Color(0xFFFFFFFF), surface2 = Color(0xFFF1EFEA),
-    surface3 = Color(0xFFE4E2DB), line = Color(0xFFE3E0D8), ink = Color(0xFF16181C),
-    muted = Color(0xFF5D6168), faint = Color(0xFF8B8E94), accent = Color(0xFFCF3D24), accentSoft = Color(0xFFFDEDE8),
+    page = Color(0xFFF3F1EB), surface = Color(0xFFFCFBF8), surface2 = Color(0xFFEEECE5),
+    surface3 = Color(0xFFE4E1D9), line = Color(0xFFE5E2DA), ink = Color(0xFF181A1E),
+    muted = Color(0xFF61656D), faint = Color(0xFF8F939A), accent = Color(0xFFCF3D24), accentSoft = Color(0xFFFDEDE8),
     onAccent = Color(0xFFFFFFFF), amber = Color(0xFF8A5409), amberSoft = Color(0xFFFAEBD0),
     ok = Color(0xFF2A7748), okSoft = Color(0xFFE1F2E7), onOk = Color(0xFFFFFFFF), danger = Color(0xFFB3261E),
-    edgeTop = Color(0xFFFFFFFF), edgeBottom = Color(0xFFD6D2C8), shadow = Color(0xFF3A3020),
+    edgeTop = Color(0xFFFFFFFF), edgeBottom = Color(0xFFDFDCD3), shadow = Color(0xFF3A3020),
     toast = Color(0xFF25272C), onToast = Color(0xFFFFFFFF), toastAction = Color(0xFFFFB09F),
 )
 
 private val Dark = Palette(
     dark = true,
-    page = Color(0xFF0B0C0F), surface = Color(0xFF1B1D22), surface2 = Color(0xFF272A31),
-    surface3 = Color(0xFF33363E), line = Color(0xFF2C2F36), ink = Color(0xFFF3F2EF),
-    muted = Color(0xFFA6ABB3), faint = Color(0xFF636870), accent = Color(0xFFFF7D60), accentSoft = Color(0xFF3A231E),
+    page = Color(0xFF0E0F12), surface = Color(0xFF181A1F), surface2 = Color(0xFF22252B),
+    surface3 = Color(0xFF2E3139), line = Color(0xFF262930), ink = Color(0xFFF3F2EF),
+    muted = Color(0xFF9FA4AC), faint = Color(0xFF62676F), accent = Color(0xFFFF7D60), accentSoft = Color(0xFF36221D),
     onAccent = Color(0xFF1A0D09), amber = Color(0xFFEDBD6B), amberSoft = Color(0xFF3A2F1B),
-    ok = Color(0xFF6CC58F), okSoft = Color(0xFF1D3326), onOk = Color(0xFF0B2115), danger = Color(0xFFC9302C),
-    edgeTop = Color(0x1FFFFFFF), edgeBottom = Color(0x05FFFFFF), shadow = Color(0xFF000000),
+    ok = Color(0xFF6CC58F), okSoft = Color(0xFF1C3225), onOk = Color(0xFF0B2115), danger = Color(0xFFC9302C),
+    edgeTop = Color(0x18FFFFFF), edgeBottom = Color(0x06FFFFFF), shadow = Color(0xFF000000),
     toast = Color(0xFF2A2D33), onToast = Color(0xFFFFFFFF), toastAction = Color(0xFFFFB09F),
 )
 
@@ -112,18 +113,18 @@ fun TasqletTheme(content: @Composable () -> Unit) {
 @Composable
 fun Modifier.card(
     shape: Shape,
-    lift: Dp = 10.dp,
+    lift: Dp = 4.dp,
     glow: Color? = null,
     rimTop: Color? = null,
     color: Color = tq.surface,
 ): Modifier {
     val p = tq
-    val shade = glow ?: p.shadow.copy(alpha = if (p.dark) 0.7f else 0.13f)
+    val shade = glow ?: p.shadow.copy(alpha = if (p.dark) 0.45f else 0.06f)
     return this
-        .dropShadow(shape, Shadow(radius = lift * 1.6f, color = shade, offset = DpOffset(0.dp, lift / 2)))
+        .dropShadow(shape, Shadow(radius = lift * 2f, color = shade, offset = DpOffset(0.dp, lift / 2)))
         .clip(shape)
         .background(color)
-        .border(1.dp, Brush.verticalGradient(listOf(rimTop ?: p.edgeTop, p.edgeBottom)), shape)
+        .border(1.dp, if (rimTop != null) Brush.verticalGradient(listOf(rimTop, p.line)) else SolidColor(p.line), shape)
 }
 
 /**

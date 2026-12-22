@@ -13,11 +13,13 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use chrono::{Local, Utc};
 use tasqlet_core::markdown::preview_lines;
 use tasqlet_core::quick;
+use tasqlet_core::resources::classify;
 use tasqlet_core::search::{self, Scope};
 use tasqlet_core::storage::Storage;
 use tasqlet_core::sync::has_conflict_copy;
 use tasqlet_core::{
-    Action, Error as CoreError, Id, Item, List, NewItem, Session, State, Target, title_icon,
+    Action, Error as CoreError, Id, Item, List, NewItem, NewResource, Session, State, Target,
+    title_icon,
 };
 
 /// The lists the phone shows.
@@ -137,6 +139,26 @@ pub fn list_enter(left: String) -> ListEnter {
     }
 }
 
+/// Text shared by another app, taken apart by the core (`quick::shared`).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct Shared {
+    pub title: String,
+    pub note: String,
+    pub addition: String,
+    pub links: Vec<String>,
+}
+
+#[uniffi::export]
+pub fn read_shared(text: String, subject: String) -> Shared {
+    let s = quick::shared(&text, &subject);
+    Shared {
+        title: s.title,
+        note: s.note,
+        addition: s.addition,
+        links: s.links,
+    }
+}
+
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 pub enum FfiError {
     /// The data folder cannot be used or its files cannot be read or written.
@@ -231,6 +253,7 @@ impl Tasks {
         note: String,
         task: bool,
         front: bool,
+        links: Vec<String>,
     ) -> Result<Captured, FfiError> {
         let title = title.trim();
         if title.is_empty() {
@@ -246,9 +269,41 @@ impl Tasks {
         };
         let mut item = NewItem::new(title);
         item.note = note.trim().to_owned();
+        item.resources = links
+            .into_iter()
+            .filter_map(|target| {
+                classify(&target).map(|kind| NewResource {
+                    kind,
+                    target,
+                    label: None,
+                })
+            })
+            .collect();
         let id = item.id.to_string();
         let overview = self.act(Action::Add { item, target })?;
         Ok(Captured { id, overview })
+    }
+
+    /// Add shared text and links to an existing entry, as one step for undo. `subject` names a
+    /// single link. Nothing new changes nothing and is refused.
+    pub fn add_shared(
+        &self,
+        id_: String,
+        addition: String,
+        links: Vec<String>,
+        subject: String,
+    ) -> Result<Overview, FfiError> {
+        let id = id(&id_)?;
+        let mut session = self.lock();
+        let before = session.store().clone();
+        session
+            .apply_with(|store| store.take_shared(id, &addition, &links, &subject, Utc::now()))
+            .map_err(refused)?;
+        if let Err(e) = self.storage.save(session.store()) {
+            session.replace(before);
+            return Err(storage_error(e));
+        }
+        Ok(overview(&session))
     }
 
     /// "Erledigt".
@@ -862,7 +917,13 @@ mod tests {
     fn focus_back_and_new_entries_work_in_both_lists() {
         let (dir, tasks) = folder();
         let o = tasks
-            .add_entry("Beet".into(), "  Sonne prüfen ".into(), false, false)
+            .add_entry(
+                "Beet".into(),
+                "  Sonne prüfen ".into(),
+                false,
+                false,
+                vec![],
+            )
             .unwrap();
         let beet = o.id.clone();
         let ideas = |o: &Overview| {
@@ -882,13 +943,20 @@ mod tests {
         assert_eq!(ideas(&o).last().map(String::as_str), Some("Beet"));
         // A task on top is the active one.
         let o = tasks
-            .add_entry("Jetzt".into(), String::new(), true, true)
+            .add_entry(
+                "Jetzt".into(),
+                String::new(),
+                true,
+                true,
+                vec!["https://example.org/a".into()],
+            )
             .unwrap()
             .overview;
         assert!(o.entries[0].active && o.entries[0].label == "Jetzt");
+        assert_eq!(o.entries[0].links[0].target, "https://example.org/a");
         assert!(
             tasks
-                .add_entry("  ".into(), String::new(), true, false)
+                .add_entry("  ".into(), String::new(), true, false, vec![])
                 .is_err()
         );
         assert_eq!(reread(&dir).entries, tasks.overview().entries);
@@ -956,5 +1024,30 @@ mod tests {
             )
             .unwrap();
         assert!(o.entries.iter().find(|e| e.id == c.id).unwrap().conflict);
+    }
+
+    #[test]
+    fn shared_content_is_added_to_an_entry_in_one_step() {
+        let (dir, tasks) = folder();
+        let call = by_title(&tasks.overview(), "Call Anna").id.clone();
+        let links = vec!["https://example.org/a".to_string()];
+        let add = |addition: &str| {
+            tasks.add_shared(
+                call.clone(),
+                addition.into(),
+                links.clone(),
+                "A page".into(),
+            )
+        };
+        add("number below").unwrap();
+        let o = reread(&dir);
+        let e = by_title(&o, "Call Anna");
+        assert_eq!(e.note, "number below");
+        assert_eq!(e.links[0].label, "A page");
+        // The same link again adds nothing.
+        assert!(add("").is_err());
+        let o = tasks.undo().unwrap();
+        let e = by_title(&o, "Call Anna");
+        assert!(e.note.is_empty() && e.links.is_empty());
     }
 }

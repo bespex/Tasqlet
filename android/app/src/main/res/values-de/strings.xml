@@ -214,12 +214,16 @@
     <string name="entry_prev">Vorheriger</string>
     <string name="entry_next">Nächster</string>
     <string name="sure">Sicher?</string>
-    <string name="bar_into_focus">In den\nFokus</string>
-    <string name="bar_to_task">Ist eine\nAufgabe</string>
-    <string name="bar_to_idea">Ist eine\nIdee</string>
-    <string name="bar_park">Stelle\nzurück</string>
-    <string name="bar_delete">Jetzt\nlöschen</string>
-    <string name="bar_finish">Jetzt\nerledigt</string>
+    <string name="bar_into_focus">Fokus</string>
+    <string name="bar_to_task">Aufgabe</string>
+    <string name="bar_to_idea">Idee</string>
+    <string name="bar_park">Später</string>
+    <string name="bar_delete">Löschen</string>
+    <string name="bar_finish">Erledigt</string>
+    <plurals name="more_steps">
+        <item quantity="one">… und %d weiterer</item>
+        <item quantity="other">… und %d weitere</item>
+    </plurals>
     <string name="sure_delete">Sicher? Löschen</string>
     <string name="notice_into_focus">Im Fokus: %1$s</string>
     <string name="notice_became_idea">Zur Idee gemacht: %1$s</string>
@@ -229,7 +233,7 @@
     <string name="notice_idea_on_top">Idee im Fokus: %1$s</string>
     <string name="notice_idea_queued">Als Idee eingereiht: %1$s</string>
     <string name="created_at">Angelegt: %1$s</string>
-    <string name="edited_at">Zuletzt bearbeitet: %1$s</string>
+    <string name="edited_at">Zuletzt: %1$s</string>
     <string name="today_at">heute, %1$s</string>
     <string name="yesterday_at">gestern, %1$s</string>
     <string name="done_today_short">heute %1$d erledigt</string>
@@ -257,4 +261,10 @@
     <string name="conflict_show">Ansehen</string>
     <string name="conflict_ok">Verstanden</string>
     <string name="conflict_mark">Konfliktkopie: Der andere Text steht unter „--- Konflikt vom … ---“.</string>
+    <string name="share_title">Zu Tasqlet</string>
+    <string name="share_new_task">Neue Aufgabe</string>
+    <string name="share_new_idea">Neue Idee</string>
+    <string name="share_existing">Oder zu einem Eintrag hinzufügen</string>
+    <string name="notice_added_to">Hinzugefügt zu %1$s</string>
+    <string name="notice_nothing_new">Steht schon drin</string>
 </resources>

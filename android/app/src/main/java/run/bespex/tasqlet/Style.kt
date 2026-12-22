@@ -52,19 +52,19 @@ fun Header(title: String, detail: String?, trailing: (@Composable () -> Unit)? =
     if (LocalWide.current) return WideHeader(title, detail, trailing)
     val search = LocalOpenSearch.current
     // The same head as in Maillet: the logo and the title stand at the same place on every view, so nothing jumps.
-    Row(Modifier.fillMaxWidth().padding(start = 0.dp, end = 4.dp, top = HEAD_TOP, bottom = 18.dp)) {
+    Row(Modifier.fillMaxWidth().padding(start = 0.dp, end = 4.dp, top = HEAD_TOP, bottom = 12.dp)) {
         Logo("TASQLET", stringResource(R.string.search_open), onClick = search)
         Column(Modifier.weight(1f).padding(start = 12.dp), horizontalAlignment = Alignment.End) {
             Row {
                 // A small symbol before the title, such as the cup of the coffee break (A48).
                 if (trailing != null) Box(Modifier.padding(end = 6.dp)) { trailing() }
                 Text(
-                    title, fontWeight = FontWeight.Light, fontSize = 26.sp, lineHeight = 30.sp, letterSpacing = (-0.3).sp,
+                    title, fontWeight = FontWeight.Light, fontSize = 24.sp, lineHeight = 28.sp, letterSpacing = (-0.3).sp,
                     textAlign = TextAlign.End, modifier = Modifier.paddingFromBaseline(top = LOGO_BASELINE),
                 )
             }
             if (detail != null) {
-                Text(detail, color = tq.muted, fontSize = 13.sp, textAlign = TextAlign.End, modifier = Modifier.padding(top = 4.dp))
+                Text(detail, color = tq.muted, fontSize = 12.5.sp, textAlign = TextAlign.End, modifier = Modifier.padding(top = 3.dp))
             }
         }
     }
@@ -131,11 +131,11 @@ internal fun Label(
     countText: String = count.toString(),
     inset: Dp = 6.dp,
 ) {
-    Row(Modifier.fillMaxWidth().padding(start = inset, end = inset, top = 30.dp, bottom = 12.dp)) {
+    Row(Modifier.fillMaxWidth().padding(start = inset, end = inset, top = 22.dp, bottom = 9.dp)) {
         Text(
-            text.uppercase(), color = tq.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+            text.uppercase(), color = tq.muted, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold,
             letterSpacing = 1.2.sp, modifier = Modifier.weight(1f),
         )
-        if (showCount) Text(countText, color = tq.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        if (showCount) Text(countText, color = tq.faint, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
     }
 }
