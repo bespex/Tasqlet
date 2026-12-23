@@ -14,7 +14,7 @@ repo="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 release=false
 case "${1:-}" in
   -h | --help)
-    sed -n '2,9s/^# \{0,1\}//p' "$0"
+    sed -n '2,8s/^# \{0,1\}//p' "$0"
     exit 0
     ;;
   --release)
@@ -41,9 +41,10 @@ running_apps() {
   return 0
 }
 if [[ -z "${TASQLET_DATA_DIR:-}" ]] && pids="$(running_apps)" && [[ -n "$pids" ]]; then
+  scratch="$(readlink -f "$repo/..")/.scratch"
   echo "run.sh: Tasqlet is already running (PID ${pids//$'\n'/, }); this start would only show its window." >&2
   echo "        Quit it first, or start a separate instance:" >&2
-  echo "        TASQLET_DATA_DIR=.scratch/data TASQLET_CONFIG_DIR=.scratch/config ./run.sh" >&2
+  echo "        TASQLET_DATA_DIR=\"$scratch/data\" TASQLET_CONFIG_DIR=\"$scratch/config\" ./run.sh" >&2
   exit 1
 fi
 
