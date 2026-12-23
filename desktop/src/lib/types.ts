@@ -182,7 +182,9 @@ export type AiChange =
   | { kind: "resource_added"; label: string }
   | { kind: "item_renamed" }
   | { kind: "task_renamed"; title: string }
-  | { kind: "task_added"; title: string; place: "focus" | "idea" };
+  | { kind: "task_added"; title: string; place: "focus" | "idea" }
+  | { kind: "steps_added"; title: string; count: number }
+  | { kind: "task_deleted"; title: string };
 
 /** A text of the provider list in both languages (Tasqlet-Android A7, A15). */
 export interface ProviderText {

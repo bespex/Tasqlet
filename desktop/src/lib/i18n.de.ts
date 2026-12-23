@@ -109,6 +109,7 @@ export const de: Record<string, string> = {
   "Attached {label}": "{label} angehängt",
   "Added a task: {title}": "Aufgabe angelegt: {title}",
   "Added an idea: {title}": "Idee angelegt: {title}",
+  "Added {n} steps to {title}": "{n} Schritte ergänzt: {title}",
   "Reworded a step": "Schritt umformuliert",
   "Renamed the task: {title}": "Aufgabe umbenannt: {title}",
   "Resource removed": "Arbeitsmittel entfernt",

@@ -79,6 +79,15 @@ pub enum Tool {
         #[serde(default)]
         links: Vec<String>,
     },
+    /// Steps for any open entry. Only for Spex ([`Tool::only_spex`]).
+    AddSteps {
+        entry_id: Id,
+        steps: Vec<String>,
+    },
+    /// Delete an entry. Only for Spex ([`Tool::only_spex`]).
+    DeleteEntry {
+        entry_id: Id,
+    },
 }
 
 fn yes() -> bool {
@@ -107,6 +116,11 @@ impl Tool {
         call.insert("tool".into(), name.into());
         serde_json::from_value(Value::Object(call)).map_err(|e| e.to_string())
     }
+
+    /// Changes any entry (D73): Spex calls it when the user has clicked, an assistant never does.
+    pub fn only_spex(&self) -> bool {
+        matches!(self, Tool::AddSteps { .. } | Tool::DeleteEntry { .. })
+    }
 }
 
 /// What a writing tool changed, for the interface's feedback ("AI" and "Undo").
@@ -124,6 +138,8 @@ pub enum Change {
     ItemRenamed,
     TaskRenamed { title: String },
     TaskAdded { title: String, place: Place },
+    StepsAdded { title: String, count: usize },
+    TaskDeleted { title: String },
 }
 
 /// The answer to a call: the result for the assistant, what changed (if anything), and links whose
@@ -567,7 +583,86 @@ pub fn run(session: &mut Session, tool: &Tool, now: DateTime<Utc>) -> Result<Ans
                 learn,
             })
         }
+        Tool::AddSteps { entry_id, steps } => {
+            let id = *entry_id;
+            let title = open_entry(session.store(), id)?.effective_title();
+            let steps: Vec<&str> = steps
+                .iter()
+                .map(|t| t.trim())
+                .filter(|t| !t.is_empty())
+                .collect();
+            if steps.is_empty() {
+                return Err("no steps to add".into());
+            }
+            session
+                .apply_with(|store| {
+                    for step in &steps {
+                        let text = (*step).to_string();
+                        store.apply(Action::AddCheck { id, text }, now)?;
+                    }
+                    Ok(())
+                })
+                .map_err(|e| e.to_string())?;
+            let count = steps.len();
+            Ok(Answer {
+                result: json!({ "id": id, "title": title, "added": count }),
+                change: Some(Change::StepsAdded { title, count }),
+                ..Answer::default()
+            })
+        }
+        Tool::DeleteEntry { entry_id } => {
+            let id = *entry_id;
+            let title = open_entry(session.store(), id)?.effective_title();
+            session
+                .apply(Action::Delete(id), now)
+                .map_err(|e| e.to_string())?;
+            Ok(Answer {
+                result: json!({ "id": id, "title": title, "deleted": true }),
+                change: Some(Change::TaskDeleted { title }),
+                ..Answer::default()
+            })
+        }
     }
+}
+
+/// An entry that is not finished: what is done stays as it is.
+fn open_entry(store: &Store, id: Id) -> Result<&Item, String> {
+    let it = store.get(id).ok_or(format!("there is no entry {id}"))?;
+    if it.state == State::Done {
+        return Err("this entry is finished".into());
+    }
+    Ok(it)
+}
+
+/// What `tasqlet mcp --spex` offers besides [`tools`] (D73).
+pub fn spex_tools() -> Vec<Value> {
+    let entry_id = json!({ "type": "string", "description": "An id from list_tasks." });
+    vec![
+        json!({
+            "name": "add_steps",
+            "description": "Add steps at the end of any open task or idea, once the user has confirmed.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "entry_id": entry_id,
+                    "steps": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+                },
+                "required": ["entry_id", "steps"],
+                "additionalProperties": false,
+            },
+        }),
+        json!({
+            "name": "delete_entry",
+            "description": "Delete an open task or idea, once the user has confirmed exactly this.",
+            "annotations": { "destructiveHint": true },
+            "inputSchema": {
+                "type": "object",
+                "properties": { "entry_id": entry_id },
+                "required": ["entry_id"],
+                "additionalProperties": false,
+            },
+        }),
+    ]
 }
 
 /// Said by every writing tool: only on the user's request.
@@ -1099,6 +1194,48 @@ mod tests {
                 .err()
                 .unwrap_or_default();
             assert!(!err.contains("unknown variant"), "{name}: {err}");
+        }
+    }
+
+    #[test]
+    fn spex_changes_any_open_entry_in_one_undo_step() {
+        let (mut s, first) = session();
+        let other = s.store().list(State::Focus)[1].id;
+        let args = json!({ "entry_id": other, "steps": ["one", " ", "two"] });
+        let answer = call(&mut s, "add_steps", args).unwrap();
+        assert_eq!(steps(&s, other), ["one", "two"]);
+        let title = "Other".to_string();
+        assert_eq!(answer.change, Some(Change::StepsAdded { title, count: 2 }));
+        s.undo().unwrap();
+        assert!(steps(&s, other).is_empty());
+        call(&mut s, "delete_entry", json!({ "entry_id": first })).unwrap();
+        assert!(s.store().get(first).is_none());
+        assert!(call(&mut s, "delete_entry", json!({ "entry_id": first })).is_err());
+        s.undo().unwrap();
+        assert_eq!(steps(&s, first), ["a", "b", "c"]);
+        s.apply(Action::Finish(first), now()).unwrap();
+        assert!(call(&mut s, "delete_entry", json!({ "entry_id": first })).is_err());
+    }
+
+    #[test]
+    fn what_only_spex_may_is_not_offered_to_assistants() {
+        let names = |tools: Vec<Value>| -> Vec<String> {
+            let name = |t: &Value| t["name"].as_str().unwrap().to_string();
+            tools.iter().map(name).collect()
+        };
+        let open = names(tools());
+        for name in names(spex_tools()) {
+            assert!(!open.contains(&name), "{name}");
+            let args = json!({ "entry_id": NewItem::new("x").id, "steps": ["x"] });
+            let args = if name == "delete_entry" {
+                json!({ "entry_id": args["entry_id"] })
+            } else {
+                args
+            };
+            assert!(
+                Tool::from_call(&name, Some(args)).unwrap().only_spex(),
+                "{name}"
+            );
         }
     }
 }

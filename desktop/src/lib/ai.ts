@@ -28,5 +28,9 @@ export function aiText(change: AiChange): string {
     case "task_added":
       if (change.place === "idea") return t("Added an idea: {title}", { title: change.title });
       return t("Added a task: {title}", { title: change.title });
+    case "steps_added":
+      return t("Added {n} steps to {title}", { n: change.count, title: change.title });
+    case "task_deleted":
+      return t("Deleted: {title}", { title: change.title });
   }
 }

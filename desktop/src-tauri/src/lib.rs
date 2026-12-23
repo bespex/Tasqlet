@@ -66,10 +66,10 @@ pub fn run() {
             println!("tasqlet {}", env!("CARGO_PKG_VERSION"));
             return;
         }
-        Ok(Parsed::Mcp) => {
+        Ok(Parsed::Mcp { spex }) => {
             let data_dir = data::data_dir();
             let (runtime, key) = (instance::runtime_dir(), instance::key(&data_dir));
-            if let Err(e) = ai::serve(runtime, key, data_dir) {
+            if let Err(e) = ai::serve(runtime, key, data_dir, spex) {
                 eprintln!("tasqlet: {e}");
                 std::process::exit(1);
             }

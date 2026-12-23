@@ -68,10 +68,14 @@ fn call(
     runtime: &Path,
     key: &str,
     data_dir: &Path,
+    spex: bool,
     name: &str,
     args: Option<Value>,
 ) -> Result<Value, String> {
     let tool = Tool::from_call(name, args)?;
+    if tool.only_spex() && !spex {
+        return Err("only Spex may do this, once the user has confirmed".into());
+    }
     let _one = CALLS.lock().unwrap_or_else(|e| e.into_inner());
     let mut tries = 0;
     let answer = loop {
@@ -103,20 +107,25 @@ const INSTRUCTIONS: &str = "Tasqlet is the user's focus and notes tool. You can 
     undone there. You cannot start, finish, reorder or delete tasks: what comes next and what is \
     done is the user's decision.";
 
-/// Serve the tools on stdin and stdout until the assistant disconnects.
-pub fn serve(runtime: PathBuf, key: String, data_dir: PathBuf) -> Result<(), String> {
+/// Serve the tools on stdin and stdout until the assistant disconnects. `spex`: also those that
+/// change any entry, which Spex calls after a click of the user (D73).
+pub fn serve(runtime: PathBuf, key: String, data_dir: PathBuf, spex: bool) -> Result<(), String> {
+    let mut tools = ai::tools();
+    if spex {
+        tools.extend(ai::spex_tools());
+    }
     let (name, description) = ai::REVIEW_PROMPT;
     mcp::serve(mcp::Server {
         name: "tasqlet",
         version: env!("CARGO_PKG_VERSION"),
         instructions: INSTRUCTIONS.into(),
-        tools: ai::tools(),
+        tools,
         prompts: vec![mcp::Prompt {
             name,
             description,
             text: ai::review_prompt(),
         }],
-        call: Arc::new(move |name, args| call(&runtime, &key, &data_dir, name, args)),
+        call: Arc::new(move |name, args| call(&runtime, &key, &data_dir, spex, name, args)),
     })
 }
 
@@ -146,8 +155,9 @@ mod tests {
         storage.save(session.store()).unwrap();
 
         let key = instance::key(dir.path());
-        let call =
-            |name: &str, args: Value| call(runtime.path(), &key, dir.path(), name, Some(args));
+        let call = |name: &str, args: Value| {
+            call(runtime.path(), &key, dir.path(), false, name, Some(args))
+        };
         let task = call("current_task", json!({})).unwrap();
         assert_eq!(task["title"], "Ship it");
         let task = call(
@@ -160,5 +170,7 @@ mod tests {
         assert_eq!(store.list(State::Focus)[0].checklist.len(), 2);
         let err = call("finish_task", json!({ "task_id": id })).unwrap_err();
         assert!(err.contains("unknown variant"), "{err}");
+        let err = call("delete_entry", json!({ "entry_id": id })).unwrap_err();
+        assert!(err.contains("only Spex"), "{err}");
     }
 }

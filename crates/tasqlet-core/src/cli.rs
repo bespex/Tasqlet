@@ -50,8 +50,10 @@ pub enum Parsed {
     },
     Help,
     Version,
-    /// Serve the AI tools over MCP on stdin and stdout (plan 2.7).
-    Mcp,
+    /// Serve the AI tools over MCP on stdin and stdout (plan 2.7); for Spex a few more (D73).
+    Mcp {
+        spex: bool,
+    },
     Run(Command),
 }
 
@@ -117,7 +119,8 @@ pub fn parse_args(args: &[String]) -> Result<Parsed, String> {
         "--toggle" if rest.is_empty() => Ok(Parsed::App { toggle: true }),
         "--help" | "-h" | "help" => Ok(Parsed::Help),
         "--version" | "-V" => Ok(Parsed::Version),
-        "mcp" if rest.is_empty() => Ok(Parsed::Mcp),
+        "mcp" if rest.is_empty() => Ok(Parsed::Mcp { spex: false }),
+        "mcp" if rest == ["--spex"] => Ok(Parsed::Mcp { spex: true }),
         "add" => {
             let mut place = None;
             let mut links = Vec::new();
@@ -467,7 +470,9 @@ mod tests {
             assert!(hint.contains("focus"), "{gone}: {hint}");
         }
         assert!(parse_args(&args("frobnicate")).is_err());
-        assert_eq!(parse_args(&args("mcp")).unwrap(), Parsed::Mcp);
+        for (line, spex) in [("mcp", false), ("mcp --spex", true)] {
+            assert_eq!(parse_args(&args(line)).unwrap(), Parsed::Mcp { spex });
+        }
         assert!(parse_args(&args("mcp --now")).is_err());
         assert!(parse_args(&args("current --link x")).is_err());
     }
