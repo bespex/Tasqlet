@@ -18,6 +18,7 @@ mod i18n;
 mod instance;
 mod marq;
 mod mcp;
+mod moved;
 mod open;
 mod platform;
 mod popover;
@@ -134,6 +135,7 @@ pub fn run() {
     let show_at_start = request == Request::Toggle;
     let toggle_key = settings.toggle_key.clone();
 
+    moved::take_over();
     let app = tauri::Builder::default()
         .plugin(hotkey::plugin())
         .manage(data)

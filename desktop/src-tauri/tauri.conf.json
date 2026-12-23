@@ -3,7 +3,7 @@
   "productName": "Tasqlet",
   "mainBinaryName": "tasqlet",
   "version": "0.8.0",
-  "identifier": "eu.spex.tasqlet",
+  "identifier": "run.bespex.tasqlet",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1430",

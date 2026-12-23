@@ -16,6 +16,9 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import android.content.Intent
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
+import android.graphics.drawable.Icon
 import android.os.Bundle
 import android.widget.Toast
 import run.bespex.tasqlet.core.readShared
@@ -100,9 +103,11 @@ class MainActivity : ComponentActivity() {
         // After a rotation or a restart the intent is still the old one: what is open was saved.
         incoming = if (savedInstanceState == null) read(intent)
         else savedInstanceState.getStringArray(SHARED)?.let { Incoming(it[0], it[1]) }
+        startNew = savedInstanceState == null && wantsNew(intent)
+        offerNew()
         setContent {
             TasqletTheme {
-                App(model, sync, incoming) { message ->
+                App(model, sync, startNew, { startNew = false }, incoming) { message ->
                     incoming = null
                     message?.let { Toast.makeText(this, it, Toast.LENGTH_SHORT).show() }
                     // Back to the app that shared.
@@ -118,6 +123,31 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         read(intent)?.let { incoming = it }
+        if (wantsNew(intent)) {
+            // Whoever asks for "New" has left what was shared before.
+            incoming = null
+            startNew = true
+        }
+    }
+
+    /** Set until the form "New" is open, asked for by the shortcut at the app's icon (A56). */
+    private var startNew by mutableStateOf(false)
+
+    private fun wantsNew(intent: Intent) =
+        intent.action == ACTION_NEW && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
+
+    /**
+     * The shortcut "New" (long press on the app's icon). Set by the app, not in the manifest: Android opens
+     * those from the manifest with a cleared task, and text typed but not saved would be lost.
+     */
+    private fun offerNew() {
+        val label = getString(R.string.new_entry)
+        val shortcut = ShortcutInfo.Builder(this, "new")
+            .setShortLabel(label)
+            .setIcon(Icon.createWithResource(this, R.drawable.ic_shortcut_new))
+            .setIntent(Intent(ACTION_NEW, null, this, MainActivity::class.java))
+            .build()
+        getSystemService(ShortcutManager::class.java)?.setDynamicShortcuts(listOf(shortcut))
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -134,12 +164,16 @@ class MainActivity : ComponentActivity() {
 }
 
 private const val SHARED = "shared"
+private const val ACTION_NEW = "run.bespex.tasqlet.NEW"
 
 /** Text and subject as another app sent them. */
 data class Incoming(val text: String, val subject: String)
 
 @androidx.compose.runtime.Composable
-fun App(model: TasksModel, sync: SyncModel, incoming: Incoming? = null, shareDone: (message: String?) -> Unit = {}) {
+fun App(
+    model: TasksModel, sync: SyncModel, startNew: Boolean = false, newStarted: () -> Unit = {},
+    incoming: Incoming? = null, shareDone: (message: String?) -> Unit = {},
+) {
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val undoLabel = stringResource(R.string.undo)
@@ -170,6 +204,12 @@ fun App(model: TasksModel, sync: SyncModel, incoming: Incoming? = null, shareDon
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var tab by rememberSaveable { mutableStateOf(Tab.TASKS) }
     var capturing by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(startNew) {
+        if (startNew) {
+            capturing = true
+            newStarted()
+        }
+    }
     // The logo in every head opens the search over the area of the view it is in (A42).
     var searching by rememberSaveable { mutableStateOf(false) }
     // The coffee break is a view of the phone, without tasks (A48).

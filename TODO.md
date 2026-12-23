@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T88, I4. -->
+<!-- Nächste Kennungen: T89, I4. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen, notwendige Abklärungen -->
@@ -49,6 +49,8 @@
   - Siehe: desktop/docs/Review.md, R6, R7, R9 und R10
 - [ ] T72 Teilen-Ziel am Handy abnehmen (A55)
   - Fertig, wenn: Teilen aus Browser und Notiz-App als neue Aufgabe, neue Idee und zu einem vorhandenen Eintrag läuft, bei geschlossener und offener App, und man danach wieder in der teilenden App ist.
+- [ ] T88 Schnellaktion „Neu“ am Handy abnehmen (A56)
+  - Fertig, wenn: langes Drücken auf das App-Symbol „Neu“ anbietet und das Formular öffnet, bei geschlossener und offener App; schon getippter Text bleibt stehen.
 - [ ] T29 WebDAV-Anbieter
   - Warum: Nextcloud und Hetzner Storage Box; Eigenheiten der Server bei `PROPFIND` beachten.
   - Fertig, wenn: läuft gegen Nextcloud und mindestens einen zweiten Server; Anbieterliste um die Art `webdav` erweitert.
