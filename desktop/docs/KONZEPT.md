@@ -201,12 +201,13 @@ den Menschen dabei **unterstützen** und Ergebnisse zurückschreiben. Der Server
 App, spricht über den Socket mit der laufenden App (ohne App direkt mit der Datei, wie die CLI) und
 bleibt rein lokal.
 
-Die KI sieht nur die **Aufgabe im Fokus** (#1, D50): Wer will, dass sie an einer Aufgabe mitarbeitet,
-nimmt diese zuerst in den Fokus. Lesen aller Einträge folgt später (Roadmap 2.9).
+Lesen darf die KI **alle Einträge**, auch erledigte (D72). Ändern darf sie nur die **Aufgabe im Fokus**
+(#1, D50): Wer will, dass sie an einer Aufgabe mitarbeitet, nimmt diese zuerst in den Fokus.
 
 | Art | Werkzeuge | Wirkung |
 |---|---|---|
 | Lesen | `current_task` | #1 mit Notiz, Checkliste (mit IDs) und Arbeitsmitteln; ob sie läuft oder Pause ist |
+| Überblick | `list_tasks`, `read_tasks` | Aufgaben, Ideen und Erledigtes als Zeilen (nach Ort, Wörtern, Tag des Erledigens), einzelne Einträge ganz; ohne Uhrzeiten und ohne Beginn (D1) |
 | Checkliste | `add_checklist_items`, `remove_checklist_items`, `move_checklist_item`, `reorder_checklist`, `check_item`, `rename_checklist_item` | Schritte ergänzen (auch an einer Stelle), löschen, umsortieren, abhaken, umformulieren (Stelle und Haken bleiben) |
 | Ergänzen | `rename_task`, `append_note`, `add_resource`, `add_task` | Titel schärfen, Befund an die Notiz, Link oder Datei anhängen, neuer Eintrag: Aufgabe ans Ende des Fokus oder Idee (Checkliste wird dort zu Stichpunkten) |
 | Vorlage | Prompt `review_task` | „Prüfe diese Aufgabe: Ist sie klar, fehlen Schritte oder Arbeitsmittel?“ |

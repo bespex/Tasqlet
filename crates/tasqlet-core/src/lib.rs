@@ -6,6 +6,7 @@
 //! resources in [`resources`] (1.3). Themes (2.6) follow.
 
 pub mod ai;
+pub mod ai_read;
 pub mod cli;
 pub mod jira;
 mod legacy;

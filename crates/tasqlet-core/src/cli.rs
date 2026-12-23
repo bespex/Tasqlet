@@ -66,7 +66,7 @@ Usage:
   tasqlet current [--json]      the current task and its resources
   tasqlet list [--state S] [--json]
                                 open entries; S: focus, idea, done
-  tasqlet mcp                   serve the task in focus to an AI assistant (MCP over stdio)
+  tasqlet mcp                   serve all entries to an AI assistant (MCP over stdio)
   tasqlet --help | --version
 ";
 

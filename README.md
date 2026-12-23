@@ -5,7 +5,7 @@ glance, and open the ticket, mail or file of the current task with one click.
 
 One task is in focus. Everything else stays calm: a short queue of what comes then, and ideas
 that grow over days. Local data, no cloud, and no time tracking. An AI assistant
-such as Claude can work on the task in focus when you ask it to ([MCP](#ai-assistants-mcp)).
+such as Claude can read your tasks and work on the one in focus when you ask it to ([MCP](#ai-assistants-mcp)).
 
 ## Install
 
@@ -39,9 +39,10 @@ data files directly.
 
 ### AI assistants (MCP)
 
-`tasqlet mcp` serves the task in focus (#1) to an AI assistant over MCP (stdio). The assistant sees
-only that task: take a task into focus first, then refer to it ("review my task", "split it into
-steps"). On request it can add, remove, reorder, reword and tick checklist items, sharpen the title,
+`tasqlet mcp` serves your entries to an AI assistant over MCP (stdio). It can find, list and read all
+tasks and ideas, finished ones too ("what did I finish this month?"). It can change only the task in
+focus (#1): take a task into focus first, then refer to it ("review my task", "split it into steps").
+On request it can add, remove, reorder, reword and tick checklist items, sharpen the title,
 add to the note, attach links and files, and add a new task (end of the focus list) or an
 idea. It cannot start, finish, reorder or delete tasks. Each change
 shows in the popover marked "AI", with undo.

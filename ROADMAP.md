@@ -89,13 +89,8 @@ Voraussetzung: Kit `ui-v0.1.0` für die Bausteine
 Prüfung: Tasqlet und Maillet nacheinander öffnen; jeden Ablauf aus K9 einmal mit Tastatur und einmal mit Maus; Popover und Seitenleiste, Tray links und rechts, auf Cinnamon (X11) und einem Wayland-Desktop.
 
 ## 2.9: MCP liest alle Aufgaben und Ideen
-Status: offen
-Ziel: Der KI-Assistent überblickt alle offenen Einträge, schreiben darf er weiter nur an #1 (D50).
-Voraussetzung: 2.7
-
-- [ ] Werkzeuge `list_tasks` (nach Ort, auch Ideen) und `search` (auch Erledigtes), nur lesend.
-
-Prüfung: Claude findet eine Idee über die Suche und fasst die Aufgabenliste zusammen, ohne etwas zu ändern.
+Status: erledigt
+Ergebnis: Ein Assistent listet, sucht und liest alle Einträge, auch erledigte (`list_tasks`, `read_tasks`); schreiben darf er weiter nur an #1 (D72).
 
 ## 2.10: Bedienkonzept, Core ohne Zwischendurch und Delegiert
 Status: erledigt

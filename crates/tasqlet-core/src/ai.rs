@@ -1,5 +1,5 @@
-//! What an AI assistant may do with Tasqlet (`docs/KONZEPT.md` 3.3, D50, plan 2.7): see the task in
-//! focus (#1) and, when the user asks, change its checklist, add to its note, attach resources, or
+//! What an AI assistant may do with Tasqlet (`docs/KONZEPT.md` 3.3, D50, D72, plan 2.7): read all
+//! entries ([`crate::ai_read`]), see the task in focus (#1) and, when the user asks, change its checklist, add to its note, attach resources, or
 //! add a new task at the end of the focus list. The protocol (MCP) is the shell's; here are the
 //! tools as data ([`tools`]), what they do ([`run`]) and the prompt ([`review_prompt`]).
 //!
@@ -13,13 +13,17 @@ use serde_json::{Value, json};
 
 use crate::model::{Id, Item, NewItem, NewResource, ResourceType, State, Target};
 use crate::resources::{classify, normalize, ranked};
-use crate::{Action, Error, Session, Store};
+use crate::{Action, Error, Session, Store, ai_read};
 
 /// A call of one tool, as `{"tool": name, …arguments}`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "tool", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Tool {
     CurrentTask,
+    ListTasks(ai_read::Filter),
+    ReadTasks {
+        ids: Vec<Id>,
+    },
     AddChecklistItems {
         task_id: Id,
         items: Vec<String>,
@@ -134,7 +138,7 @@ pub struct Answer {
 }
 
 const NOTHING_IN_FOCUS: &str = "Nothing is in focus. Ask the user to take a task into focus in \
-    Tasqlet; only that task is visible to you.";
+    Tasqlet; only that task can be changed.";
 
 /// The task in focus (#1), if it is still the one the assistant means.
 fn in_focus(store: &Store, task_id: Id) -> Result<&Item, String> {
@@ -212,6 +216,14 @@ pub fn run(session: &mut Session, tool: &Tool, now: DateTime<Utc>) -> Result<Ans
                 ..Answer::default()
             })
         }
+        Tool::ListTasks(filter) => Ok(Answer {
+            result: ai_read::list(session.store(), filter),
+            ..Answer::default()
+        }),
+        Tool::ReadTasks { ids } => Ok(Answer {
+            result: ai_read::read(session.store(), ids),
+            ..Answer::default()
+        }),
         Tool::AddChecklistItems {
             task_id,
             items,
@@ -581,13 +593,13 @@ pub fn tools() -> Vec<Value> {
             },
         })
     };
-    vec![
+    let mut tools = vec![
         tool(
             "current_task",
             "The task the user has in focus in Tasqlet (#1): title, status, note, checklist and \
-             resources (links, files, mails), each with its id. Only this task is visible; if \
-             the user means another one, ask them to take it into focus first. Read it before \
-             changing anything."
+             resources (links, files, mails), each with its id. Only this task can be changed; \
+             if the user means another one, ask them to take it into focus first. Read it \
+             before changing anything."
                 .into(),
             json!({}),
             &[],
@@ -710,7 +722,11 @@ pub fn tools() -> Vec<Value> {
             }),
             &["title"],
         ),
-    ]
+    ];
+    // Says to the assistant that reading needs no asking.
+    tools[0]["annotations"] = json!({ "readOnlyHint": true });
+    tools.extend(ai_read::tools());
+    tools
 }
 
 /// Name and description of the prompt `review_task`.
