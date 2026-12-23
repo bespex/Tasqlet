@@ -220,6 +220,7 @@ Lesen darf die KI **alle Einträge**, auch erledigte (D72). Ändern darf sie nur
   der Fokus-Liste, nie auf #1.
 - **Spex, nach einem Klick** (D73): `tasqlet mcp --spex` kennt zusätzlich `add_steps` (Schritte an jedem offenen
   Eintrag) und `delete_entry`. Spex ruft sie erst, wenn der Mensch den Vorschlag bestätigt hat; Assistenten sehen sie nicht.
+- **Die Brille** (D74): An der Karte und im Arbeitsbereich öffnet sie Spex mit diesem Eintrag als Ausgangspunkt.
 - **Sichtbar und umkehrbar:** Jeder Aufruf ist ein Undo-Schritt und erscheint im Popover als
   Rückmeldung mit Kennzeichen „KI“ und „Rückgängig“.
 - Ohne Zeitbezug wie überall (D1, D2): Die KI bekommt keine Laufzeiten, Fristen werden nicht ausgewertet.

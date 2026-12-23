@@ -15,11 +15,13 @@
   import { dropIndex, moveDelta } from "../queue";
   import { showToast } from "../toast.svelte";
   import { closeMarq, marq, startMarq, toggleMarq, updateMarq } from "../marq.svelte";
+  import { askSpex, spex, startSpex } from "../spex.svelte";
   import { keepView, view } from "../view.svelte";
   import type { Act, Item } from "../types";
   import Chip from "./Chip.svelte";
   import ListSection from "./ListSection.svelte";
   import MdEditor from "./MdEditor.svelte";
+  import SpexMark from "./SpexMark.svelte";
 
   let {
     item,
@@ -109,6 +111,7 @@
   // --- Marq (D65): the description rendered beside the workspace, redrawn with every change of `note`
   //     (typing, undo, the assistant); it closes with the entry ---
   startMarq();
+  startSpex();
   const inMarq = $derived(marq.open === item.id);
   $effect(() => {
     const text = note;
@@ -265,6 +268,18 @@
       </button>
     </span>
     <span class="sp"></span>
+    {#if spex.ready}
+      <button
+        class="act"
+        title={t("Ask Spex about it")}
+        onclick={() => {
+          flushNote();
+          void askSpex(item);
+        }}
+      >
+        <SpexMark size={16} />Spex
+      </button>
+    {/if}
     {#if marq.available}
       <button
         class="act"

@@ -17,6 +17,8 @@
   import Section from "./Section.svelte";
   import Badge from "./Badge.svelte";
   import { keyLabel, withKey } from "../keys";
+  import { askSpex, spex, startSpex } from "../spex.svelte";
+  import SpexMark from "./SpexMark.svelte";
 
   let {
     item,
@@ -43,6 +45,7 @@
   } = $props();
 
   const idea = $derived(item.state === "idea");
+  startSpex();
   /** The description grows with its text up to five lines (21 px each, plus padding), then scrolls. */
   const NOTE_MAX_PX = 5 * 21 + 16;
 
@@ -192,6 +195,19 @@
   <div class="mark">
     {#if idea}<icons.idea size={12} />{t("Idea in focus")}{:else}<icons.now size={12} />{t("In focus")}{/if}
     {#if item.date}<span class="date" title={t("Only noted, no reminder")}>{dateLabel(item.date)}</span>{/if}
+    {#if spex.ready}
+      <button
+        class="work"
+        title={t("Ask Spex about it")}
+        aria-label={t("Ask Spex about it")}
+        onclick={() => {
+          flushNote();
+          void askSpex(item);
+        }}
+      >
+        <SpexMark />
+      </button>
+    {/if}
     <button
       class="work"
       title={withKey(t("Open in the workspace"), "Ctrl+E")}
@@ -359,6 +375,7 @@
     background: none;
     color: var(--sx-ink-2);
   }
+  .mark .work + .work,
   .mark .date + .work {
     margin-left: 6px;
   }

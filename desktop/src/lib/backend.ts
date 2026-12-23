@@ -822,3 +822,14 @@ export async function watchMarqClosed(onClosed: (id: string) => void): Promise<(
   if (!inTauri()) return () => {};
   return listen<string>("marq-closed", (e) => onClosed(e.payload));
 }
+
+// --- Spex, the AI of the Spexlets: its window opens on an entry (D74) ---
+
+/** An AI is set up in Spex. The preview pretends it is. */
+export async function spexReady(): Promise<boolean> {
+  return inTauri() ? invoke<boolean>("spex_ready") : true;
+}
+
+export async function spexAbout(kind: "task" | "idea", id: string, title: string): Promise<void> {
+  if (inTauri()) await invoke("spex_about", { kind, id, title });
+}

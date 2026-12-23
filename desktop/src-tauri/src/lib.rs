@@ -24,6 +24,7 @@ mod popover;
 mod prefs;
 mod search;
 mod settings_window;
+mod spex;
 mod sync_run;
 mod sync_setup;
 mod tray;
@@ -175,7 +176,9 @@ pub fn run() {
             marq::marq_available,
             marq::marq_toggle,
             marq::marq_update,
-            marq::marq_close
+            marq::marq_close,
+            spex::spex_ready,
+            spex::spex_about
         ])
         .setup(move |app| {
             let handle = app.handle().clone();

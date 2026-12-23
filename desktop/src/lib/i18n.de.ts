@@ -431,6 +431,9 @@ export const de: Record<string, string> = {
   "Conflict copy": "Konfliktkopie",
   "Two devices changed this description at the same time; the other text is below “--- Konflikt vom … ---”.":
     "Zwei Geräte haben diese Beschreibung gleichzeitig geändert; der andere Text steht unter „--- Konflikt vom … ---“.",
+  // Spex (D74)
+  "Ask Spex about it": "Spex dazu fragen",
+  "Spex does not answer.": "Spex antwortet nicht.",
   // Marq (D65)
   "Show in Marq": "In Marq zeigen",
   "Close the preview in Marq": "Vorschau in Marq schließen",
