@@ -211,7 +211,7 @@ Ziel: Daten lassen sich exportieren, Tasqlet ist über AUR verfügbar, Flatpak i
 Voraussetzung: keine
 
 - [ ] `tasqlet export --markdown`.
-- [ ] AUR-Paket (`../../aur`).
+- [ ] AUR-Paket (die gemeinsame AUR-Ablage der be-spex-Apps wird neu aufgesetzt).
 - [ ] Flatpak-Machbarkeit (Tray, `xdg-open`) prüfen und entscheiden.
 
 Prüfung: Export erzeugt lesbares Markdown, AUR-Paket installiert, Flatpak-Entscheidung steht in `desktop/docs/ENTSCHEIDUNGEN.md`.

@@ -26,7 +26,7 @@
 ### Desktop
 
 - [ ] T73 Gemeinsames Bedienkonzept mit Maillet und Android nachziehen: geplant als 2.10 bis 2.12 in `ROADMAP.md` (freigegeben 2026-12-13).
-- [ ] T74 Zustandsmarken im Tray-Symbol (Zahl-Pille, Zustandspunkt) mit Maillets Maßen vergleichen und angleichen, falls sie abweichen (Regeln in `../../GESTALTUNG.md` §8).
+- [ ] T74 Zustandsmarken im Tray-Symbol (Zahl-Pille, Zustandspunkt) mit Maillets Maßen vergleichen und angleichen, falls sie abweichen (Regeln in `../../kit/docs/GESTALTUNG.md` §8).
 - [ ] T75 Erster Start: einmaliger Hinweis mit Angebot des Autostarts und Verweis auf eine Tastenübersicht in den Einstellungen (Entscheidung 2026-12-19, `desktop/docs/KONZEPT.md` §8 verspricht das Angebot). Nur beim ersten Start, danach nie wieder; die Bestätigung wird je Gerät gemerkt wie beim Hinweis auf die Konfliktkopie.
 - [ ] T76 Sicherung zurückholen und exportieren: Auswahl der Tagessicherungen (`backups/`, D69) in den Einstellungen, dazu `tasqlet export --markdown` (Roadmap 3.3).
 - [ ] T77 Erledigtes bearbeiten und löschen: Die Suche bietet nur „Wieder öffnen“; der Arbeitsbereich kann Erledigtes zeigen (`ElaborateView.svelte`), hat aber keinen Einstieg.

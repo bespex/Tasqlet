@@ -263,7 +263,7 @@ sofort nach. Auf den Erfolg folgt ohne Atempause die nächste Forderung, und Zie
   ihn, solange man will.
 - **Nie blockierend:** Der Zustand wechselt sofort im Core. Jede Taste und jeder Klick beendet die Abfolge und
   zeigt den Endzustand. Die Schnelleingabe nimmt währenddessen Text an.
-- **Tray:** Das Symbol zeigt etwa zwei Sekunden den grünen Punkt („fertig“, `../../../GESTALTUNG.md` §8), dann wieder
+- **Tray:** Das Symbol zeigt etwa zwei Sekunden den grünen Punkt („fertig“, `../../../../kit/docs/GESTALTUNG.md` §8), dann wieder
   die Zahl, um eins kleiner.
 - **Kein Ton**, auch nicht einstellbar: Tasqlet liegt im Büro im Tray.
 - **Rückgängig** holt die Karte von rechts zurück.
