@@ -1,27 +1,26 @@
-//! One running Tasqlet per data folder, reachable over a Unix socket (pattern of CodeDeck's hub).
-//!
-//! The first start takes a lock file and listens on a socket next to it, both in
-//! `$XDG_RUNTIME_DIR/tasqlet/`, named after the data folder. A second start finds the lock taken
-//! and hands its request to the first one instead: `tasqlet --toggle` shows or hides the popover,
-//! plain `tasqlet` shows it. This is what a desktop binds to a key where programs cannot hold
-//! global shortcuts (Wayland, D10). The command line (plan 2.5) sends its commands the same way
-//! and gets the text to print back.
+//! One running Tasqlet per data folder, reachable over its socket (`bespex-spexlet` of the kit, format
+//! in its `docs/interop.md`). A second start hands its request to the first one: `tasqlet --toggle`
+//! shows or hides the popover, plain `tasqlet` shows it. This is what a desktop binds to a key where
+//! programs cannot hold global shortcuts (Wayland, D10). The command line (plan 2.5) sends its commands
+//! the same way and gets the text to print back; Spex asks for the tools ([`crate::ai`]).
 
-use std::fs::{self, File, OpenOptions, TryLockError};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::{self, Read, Write};
-use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
-use std::os::unix::net::{UnixListener, UnixStream};
+use std::os::unix::fs::MetadataExt;
+use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use bespex_spexlet::{Start, instance, place};
 use serde::{Deserialize, Serialize};
-use tasqlet_core::ai::Tool;
+use serde_json::Value;
 use tasqlet_core::cli::Command;
 
+const PATIENCE: Duration = Duration::from_secs(5);
+
 /// A request to the running instance.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase", tag = "cmd")]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", tag = "cmd")]
 pub enum Request {
     /// Show the popover (plain second start).
     Show,
@@ -29,229 +28,199 @@ pub enum Request {
     Toggle,
     /// A command of the command line; the answer is the text to print.
     Run { command: Command },
-    /// A tool call of the AI assistant (`tasqlet mcp`); the answer is an `ai::Answer` as JSON.
-    Ai { tool: Tool },
+    /// What Tasqlet offers its siblings.
+    Tools,
+    /// Call one of these tools.
+    Call {
+        name: String,
+        #[serde(default)]
+        arguments: Value,
+    },
 }
 
-/// The answer on the socket.
-#[derive(Debug, Serialize, Deserialize)]
-struct Reply {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    out: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    error: Option<String>,
+/// Where the Tasqlet of a data folder is reached, and where versions up to 0.9 were.
+pub struct Places {
+    socket: PathBuf,
+    old: PathBuf,
 }
 
-/// Outcome of [`claim`].
-pub enum Start {
+/// Locks and socket of the running Tasqlet; dropping it gives them free.
+pub struct Instance {
+    now: instance::Instance,
+    _old: Option<instance::Instance>,
+}
+
+/// Outcome of [`Places::claim`].
+pub enum Claim {
     /// This is the only instance; keep the value alive as long as the app runs.
     First(Instance),
-    /// Another instance runs already.
+    /// Another instance runs already: [`Places::ask`] it.
     Running,
+    /// One from before an update still runs ([`Places::ask_old`]). Never work next to it: two on the
+    /// same data would overwrite each other.
+    OldRunning,
 }
 
-/// The lock and socket of the running instance. Dropping it removes the socket.
-pub struct Instance {
-    _lock: File,
-    socket: PathBuf,
-}
-
-/// Where lock and socket live: `$XDG_RUNTIME_DIR/tasqlet`, else a private folder in the temp dir.
-pub fn runtime_dir() -> PathBuf {
-    match std::env::var_os("XDG_RUNTIME_DIR") {
-        Some(dir) if !dir.is_empty() => PathBuf::from(dir).join("tasqlet"),
-        _ => std::env::temp_dir().join(format!("tasqlet-{}", uid())),
-    }
-}
-
-/// The owner of our own process folder is our user id; no libc needed for it.
-fn uid() -> u32 {
-    fs::metadata("/proc/self").map_or(0, |m| m.uid())
-}
-
-/// Lock and socket names for a data folder, so instances on different folders (tests,
-/// development with `TASQLET_DATA_DIR`) do not get in each other's way.
-pub fn key(data_dir: &Path) -> String {
-    let mut h = DefaultHasher::new();
-    data_dir.hash(&mut h);
-    format!("{:016x}", h.finish())
-}
-
-/// The socket of the instance for `key`; it exists while that instance listens.
-pub fn socket(dir: &Path, key: &str) -> PathBuf {
-    dir.join(format!("{key}.sock"))
-}
-
-/// Try to become the instance for `key`.
-pub fn claim(dir: &Path, key: &str) -> io::Result<Start> {
-    fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(dir)?;
-    fs::set_permissions(dir, fs::Permissions::from_mode(0o700))?;
-    let lock = OpenOptions::new()
-        .create(true)
-        .truncate(false)
-        .write(true)
-        .open(dir.join(format!("{key}.lock")))?;
-    match lock.try_lock() {
-        Ok(()) => Ok(Start::First(Instance {
-            _lock: lock,
-            socket: socket(dir, key),
-        })),
-        Err(TryLockError::WouldBlock) => Ok(Start::Running),
-        Err(TryLockError::Error(e)) => Err(e),
-    }
-}
-
-impl Instance {
-    /// Answer requests from now on; `handle` runs on a background thread.
-    pub fn listen(
-        &self,
-        handle: impl Fn(Request) -> Result<String, String> + Send + Sync + 'static,
-    ) -> io::Result<()> {
-        // Left over from a crash; the lock says it is ours now.
-        let _ = fs::remove_file(&self.socket);
-        let listener = UnixListener::bind(&self.socket)?;
-        fs::set_permissions(&self.socket, fs::Permissions::from_mode(0o600))?;
-        std::thread::Builder::new()
-            .name("tasqlet-instance".into())
-            .spawn(move || {
-                for stream in listener.incoming().flatten() {
-                    serve(stream, &handle);
-                }
-            })?;
-        Ok(())
-    }
-}
-
-impl Drop for Instance {
-    fn drop(&mut self) {
-        let _ = fs::remove_file(&self.socket);
-    }
-}
-
-fn serve(mut stream: UnixStream, handle: &impl Fn(Request) -> Result<String, String>) {
-    let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
-    let mut text = String::new();
-    if (&mut stream)
-        .take(64 * 1024)
-        .read_to_string(&mut text)
-        .is_err()
-    {
-        return;
-    }
-    let reply = match serde_json::from_str::<Request>(&text) {
-        Ok(request) => match handle(request) {
-            Ok(out) => Reply {
-                out: Some(out),
-                error: None,
-            },
-            Err(e) => Reply {
-                out: None,
-                error: Some(e),
-            },
-        },
-        Err(_) => Reply {
-            out: None,
-            error: Some("unknown request (is the running Tasqlet older?)".into()),
-        },
-    };
-    let _ = stream.write_all(serde_json::to_string(&reply).unwrap_or_default().as_bytes());
-}
-
-/// Hand a request to the running instance and return its answer: the text to print, or what went
-/// wrong (`Ok(Err(…))`). It may still be starting, so a missing socket is retried for a moment.
-pub fn send(dir: &Path, key: &str, request: &Request) -> io::Result<Result<String, String>> {
-    let socket = socket(dir, key);
-    let mut last = None;
-    for _ in 0..20 {
-        match UnixStream::connect(&socket) {
-            Ok(mut stream) => {
-                stream.set_read_timeout(Some(Duration::from_secs(5)))?;
-                stream.write_all(serde_json::to_string(request)?.as_bytes())?;
-                stream.shutdown(std::net::Shutdown::Write)?;
-                let mut answer = String::new();
-                stream.read_to_string(&mut answer)?;
-                let reply: Reply = serde_json::from_str(&answer).map_err(io::Error::other)?;
-                return Ok(match reply.error {
-                    Some(e) => Err(e),
-                    None => Ok(reply.out.unwrap_or_default()),
-                });
+impl Places {
+    /// `own`: the data folder is not the usual one (tests, development).
+    pub fn new(data: &Path, own: bool) -> Self {
+        let old = match std::env::var_os("XDG_RUNTIME_DIR").filter(|d| !d.is_empty()) {
+            Some(dir) => PathBuf::from(dir).join("tasqlet"),
+            None => {
+                let uid = std::fs::metadata("/proc/self").map_or(0, |m| m.uid());
+                std::env::temp_dir().join(format!("tasqlet-{uid}"))
             }
-            Err(e) => {
-                last = Some(e);
-                std::thread::sleep(Duration::from_millis(100));
-            }
+        };
+        let mut h = DefaultHasher::new();
+        data.hash(&mut h);
+        Self {
+            socket: place::socket("tasqlet", own.then_some(data)),
+            old: old.join(format!("{:016x}.sock", h.finish())),
         }
     }
-    Err(last.unwrap_or_else(|| io::Error::other("no running instance")))
+
+    #[cfg(test)]
+    pub fn in_folder(dir: &Path) -> Self {
+        Self {
+            socket: dir.join("bespex/tasqlet.sock"),
+            old: dir.join("tasqlet/0.sock"),
+        }
+    }
+
+    /// Try to be the running Tasqlet.
+    pub fn claim(&self) -> io::Result<Claim> {
+        let Start::First(now) = instance::claim(&self.socket)? else {
+            return Ok(Claim::Running);
+        };
+        let old = match instance::claim(&self.old) {
+            Ok(Start::First(old)) => Some(old),
+            Ok(Start::Running) => return Ok(Claim::OldRunning),
+            Err(e) => {
+                eprintln!("tasqlet: cannot check for an older running version: {e}");
+                None
+            }
+        };
+        Ok(Claim::First(Instance { now, _old: old }))
+    }
+
+    /// Whether one answers. A lock without a socket is held by the command line or a starting app.
+    pub fn listens(&self) -> bool {
+        self.socket.exists()
+    }
+
+    /// Ask the running instance; it may still be starting.
+    pub fn ask(&self, request: &Request) -> Result<Value, String> {
+        instance::ask(&self.socket, request, Duration::from_secs(2), PATIENCE)
+            .map_err(|e| format!("the running instance does not answer: {e}"))?
+            .map_err(|e| e.to_string())
+    }
+
+    /// Ask a version up to 0.9. It knew showing, hiding and the commands in the same words, read until
+    /// the end of the request and answered `{"out": …}` or `{"error": …}`.
+    pub fn ask_old(&self, request: &impl Serialize) -> Result<Value, String> {
+        let talk = || -> io::Result<Value> {
+            let mut stream = UnixStream::connect(&self.old)?;
+            stream.set_read_timeout(Some(PATIENCE))?;
+            stream.write_all(serde_json::to_string(request)?.as_bytes())?;
+            stream.shutdown(std::net::Shutdown::Write)?;
+            let mut answer = String::new();
+            stream.read_to_string(&mut answer)?;
+            Ok(serde_json::from_str(&answer)?)
+        };
+        let mut reply = talk().map_err(|e| format!("the running instance does not answer: {e}"))?;
+        match reply["error"].as_str() {
+            Some(e) => Err(e.into()),
+            None => Ok(reply["out"].take()),
+        }
+    }
+}
+
+impl std::ops::Deref for Instance {
+    type Target = instance::Instance;
+    fn deref(&self) -> &Self::Target {
+        &self.now
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::mpsc;
+    use serde_json::json;
+    use std::os::unix::net::UnixListener;
 
     #[test]
-    fn second_start_hands_its_request_to_the_first() {
+    fn a_second_start_reaches_the_first() {
         let dir = tempfile::tempdir().unwrap();
-        let key = key(Path::new("/some/data"));
-        let Start::First(instance) = claim(dir.path(), &key).unwrap() else {
-            panic!("first claim must succeed");
+        let places = Places::in_folder(dir.path());
+        let Claim::First(first) = places.claim().unwrap() else {
+            panic!("nobody else runs");
         };
-        let (tx, rx) = mpsc::channel();
-        let tx = std::sync::Mutex::new(tx);
-        instance
-            .listen(move |r| {
-                let answer = match &r {
-                    Request::Run { .. } => Err("no store here".to_string()),
-                    _ => Ok("fine".to_string()),
-                };
-                tx.lock().unwrap().send(r).unwrap();
-                answer
+        assert!(!places.listens());
+        first
+            .listen(|r: Request, _| match r {
+                Request::Run { .. } => Err(bespex_spexlet::Failure::new("refused", "no store")),
+                other => Ok(serde_json::to_value(other).unwrap()),
             })
             .unwrap();
-
-        assert!(matches!(claim(dir.path(), &key).unwrap(), Start::Running));
+        assert!(places.listens());
+        assert!(matches!(places.claim().unwrap(), Claim::Running));
+        assert_eq!(places.ask(&Request::Toggle), Ok(json!({ "cmd": "toggle" })));
+        let command = Command::Current { json: false };
         assert_eq!(
-            send(dir.path(), &key, &Request::Toggle).unwrap(),
-            Ok("fine".into())
+            places.ask(&Request::Run { command }),
+            Err("no store".into())
         );
-        send(dir.path(), &key, &Request::Show).unwrap().unwrap();
-        let run = Request::Run {
-            command: Command::Current { json: false },
+        drop(first);
+        assert!(matches!(places.claim().unwrap(), Claim::First(_)));
+    }
+
+    #[test]
+    fn a_running_older_version_keeps_the_data_to_itself() {
+        let dir = tempfile::tempdir().unwrap();
+        let places = Places::in_folder(dir.path());
+        let Start::First(old) = instance::claim(&places.old).unwrap() else {
+            panic!("nobody else runs");
         };
+        let listener = UnixListener::bind(&places.old).unwrap();
+        let heard = std::thread::spawn(move || {
+            let mut heard = vec![];
+            for answer in [r#"{"out":"Added"}"#, r#"{"error":"no"}"#] {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut text = String::new();
+                stream.read_to_string(&mut text).unwrap();
+                stream.write_all(answer.as_bytes()).unwrap();
+                heard.push(text);
+            }
+            heard
+        });
+        assert!(matches!(places.claim().unwrap(), Claim::OldRunning));
+        let command = Command::Current { json: true };
         assert_eq!(
-            send(dir.path(), &key, &run).unwrap(),
-            Err("no store here".into())
+            places.ask_old(&Request::Run { command }),
+            Ok(json!("Added"))
         );
+        assert_eq!(places.ask_old(&Request::Toggle), Err("no".into()));
+        let heard = heard.join().unwrap();
         assert_eq!(
-            rx.recv_timeout(Duration::from_secs(2)).unwrap(),
-            Request::Toggle
+            heard[0],
+            r#"{"cmd":"run","command":{"do":"current","json":true}}"#
         );
-        assert_eq!(
-            rx.recv_timeout(Duration::from_secs(2)).unwrap(),
-            Request::Show
-        );
-        assert_eq!(rx.recv_timeout(Duration::from_secs(2)).unwrap(), run);
-
-        drop(instance);
-        assert!(!dir.path().join(format!("{key}.sock")).exists());
-        assert!(matches!(claim(dir.path(), &key).unwrap(), Start::First(_)));
+        assert_eq!(heard[1], r#"{"cmd":"toggle"}"#);
+        drop(old);
+        assert!(matches!(places.claim().unwrap(), Claim::First(_)));
     }
 
     #[test]
-    fn different_data_folders_get_different_keys() {
-        assert_ne!(key(Path::new("/a")), key(Path::new("/b")));
-        assert_eq!(key(Path::new("/a")), key(Path::new("/a")));
-    }
-
-    #[test]
-    fn requests_have_a_small_wire_format() {
-        assert_eq!(
-            serde_json::to_string(&Request::Toggle).unwrap(),
-            r#"{"cmd":"toggle"}"#
-        );
+    fn requests_are_those_of_the_family() {
+        use bespex_spexlet::tools::Request as Family;
+        let call = Family::Call {
+            name: "read_tasks".into(),
+            arguments: json!({ "ids": [] }),
+        };
+        for request in [Family::Tools, call] {
+            let sent = serde_json::to_value(&request).unwrap();
+            let ours: Request = serde_json::from_value(sent.clone()).unwrap();
+            assert_eq!(serde_json::to_value(ours).unwrap(), sent);
+        }
     }
 }

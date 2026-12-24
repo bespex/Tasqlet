@@ -190,7 +190,7 @@ Zeile Arbeitsmittel.
 | `Strg+V` ins offene Popover | Über einer Aufgabe (überfahren oder ausgewählt): Link oder Pfad wird angehängt. Ohne Ziel kommt der Inhalt in die Schnelleingabe. Hat ein Textfeld den Fokus, wird normal eingefügt. | MVP 1 |
 | Globaler Hotkey | Öffnet das Popover mit fokussierter Eingabe (`tasqlet --toggle`) | MVP 1 |
 | Ablegen | Dateien und Links aus Dateimanager oder Browser auf eine Aufgabe im Popover ziehen; das 📌 in der Kopfzeile hält das Popover dafür offen. Auf eine freie Stelle: in die Schnelleingabe (D37) | MVP 2 |
-| CLI | `tasqlet add "…" [--now|--focus|--idea] [--link URL]` (ohne Option ans Ende des Fokus), `open [n]`, `current`, `list` (D37) | MVP 2 |
+| CLI | `tasqlet add "…" [--now|--focus|--idea] [--link URL [--name NAME]] [--plain]` (ohne Option ans Ende des Fokus; `--plain` nimmt den Text wörtlich als Titel, D76), `open [n]`, `current`, `list` (D37) | MVP 2 |
 | Markierung übernehmen | `tasqlet capture`: markierter Text kommt in die Schnelleingabe (Enter bestätigt), eine markierte URL oder ein Pfad an die aktuelle Aufgabe | MVP 3 |
 
 ### 3.3 KI-Assistenten über MCP
@@ -411,7 +411,7 @@ sie ab. Ein Thema darf jede Rolle direkt setzen. Auf invertierten Flächen erhal
 | Tray | `ksni` (StatusNotifierItem): Symbol mit Zahl, Punkt oder Tasse, Tooltip, dynamisches Menü |
 | Frontend | Svelte 5 + TypeScript + Vite, Notiz als `<textarea>`, Sortieren mit eigener Pointer-Logik |
 | Speicher | `serde_json`, `tempfile`, `notify` |
-| Einzelinstanz & CLI | Unix-Socket in `$XDG_RUNTIME_DIR` (Muster CodeDeck-Hub). Läuft die App nicht, schreibt die CLI direkt in die Datei (`flock`) |
+| Einzelinstanz & CLI | Unix-Socket `$XDG_RUNTIME_DIR/bespex/tasqlet.sock` (Kit, `bespex-spexlet`). Läuft die App nicht, schreibt die CLI direkt in die Datei (`flock`) |
 | MCP-Server | `tasqlet mcp` (stdio) mit `rmcp`, nutzt denselben Socket bzw. dieselbe Datei wie die CLI |
 | Öffnen | `xdg-open` (`tauri-plugin-opener`) |
 | i18n | Deutsch und Englisch |
@@ -432,8 +432,8 @@ Der Speicherverbrauch wird früh gemessen.
 ## 10. Abgrenzung
 
 - **Maillet** verwaltet eingehende Mails und hält die Inbox leer. Braucht eine Mail mehr, übergibt
-  Maillet sie an Tasqlet: Betreff als Titel, die Mail als `.eml` oder Link als Arbeitsmittel
-  (`tasqlet add --link`).
+  Maillet sie an Tasqlet: Betreff als Titel, die Mail als Link `mid:<Message-ID>` mit dem Absender
+  als Namen; ein Klick darauf öffnet sie in Maillet (D76).
 - **HatRack** wechselt ganze Arbeitskontexte (Makro-Ebene). Tasqlet ist die Mikro-Ebene: nächster
   Schritt, Checkliste, Gedanken. Eine Kopplung über `tags` spielt vorerst keine Rolle.
 - **KI-Assistenten** prüfen und ergänzen Aufgaben über den MCP-Server (3.3), entscheiden aber nicht,

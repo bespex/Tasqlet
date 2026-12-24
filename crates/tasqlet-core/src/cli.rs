@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::jira::JiraProjects;
 use crate::model::{Id, Item, NewResource, State, Target};
-use crate::quick::parse_with;
+use crate::quick::{QuickEntry, parse_with};
 use crate::resources::{classify, normalize, ranked};
 use crate::{Action, Session};
 
@@ -32,6 +32,13 @@ pub enum Command {
         text: String,
         place: Place,
         links: Vec<String>,
+        /// The own names of `links`, in the same order; an empty one stands for none.
+        #[serde(default)]
+        labels: Vec<String>,
+        /// The text is the title as it stands: words of others (the subject of a mail) set no date
+        /// and add no links.
+        #[serde(default)]
+        plain: bool,
     },
     /// Open the resource with this digit of the current task, or all of them.
     Open { digit: Option<u8> },
@@ -61,9 +68,10 @@ pub const USAGE: &str = "\
 Usage:
   tasqlet                       start Tasqlet in the tray, or show its popover
   tasqlet --toggle              show or hide the popover (for a desktop key)
-  tasqlet add TEXT… [--now|--focus|--idea] [--link URL|PATH]…
+  tasqlet add TEXT… [--now|--focus|--idea] [--link URL|PATH [--name NAME]]… [--plain]
                                 capture an entry (default: end of the focus list);
-                                TEXT is read like the quick entry: !date, links
+                                TEXT is read like the quick entry: !date, links;
+                                with --plain it is the title as it stands
   tasqlet open [N]              open resource N (Alt+N) of the current task, or all
   tasqlet current [--json]      the current task and its resources
   tasqlet list [--state S] [--json]
@@ -105,7 +113,7 @@ pub fn parse_args(args: &[String]) -> Result<Parsed, String> {
             json = true;
         } else if let Some((name, value)) = a.split_once('=') {
             flags.push((name, Some(value)));
-        } else if matches!(a, "--link" | "--state") {
+        } else if matches!(a, "--link" | "--name" | "--state") {
             let value = rest.get(i + 1).ok_or(format!("{a} needs a value"))?;
             flags.push((a, Some(value.as_str())));
             i += 1;
@@ -124,6 +132,8 @@ pub fn parse_args(args: &[String]) -> Result<Parsed, String> {
         "add" => {
             let mut place = None;
             let mut links = Vec::new();
+            let mut labels: Vec<String> = Vec::new();
+            let mut plain = false;
             for (flag, value) in flags {
                 let p = match flag {
                     "--now" => Place::Now,
@@ -132,6 +142,18 @@ pub fn parse_args(args: &[String]) -> Result<Parsed, String> {
                     "--idea" => Place::Idea,
                     "--link" => {
                         links.push(value.unwrap_or_default().to_string());
+                        labels.push(String::new());
+                        continue;
+                    }
+                    "--name" => {
+                        *labels
+                            .last_mut()
+                            .ok_or("--name follows the --link it names")? =
+                            value.unwrap_or_default().trim().to_string();
+                        continue;
+                    }
+                    "--plain" => {
+                        plain = true;
                         continue;
                     }
                     f => return unknown(f),
@@ -151,6 +173,8 @@ pub fn parse_args(args: &[String]) -> Result<Parsed, String> {
                 text,
                 place: place.unwrap_or_default(),
                 links,
+                labels,
+                plain,
             }))
         }
         "open" => {
@@ -251,16 +275,29 @@ pub fn run(
     let store = session.store();
     let current = store.list(State::Focus).first().map(|it| (*it).clone());
     match command {
-        Command::Add { text, place, links } => {
-            let mut entry = parse_with(text, today, jira);
-            for link in links {
+        Command::Add {
+            text,
+            place,
+            links,
+            labels,
+            plain,
+        } => {
+            let mut entry = if *plain {
+                QuickEntry {
+                    title: text.split_whitespace().collect::<Vec<_>>().join(" "),
+                    ..QuickEntry::default()
+                }
+            } else {
+                parse_with(text, today, jira)
+            };
+            for (n, link) in links.iter().enumerate() {
                 let target = normalize(link);
                 let kind = classify(&target).ok_or(format!("not a link or path: {link}"))?;
                 if !entry.resources.iter().any(|r| r.target == target) {
                     entry.resources.push(NewResource {
                         kind,
                         target,
-                        label: None,
+                        label: labels.get(n).filter(|l| !l.is_empty()).cloned(),
                     });
                 }
             }
@@ -436,6 +473,8 @@ mod tests {
                 text: "Fix the build".into(),
                 place: Place::Now,
                 links: vec!["https://ci.example.com/1".into()],
+                labels: vec![String::new()],
+                plain: false,
             })
         );
         assert_eq!(
@@ -444,6 +483,8 @@ mod tests {
                 text: "--weird title".into(),
                 place: Place::Focus,
                 links: vec![],
+                labels: vec![],
+                plain: false,
             })
         );
         assert_eq!(
@@ -503,6 +544,8 @@ mod tests {
             text: "Read".into(),
             place: Place::Focus,
             links: vec!["/home/me/Mein Bericht.pdf".into()],
+            labels: vec![],
+            plain: false,
         };
         run(&mut s, &JiraProjects::default(), &cmd, today(), now()).unwrap();
         let it = s.store().list(State::Focus)[0].clone();
@@ -511,8 +554,42 @@ mod tests {
             text: "x".into(),
             place: Place::Focus,
             links: vec!["no link".into()],
+            labels: vec![],
+            plain: false,
         };
         assert!(run(&mut s, &JiraProjects::default(), &bad, today(), now()).is_err());
+    }
+
+    #[test]
+    fn a_mail_becomes_a_task_with_its_subject_as_it_stands() {
+        let line = |words: &[&str]| words.iter().map(|w| w.to_string()).collect::<Vec<_>>();
+        let mut s = Session::new(Store::new());
+        let subject = "--now Bis !morgen: https://example.com/x prüfen";
+        let Parsed::Run(cmd) = parse_args(&line(&[
+            "add",
+            "--plain",
+            "--link",
+            "mid:a%2Fb@example.org",
+            "--name",
+            "Mail von Anna Beispiel",
+            "--",
+            subject,
+        ]))
+        .unwrap() else {
+            panic!("not a command")
+        };
+        let out = run(&mut s, &JiraProjects::default(), &cmd, today(), now()).unwrap();
+        assert!(out.learn.is_empty());
+        let it = s.store().list(State::Focus)[0].clone();
+        assert_eq!((it.title.as_str(), it.date), (subject, None));
+        assert_eq!(it.resources.len(), 1);
+        assert_eq!(it.resources[0].kind, crate::ResourceType::Mail);
+        assert_eq!(it.resources[0].target, "mid:a%2Fb@example.org");
+        assert_eq!(it.resources[0].shown_label(), "Mail von Anna Beispiel");
+        assert!(parse_args(&line(&["add", "x", "--name", "y"])).is_err());
+        // A command written by an earlier version still reads.
+        let old = r#"{"do":"add","text":"x","place":"focus","links":[]}"#;
+        assert!(serde_json::from_str::<Command>(old).is_ok());
     }
 
     #[test]

@@ -78,7 +78,7 @@ pub fn file_uri_path(target: &str) -> Option<String> {
 /// | `https://github.com/o/repo/pull/42` | `PR #42` |
 /// | `https://github.com/o/repo/issues/12` | `repo#12` |
 /// | other link | host without `www.` |
-/// | `~/Mail/rechnung.eml`, `mailto:a@b.de`, `mid:x` | `Mail: rechnung`, `Mail: a@b.de`, `Mail: x` |
+/// | `~/Mail/rechnung.eml`, `mailto:a@b.de`, `mid:x` | `Mail: rechnung`, `Mail: a@b.de`, `Mail` |
 /// | file or folder | its name |
 pub fn smart_label(target: &str) -> String {
     let target = target.trim();
@@ -188,7 +188,8 @@ fn mail_label(target: &str) -> String {
         let address = &target["mailto:".len()..];
         address.split('?').next().unwrap_or(address)
     } else if lower.starts_with("mid:") {
-        &target["mid:".len()..]
+        // A Message-ID says nothing to a person.
+        return "Mail".into();
     } else {
         let name = file_name(target);
         &name[..name.len() - ".eml".len().min(name.len())]
@@ -258,10 +259,7 @@ mod tests {
                 "mailto:ops@example.com?subject=Webhook",
                 "Mail: ops@example.com",
             ),
-            (
-                "mid:abc123@mail.example.com",
-                "Mail: abc123@mail.example.com",
-            ),
+            ("mid:abc123@mail.example.com", "Mail"),
         ];
         for (target, label) in cases {
             assert_eq!(smart_label(target), label, "{target}");

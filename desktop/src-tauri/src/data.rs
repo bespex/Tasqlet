@@ -49,6 +49,11 @@ pub fn data_dir() -> PathBuf {
     storage::default_dir().unwrap_or_else(|| PathBuf::from(".tasqlet"))
 }
 
+/// Whether `$TASQLET_DATA_DIR` names another folder than the usual one (tests, development).
+pub fn own_data_dir() -> bool {
+    std::env::var_os("TASQLET_DATA_DIR").is_some_and(|d| !d.is_empty())
+}
+
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }

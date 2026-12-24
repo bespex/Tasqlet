@@ -116,6 +116,8 @@ mod tests {
             text: "From a script".into(),
             place: Place::Focus,
             links: vec!["https://ci.example.com/42".into()],
+            labels: vec![],
+            plain: false,
         };
         assert_eq!(
             run_direct(dir.path(), &add).unwrap(),
@@ -138,6 +140,8 @@ mod tests {
             text: "x".into(),
             place: Place::Focus,
             links: vec![],
+            labels: vec![],
+            plain: false,
         };
         assert!(run_direct(dir.path(), &add).is_err());
         assert_eq!(

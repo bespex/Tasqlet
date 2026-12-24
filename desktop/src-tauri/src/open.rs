@@ -24,16 +24,35 @@ fn target_for_open(target: &str) -> Result<String, String> {
     })
 }
 
-/// Start `xdg-open` detached; a thread reaps it so no zombie stays behind.
+/// Which program opens it: a mail by its Message-ID (`mid:`) Maillet, if it is there, because that is
+/// where such links come from and another mail program may hold the scheme; else the desktop decides.
+fn program_for(target: &str, maillet: bool) -> &'static str {
+    let mid = target
+        .get(..4)
+        .is_some_and(|s| s.eq_ignore_ascii_case("mid:"));
+    if mid && maillet {
+        "maillet"
+    } else {
+        "xdg-open"
+    }
+}
+
+fn has_maillet() -> bool {
+    std::env::var_os("PATH")
+        .is_some_and(|path| std::env::split_paths(&path).any(|d| d.join("maillet").is_file()))
+}
+
+/// Start the program detached; a thread reaps it so no zombie stays behind.
 fn launch(target: &str) -> Result<(), String> {
     let target = target_for_open(target)?;
-    let mut child = Command::new("xdg-open")
+    let program = program_for(&target, has_maillet());
+    let mut child = Command::new(program)
         .arg(&target)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|e| format!("xdg-open: {e}"))?;
+        .map_err(|e| format!("{program}: {e}"))?;
     std::thread::spawn(move || {
         let _ = child.wait();
     });
@@ -100,6 +119,14 @@ pub fn open_all(app: AppHandle, id: Id) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_mail_opens_in_maillet_if_it_is_there() {
+        assert_eq!(program_for("mid:a@example.org", true), "maillet");
+        assert_eq!(program_for("mid:a@example.org", false), "xdg-open");
+        assert_eq!(program_for("mailto:a@example.org", true), "xdg-open");
+        assert_eq!(program_for("/ä", true), "xdg-open");
+    }
 
     #[test]
     fn expands_the_home_folder_and_refuses_options() {

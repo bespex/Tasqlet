@@ -17,7 +17,6 @@ mod hotkey;
 mod i18n;
 mod instance;
 mod marq;
-mod mcp;
 mod moved;
 mod open;
 mod platform;
@@ -33,7 +32,8 @@ mod updates;
 
 use std::sync::Mutex;
 
-use instance::{Request, Start};
+use bespex_spexlet::Failure;
+use instance::{Claim, Request};
 use serde_json::Value;
 use tasqlet_core::cli::Parsed;
 use tauri::{AppHandle, Manager, RunEvent};
@@ -73,8 +73,8 @@ pub fn run() {
         }
         Ok(Parsed::Mcp { spex }) => {
             let data_dir = data::data_dir();
-            let (runtime, key) = (instance::runtime_dir(), instance::key(&data_dir));
-            if let Err(e) = ai::serve(runtime, key, data_dir, spex) {
+            let places = instance::Places::new(&data_dir, data::own_data_dir());
+            if let Err(e) = ai::serve(places, data_dir, spex) {
                 eprintln!("tasqlet: {e}");
                 std::process::exit(1);
             }
@@ -86,14 +86,14 @@ pub fn run() {
         }
     };
     let data_dir = data::data_dir();
-    let (runtime, key) = (instance::runtime_dir(), instance::key(&data_dir));
-    let claimed = instance::claim(&runtime, &key);
+    let places = instance::Places::new(&data_dir, data::own_data_dir());
+    let claimed = places.claim();
     if let Request::Run { command } = &request {
+        let text = |out: Value| out.as_str().unwrap_or_default().to_string();
         // The command line: in the running app, else on the files while holding the lock.
         let answer = match &claimed {
-            Ok(Start::Running) => instance::send(&runtime, &key, &request)
-                .map_err(|e| format!("the running instance does not answer: {e}"))
-                .and_then(|answer| answer),
+            Ok(Claim::Running) => places.ask(&request).map(text),
+            Ok(Claim::OldRunning) => places.ask_old(&request).map(text),
             _ => cli::run_direct(&data_dir, command),
         };
         match answer {
@@ -106,12 +106,14 @@ pub fn run() {
         return;
     }
     let instance = match claimed {
-        Ok(Start::First(instance)) => Some(instance),
-        Ok(Start::Running) => {
-            if let Err(e) = instance::send(&runtime, &key, &request)
-                .and_then(|a| a.map_err(std::io::Error::other))
-            {
-                eprintln!("tasqlet: the running instance does not answer: {e}");
+        Ok(Claim::First(instance)) => Some(instance),
+        Ok(running) => {
+            let answer = match running {
+                Claim::OldRunning => places.ask_old(&request),
+                _ => places.ask(&request),
+            };
+            if let Err(e) = answer {
+                eprintln!("tasqlet: {e}");
                 std::process::exit(1);
             }
             return;
@@ -201,19 +203,22 @@ pub fn run() {
             sync_run::start(&handle);
             if let Some(instance) = &instance {
                 let handle = handle.clone();
-                instance.listen(move |request| {
+                instance.listen(move |request, _| {
                     let app = handle.clone();
                     // Showing a window waits for the main thread: not on the socket's thread.
                     match request {
-                        Request::Run { command } => cli::run_in_app(&app, &command),
-                        Request::Ai { tool } => ai::run_in_app(&app, &tool),
+                        Request::Run { command } => cli::run_in_app(&app, &command)
+                            .map(Value::from)
+                            .map_err(|e| Failure::new("refused", e)),
+                        Request::Tools => Ok(bespex_spexlet::tools::list(&ai::TOOLS)),
+                        Request::Call { name, arguments } => ai::answer(&app, &name, arguments),
                         Request::Show => {
                             let _ = handle.run_on_main_thread(move || popover::show(&app, None));
-                            Ok(String::new())
+                            Ok(Value::Null)
                         }
                         Request::Toggle => {
                             let _ = handle.run_on_main_thread(move || popover::toggle_by_key(&app));
-                            Ok(String::new())
+                            Ok(Value::Null)
                         }
                     }
                 })?;

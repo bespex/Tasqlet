@@ -29,6 +29,7 @@ Pin the popover (pin icon) so it stays open while you drag.
 ```sh
 tasqlet add "Check the build !fri" --link https://ci.example.com/42   # end of the focus list
 tasqlet add "Simplify the onboarding" --idea                          # also --now
+tasqlet add "Offer: 2 open points" --plain --link mid:a@example.org --name "Mail from Anna"   # the title as it stands
 tasqlet current [--json]          # the current task and its resources
 tasqlet list [--state focus|idea|done] [--json]
 tasqlet open [N]                  # resource N of the current task, or all
