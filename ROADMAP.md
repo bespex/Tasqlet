@@ -4,7 +4,7 @@
 
 Ziel: Tasqlet ist ein alltagstaugliches Fokus- und Notiz-Werkzeug, mit denselben Aufgaben und Ideen im Linux-Tray und auf dem Handy.
 
-Stand: 2026-12-22
+Stand: 2026-12-24
 
 Etappen mit Zahlen (0.1 bis 3.4) gehören zum Desktop, Etappen E… zu Android. Die Kürzel bleiben.
 
@@ -219,11 +219,23 @@ Prüfung: Export erzeugt lesbares Markdown, AUR-Paket installiert, Flatpak-Entsc
 ## 3.4: Übergabe aus Maillet
 Status: offen
 Ziel: Eine Mail aus Maillet wird zur Aufgabe in Tasqlet (Konzept 10).
-Voraussetzung: 2.5 (CLI), Kit K7 (`../../kit/docs/interop.md`)
+Voraussetzung: 2.5 (CLI)
 
-- [ ] Maillet: „An Tasqlet“ ruft `tasqlet add "<Betreff>" --link <eml>` auf (Änderung in `../Maillet/desktop`). HatRack spielt vorerst keine Rolle.
+- [ ] Maillet: *Weitergeben* › *Als Aufgabe* ruft `tasqlet add "<Betreff>" --link mid:<Message-ID>` auf (dort P23, T177 und T178). HatRack spielt vorerst keine Rolle.
+- [ ] T89 Mail aus Maillet als Arbeitsmittel lesbar zeigen
 
-Prüfung: Eine Mail aus Maillet erscheint als Aufgabe mit Betreff als Titel und der Mail als Chip.
+Prüfung: Eine Mail aus Maillet erscheint als Aufgabe mit Betreff als Titel und der Mail als Chip; ein Klick öffnet sie in Maillet.
+
+## 3.5: Verbinden mit Daylet, Maillet und Spex
+Status: offen
+Ziel: Aufgaben kennen den Termin oder die Mail, zu der sie gehören (`../../kit/docs/ZUSAMMENSPIEL.md`).
+Voraussetzung: 2.17 und 2.18 abgenommen, Kit K10
+
+- [ ] T92 Auf den gemeinsamen Baustein `bespex-spexlet` umstellen
+- [ ] T90 Werkzeuge für die Geschwister: `draft`, `open`, `links`, `undo`
+- [ ] T91 Zeile *Gehört dazu* und Sprung zu Mail und Termin
+
+Prüfung: Eine Vorbereitung aus Daylet wird Aufgabe, der Sprung geht in beide Richtungen; ohne die anderen Apps sieht Tasqlet aus wie vorher.
 
 ## E1: Grundlagen
 

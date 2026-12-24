@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T89, I4. -->
+<!-- Nächste Kennungen: T93, I4. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen, notwendige Abklärungen -->
@@ -40,6 +40,17 @@
 - [ ] T85 Mock und Bausteinseite aus dem ausgelieferten Bundle nehmen: `main.ts` lädt `Gallery` fest, `backend.ts` alle Mocks, `SearchView` nutzt `searchTerms` aus `mock-search`.
 - [ ] T86 Tests für Komponenten und Tastatur (Reihenfolge von `Esc`, Fokus, Tasten der Liste); bisher prüft `vitest` nur Logik, zum Teil gegen den Mock.
 - [ ] T87 `desktop/docs/KONZEPT.md` an D53 und D62 angleichen (Bereit, Wartet, Zurückgestellt, Pause im Tray stehen noch drin).
+- [ ] T89 Mail aus Maillet als Arbeitsmittel lesbar zeigen
+  - Warum: `mid:<Message-ID>` erscheint heute als „Mail: x“ mit einer unlesbaren Kennung.
+  - Fertig, wenn: `tasqlet add` einen Namen zum Link annimmt (etwa den Absender) und der Chip ihn zeigt; ohne Namen steht dort „Mail“.
+  - Siehe: ../../kit/docs/ZUSAMMENSPIEL.md §4.3; verwandt mit T78
+- [ ] T90 Werkzeuge für die Geschwister: `draft`, `open`, `links`, `undo`
+  - Fertig, wenn: Daylet, Maillet und Spex eine Aufgabe vorausfüllen, zeigen, zurücknehmen und fragen können, was auf eine Adresse verweist; `tasqlet://item/<ID>` öffnet den Eintrag.
+  - Siehe: ../../kit/docs/ZUSAMMENSPIEL.md §4.2
+- [ ] T91 Zeile *Gehört dazu* und Sprung zu Mail und Termin
+  - Fertig, wenn: verbundene Termine und Mails an Karte und Arbeitsbereich stehen, ein Klick hinspringt und ein fehlendes Ziel verständlich benannt ist. Keine Frist und keine Erinnerung aus dem Termin.
+- [ ] T92 Auf den gemeinsamen Baustein `bespex-spexlet` umstellen
+  - Fertig, wenn: `mcp.rs` und der Socket-Teil von `instance.rs` aus dem Kit kommen (K10); `--toggle` und die Kommandozeile gehen wie vorher.
 
 ### Android
 
