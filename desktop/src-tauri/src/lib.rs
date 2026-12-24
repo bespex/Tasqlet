@@ -29,6 +29,9 @@ mod spex;
 mod sync_run;
 mod sync_setup;
 mod tray;
+mod updates;
+
+use std::sync::Mutex;
 
 use instance::{Request, Start};
 use serde_json::Value;
@@ -138,6 +141,8 @@ pub fn run() {
     moved::take_over();
     let app = tauri::Builder::default()
         .plugin(hotkey::plugin())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(data)
         .manage(marq::Marq::default())
         .invoke_handler(tauri::generate_handler![
@@ -217,9 +222,8 @@ pub fn run() {
                 popover::show(&handle, None);
             }
             // Keep the lock and the socket for the life of the app.
-            app.manage(InstanceGuard {
-                _instance: instance,
-            });
+            app.manage(InstanceGuard(Mutex::new(instance)));
+            updates::check_in_background(&handle, i18n::lang() == i18n::Lang::De);
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -239,6 +243,11 @@ pub fn run() {
 }
 
 /// Holds the single-instance lock until the app ends.
-struct InstanceGuard {
-    _instance: Option<instance::Instance>,
+struct InstanceGuard(Mutex<Option<instance::Instance>>);
+
+impl InstanceGuard {
+    /// Gives the lock and the socket back, for the restart after an update.
+    fn release(&self) {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).take();
+    }
 }

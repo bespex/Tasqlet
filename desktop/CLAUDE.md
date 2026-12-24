@@ -83,7 +83,7 @@ mkdir -p dist && cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
-Dieselben Schritte laufen in der CI (`../.github/workflows/desktop.yml`). Vor einem Commit müssen alle grün sein.
+Dieselben Schritte laufen in der CI (`../.github/workflows/desktop.yml`, gemeinsame Schritte in `bespex/.github`). Vor einem Commit müssen alle grün sein.
 
 Ein lauffähiges Release-Binary nur über `npm run tauri build` (bzw. `-- --no-bundle`). Ein reines
 `cargo build --release` bettet das Frontend nicht ein und lädt stattdessen den Dev-Server (leeres Fenster).
@@ -93,7 +93,7 @@ Die Versionen von `tauri` (Cargo) und `@tauri-apps/api` (npm) müssen in Major/M
 
 Release (D35): Version in `src-tauri/tauri.conf.json`, `package.json` (mit `npm install`, damit
 `package-lock.json` folgt) und `../Cargo.toml` gleich setzen, `release-notes/<Version>.md` schreiben,
-committen, dann Tag `v<Version>` pushen. `../.github/workflows/release.yml` baut `.deb` und AppImage,
+committen, dann Tag `v<Version>` pushen. `../.github/workflows/release.yml` baut `.deb` und signiertes AppImage,
 veröffentlicht das GitHub-Release und stößt das APT-Repository `bespex/apt` an (dort `repos.json`).
 Tag und Push nur auf ausdrücklichen Wunsch.
 Keine Testfenster auf dem Desktop des Nutzers öffnen, ohne es vorher anzukündigen; Oberfläche lieber in der
