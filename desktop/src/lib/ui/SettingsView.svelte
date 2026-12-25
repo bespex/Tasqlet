@@ -7,8 +7,12 @@
   import type { Appearance } from "@bespex/themes";
   import { onDestroy, onMount } from "svelte";
   import {
+    diagnosticsInfo,
+    diagnosticsReport,
     forgetJira,
     getSettings,
+    openDataDir,
+    openIssueTracker,
     setAppearance,
     setAutostart,
     setSettings,
@@ -16,7 +20,9 @@
     suspendToggleKey,
     setWindowForm,
     watchSettingsSection,
+    type DiagnosticsInfo,
   } from "../backend";
+  import { friendlyError } from "../errors";
   import { currentLang, setLang, systemLang, t } from "../i18n";
   import { comboFromEvent, keyLabel } from "../keys";
   import { AXES_USED, appearanceOf, applyAppearance } from "../theme";
@@ -31,8 +37,8 @@
   // svelte-ignore state_referenced_locally
   let s = $state<Settings | null>(initial ?? null);
 
-  type Section = "general" | "theme" | "sync" | "jira";
-  const isSection = (v: string | null): v is Section => ["general", "theme", "sync", "jira"].includes(v ?? "");
+  type Section = "general" | "theme" | "sync" | "jira" | "about";
+  const isSection = (v: string | null): v is Section => ["general", "theme", "sync", "jira", "about"].includes(v ?? "");
   // The window can be opened at a section (`?section=sync`, from the hint on a failed sync, T37).
   const asked = typeof location !== "undefined" ? new URLSearchParams(location.search).get("section") : null;
   let section = $state<Section>(isSection(asked) ? asked : "general");
@@ -41,24 +47,35 @@
     { id: "theme", label: t("Theme") },
     { id: "sync", label: t("Sync") },
     { id: "jira", label: t("Jira projects") },
+    { id: "about", label: t("About & diagnostics") },
   ]);
   let problem = $state("");
+  let diagInfo = $state<DiagnosticsInfo | null>(null);
+  let diagCopied = $state(false);
 
   const load = () => getSettings().then((v) => (s = v));
   onMount(() => {
     if (!initial) void load();
+    void diagnosticsInfo().then((v) => (diagInfo = v));
     const stop = watchSettingsSection((v) => {
       if (isSection(v)) section = v;
     });
     return () => void stop.then((f) => f());
   });
 
+  async function copyDiagnostics() {
+    const report = await diagnosticsReport();
+    await navigator.clipboard.writeText(report);
+    diagCopied = true;
+    setTimeout(() => (diagCopied = false), 2000);
+  }
+
   async function guard(job: () => Promise<void>) {
     problem = "";
     try {
       await job();
     } catch (e) {
-      problem = String(e);
+      problem = friendlyError(e);
     }
     await load();
   }
@@ -322,6 +339,27 @@
           </ul>
         {/if}
       </section>
+    {:else if section === "about"}
+      <section class="card">
+        <div class="head">
+          <h3>Tasqlet {diagInfo ? `${diagInfo.version} · ${diagInfo.package}` : ""}</h3>
+        </div>
+        {#if diagInfo}
+          <p class="hint">{t("Data folder")}: <code>{diagInfo.data_dir}</code></p>
+        {/if}
+        <div class="diag-actions">
+          <button onclick={() => guard(copyDiagnostics)}>
+            {diagCopied ? t("✓ Copied") : t("Copy diagnostics")}
+          </button>
+          <button onclick={() => guard(openDataDir)}>{t("Open data folder")}</button>
+          <button onclick={() => guard(openIssueTracker)}>{t("Report a problem")}</button>
+        </div>
+        <p class="hint">
+          {t(
+            "The diagnostic block contains version, system info and recent errors – no passphrases, keys or task contents.",
+          )}
+        </p>
+      </section>
     {/if}
   </main>
 </div>
@@ -360,6 +398,25 @@
     font-size: 11.5px;
     font-weight: 400;
     color: var(--sx-ink-2);
+  }
+  .diag-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 8px;
+  }
+  .diag-actions button {
+    font: inherit;
+    font-size: 13px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--sx-line);
+    background: var(--sx-bg);
+    color: var(--sx-ink);
+    cursor: pointer;
+  }
+  .diag-actions button:hover {
+    background: var(--sx-surface);
   }
   nav button {
     text-align: left;

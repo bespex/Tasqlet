@@ -14,6 +14,7 @@ mod capture;
 mod cleanup;
 mod cli;
 mod data;
+mod diagnostics;
 mod hotkey;
 mod i18n;
 mod instance;
@@ -191,9 +192,15 @@ pub fn run() {
             marq::marq_update,
             marq::marq_close,
             spex::spex_ready,
-            spex::spex_about
+            spex::spex_about,
+            diagnostics::diagnostics_info,
+            diagnostics::diagnostics_report,
+            diagnostics::open_data_dir,
+            diagnostics::open_issue_tracker
         ])
         .setup(move |app| {
+            let override_dir = data::own_data_dir().then(data::data_dir);
+            diagnostics::init(override_dir.as_deref());
             let handle = app.handle().clone();
             popover::setup(&handle);
             popover::set_center(

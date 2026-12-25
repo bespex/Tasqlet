@@ -4,6 +4,7 @@
   import { Calendar, File, Link, Mail, Plus, Text } from "@lucide/svelte";
   import { capture, parseQuick, undo } from "../backend";
   import { dateLabel } from "../format";
+  import { friendlyError } from "../errors";
   import { t } from "../i18n";
   import { keyLabel } from "../keys";
   import { showToast } from "../toast.svelte";
@@ -85,7 +86,7 @@
       });
     } catch (e) {
       // The text stays as it is; say why nothing happened (read-only data, nothing to save).
-      showToast({ text: t("Not saved: {reason}", { reason: String(e) }) });
+      showToast({ text: t("Not saved: {reason}", { reason: friendlyError(e) }) });
     }
   }
 

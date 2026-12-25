@@ -875,3 +875,31 @@ export async function spexReady(): Promise<boolean> {
 export async function spexAbout(kind: "task" | "idea", id: string, title: string): Promise<void> {
   if (inTauri()) await invoke("spex_about", { kind, id, title });
 }
+
+// --- About & diagnostics ---
+
+export interface DiagnosticsInfo {
+  version: string;
+  package: string;
+  data_dir: string;
+}
+
+export async function diagnosticsInfo(): Promise<DiagnosticsInfo> {
+  if (!inTauri()) {
+    return { version: "0.9.0", package: "preview", data_dir: "~/.local/share/tasqlet" };
+  }
+  return invoke<DiagnosticsInfo>("diagnostics_info");
+}
+
+export async function diagnosticsReport(): Promise<string> {
+  if (!inTauri()) return "Tasqlet 0.9.0 (preview)\n";
+  return invoke<string>("diagnostics_report");
+}
+
+export async function openDataDir(): Promise<void> {
+  if (inTauri()) await invoke("open_data_dir");
+}
+
+export async function openIssueTracker(): Promise<void> {
+  if (inTauri()) await invoke("open_issue_tracker");
+}

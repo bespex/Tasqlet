@@ -2,6 +2,8 @@ package run.bespex.tasqlet
 
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.widthIn
+import run.bespex.tasqlet.kit.AppLog
+import run.bespex.tasqlet.kit.CrashRecorder
 import run.bespex.tasqlet.kit.LocalRailColors
 import run.bespex.tasqlet.kit.LocalWide
 import run.bespex.tasqlet.kit.MAIN_RAIL
@@ -99,6 +101,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppLog.init(this)
+        CrashRecorder.install(this)
         enableEdgeToEdge()
         sync.attach(model)
         // After a rotation or a restart the intent is still the old one: what is open was saved.

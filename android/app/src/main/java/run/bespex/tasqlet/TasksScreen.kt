@@ -131,6 +131,14 @@ private data class Moment(val entry: Entry, val height: Int, val phase: Phase)
 fun EntriesScreen(kind: ListKind, overview: Overview, actions: TaskActions, padding: PaddingValues, onDone: (() -> Unit)? = null, onPause: (() -> Unit)? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) { ListDensity.load(context) }
+    val uiPrefs = remember(context) { context.getSharedPreferences("tasqlet_ui", android.content.Context.MODE_PRIVATE) }
+    var swipeHintSeen by remember { mutableStateOf(uiPrefs.getBoolean("swipe_hint_seen", false)) }
+    val dismissSwipeHint = {
+        if (!swipeHintSeen) {
+            swipeHintSeen = true
+            uiPrefs.edit().putBoolean("swipe_hint_seen", true).apply()
+        }
+    }
     val entries = overview.entries.filter { it.list == kind }
     val tasks = kind == ListKind.FOCUS
     val list = rememberLazyListState()
@@ -206,6 +214,28 @@ fun EntriesScreen(kind: ListKind, overview: Overview, actions: TaskActions, padd
         }
         val restPart: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
             if (rest.isNotEmpty()) {
+                if (!swipeHintSeen) {
+                    item(key = "swipe_hint") {
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 10.dp)
+                                .clip(RoundedCornerShape(12.dp)).background(tq.surface2)
+                                .padding(start = 12.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                stringResource(R.string.swipe_hint),
+                                color = tq.muted, fontSize = 12.5.sp, lineHeight = 17.sp,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Box(
+                                Modifier.size(28.dp).clip(RoundedCornerShape(8.dp))
+                                    .clickable(onClickLabel = stringResource(R.string.close), onClick = dismissSwipeHint),
+                                contentAlignment = Alignment.Center,
+                            ) { Text("×", color = tq.muted, fontSize = 16.sp, fontWeight = FontWeight.Medium) }
+                        }
+                    }
+                }
                 item(key = "after") {
                     Row(verticalAlignment = Alignment.Bottom) {
                         Box(Modifier.weight(1f)) { Label(stringResource(if (tasks) R.string.label_after else R.string.label_more_ideas), rest.size) }
@@ -214,7 +244,7 @@ fun EntriesScreen(kind: ListKind, overview: Overview, actions: TaskActions, padd
                 }
                 itemsIndexed(rest, key = { _, e -> e.id }) { i, e ->
                     if (i > 0) Hairline()
-                    EntryRow(e, i + 2, kind, actions)
+                    EntryRow(e, i + 2, kind, actions, onSwiped = dismissSwipeHint)
                 }
             }
         }
@@ -592,7 +622,7 @@ private fun Hairline() {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun EntryRow(e: Entry, number: Int, kind: ListKind, actions: TaskActions) {
+private fun EntryRow(e: Entry, number: Int, kind: ListKind, actions: TaskActions, onSwiped: () -> Unit = {}) {
     val haptic = LocalHapticFeedback.current
     val tasks = kind == ListKind.FOCUS
     // Finishing by swipe asks first: the phone shows nothing done afterwards (A52).
@@ -610,11 +640,11 @@ private fun EntryRow(e: Entry, number: Int, kind: ListKind, actions: TaskActions
         )
     }
     SwipeRow(
-        right = SwipeAction(stringResource(R.string.finish), TickMark, tq.okSoft, tq.ok) { asking = true },
+        right = SwipeAction(stringResource(R.string.finish), TickMark, tq.okSoft, tq.ok) { onSwiped(); asking = true },
         left = SwipeAction(
             stringResource(if (tasks) R.string.to_idea_short else R.string.to_task_short),
             if (tasks) BulbMark else TaskMark, if (tasks) tq.amberSoft else tq.accentSoft, if (tasks) tq.amber else tq.accent,
-        ) { actions.convert(e.id) },
+        ) { onSwiped(); actions.convert(e.id) },
         shape = RoundedCornerShape(14.dp), gap = 0.dp, plain = true,
     ) {
         Row(
@@ -741,10 +771,14 @@ internal fun SwipeRow(
     }
 }
 
-/** Open a web or mail link in its app; anything else (a file on the desktop) cannot be opened here. */
+/** Open a web or mail link in its app; `mid:` mails live on the desktop (T99), files cannot be opened here. */
 internal fun openLink(context: android.content.Context, target: String, cannotOpen: () -> Unit) {
     // Keyboards capitalise the start of a line ("Https://…"); schemes are case-insensitive.
     val uri = Uri.parse(target).normalizeScheme()
+    if (uri.scheme == "mid") {
+        android.widget.Toast.makeText(context, context.getString(R.string.link_desktop_mail), android.widget.Toast.LENGTH_LONG).show()
+        return
+    }
     try {
         if (uri.scheme in setOf("http", "https", "mailto")) context.startActivity(Intent(Intent.ACTION_VIEW, uri)) else cannotOpen()
     } catch (_: ActivityNotFoundException) {

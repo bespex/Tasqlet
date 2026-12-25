@@ -348,6 +348,23 @@ export const de: Record<string, string> = {
   // The new way of working (D62)
   "Is an idea": "Ist eine Idee",
   "Is a task": "Ist eine Aufgabe",
+  // About & diagnostics
+  "About & diagnostics": "Über & Diagnose",
+  "Data folder": "Datenordner",
+  "Copy diagnostics": "Diagnose kopieren",
+  "✓ Copied": "✓ Kopiert",
+  "Open data folder": "Datenordner öffnen",
+  "Report a problem": "Problem melden",
+  "The diagnostic block contains version, system info and recent errors – no passphrases, keys or task contents.":
+    "Der Diagnose-Block enthält Version, Systeminfos und aktuelle Fehler – keine Passphrasen, Schlüssel oder Aufgabeninhalte.",
+  "The system keyring is locked or unavailable. Unlock it and try again.":
+    "Der Schlüsselbund des Systems ist gesperrt oder nicht verfügbar. Bitte entsperren und erneut versuchen.",
+  "Permission denied. Check the folder or file rights.": "Zugriff verweigert. Prüfe die Rechte für Datei oder Ordner.",
+  "The file or folder was not found.": "Die Datei oder der Ordner wurde nicht gefunden.",
+  "Could not access the clipboard.": "Zugriff auf die Zwischenablage fehlgeschlagen.",
+  "The operation timed out. Try again in a moment.": "Zeitüberschreitung. Versuch es gleich noch einmal.",
+  "No network connection. Check your internet connection and try again.":
+    "Keine Netzverbindung. Prüfe deine Internetverbindung und versuch es erneut.",
   "Put back": "Zurückstellen",
   "To the end of the list": "Ans Ende der Liste",
   "Sure?": "Sicher?",
@@ -457,4 +474,21 @@ export const de: Record<string, string> = {
   "Workspace: write on all tasks and ideas": "Arbeitsbereich: alle Aufgaben und Ideen bearbeiten",
   "Open in the workspace": "Im Arbeitsbereich öffnen",
   "Filter and view": "Filter und Ansicht",
+  // Onboarding & tray fallback (T75)
+  "Welcome to Tasqlet": "Willkommen bei Tasqlet",
+  "Quick question": "Kurz gefragt",
+  "Nice to have things calmer.": "Schön, dass es ruhiger wird.",
+  "Tasqlet waits in your tray – one task in focus, everything else can wait.":
+    "Tasqlet wartet in der Leiste – eine Aufgabe im Fokus, der Rest darf warten.",
+  "On Wayland, bind": "Auf Wayland legst du",
+  "to a system shortcut.": "auf ein System-Kürzel.",
+  "Copy command": "Befehl kopieren",
+  "Call Tasqlet anytime with a key:": "Mit einer Taste holen:",
+  "Set shortcut": "Kürzel festlegen",
+  "Not now": "Erstmal so",
+  Apply: "Übernehmen",
+  "No room in the tray?": "Kein Platz in der Leiste?",
+  "Your desktop currently shows no tray icons (on GNOME, the “AppIndicator” extension helps). Until then, open Tasqlet from the app menu or via a shortcut.":
+    "Dein Desktop zeigt gerade keine Tray-Symbole (unter GNOME hilft die Erweiterung „AppIndicator“). Bis dahin erreichst du Tasqlet über das Anwendungsmenü oder per Tastenkürzel.",
+  "Copy command (tasqlet --toggle)": "Befehl kopieren (tasqlet --toggle)",
 };

@@ -19,6 +19,7 @@
     syncSuggestPassphrase,
     syncTest,
   } from "../backend";
+  import { friendlyError } from "../errors";
   import { currentLang, t } from "../i18n";
   import { ageLabel } from "../format";
   import { accessFields, endpointFields, pick, problemText, runText, saveText, storageText } from "../sync";
@@ -74,7 +75,7 @@
     try {
       pairSvg = await syncPair();
     } catch (e) {
-      problem = String(e);
+      problem = friendlyError(e);
       endPairing();
       return;
     }
@@ -96,7 +97,7 @@
     try {
       activity = await syncActivity();
     } catch (e) {
-      problem = String(e);
+      problem = friendlyError(e);
     }
   }
 
@@ -105,7 +106,7 @@
       await syncNow();
       await refreshActivity();
     } catch (e) {
-      problem = String(e);
+      problem = friendlyError(e);
     }
   }
 
@@ -140,13 +141,13 @@
     try {
       setup = await syncStatus();
     } catch (e) {
-      problem = String(e);
+      problem = friendlyError(e);
       setup = null;
     }
     try {
       list = await syncProviders();
     } catch (e) {
-      problem = String(e);
+      problem = friendlyError(e);
     }
   });
 
@@ -182,7 +183,7 @@
       resolved = await syncResolve(provider.id, region, values);
       problem = "";
     } catch (e) {
-      problem = String(e);
+      problem = friendlyError(e);
     }
   }
 
@@ -218,7 +219,7 @@
     try {
       test = await syncTest(s, secret());
     } catch (e) {
-      problem = String(e);
+      problem = friendlyError(e);
     }
     testing = false;
   }
@@ -262,7 +263,7 @@
       await syncRemove();
       setup = null;
     } catch (e) {
-      problem = String(e);
+      problem = friendlyError(e);
     }
     removing = false;
   }

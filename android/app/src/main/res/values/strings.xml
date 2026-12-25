@@ -11,7 +11,7 @@
     <string name="take_over">Take into focus</string>
     <string name="label_after">Then</string>
     <string name="last_active">last worked on</string>
-    <string name="swipe_hint">← to ideas · swipe · into focus →</string>
+    <string name="swipe_hint">Tip: Swipe right to finish · Long press takes into focus.</string>
     <string name="undo">Undo</string>
     <string name="notice_started">In focus</string>
     <string name="notice_finished">Done: %1$s</string>
@@ -310,4 +310,13 @@
     <string name="notice_date_removed">Date removed</string>
     <string name="camera_again">Ask again</string>
     <string name="camera_settings">Open the app\'s settings</string>
+    <!-- About & diagnostics -->
+    <string name="about_title">About &amp; diagnostics</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_copy_diagnostics">Copy diagnostics</string>
+    <string name="about_copied">Copied</string>
+    <string name="about_share_diagnostics">Share</string>
+    <string name="about_report_issue">Report a problem</string>
+    <string name="about_privacy_note">The diagnostic block contains version, Android info and recent errors – no passphrases, keys or task contents.</string>
+    <string name="link_desktop_mail">This mail lives on your desktop (Maillet).</string>
 </resources>

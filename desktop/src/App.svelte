@@ -1,5 +1,6 @@
 <script lang="ts">
   import { icons } from "./lib/places";
+  import { friendlyError } from "./lib/errors";
   // The popover (D62, laid out like Maillet): head with the views "In view" and "Ideas", quick entry (1.6),
   // notices, then for the open view the card in focus (1.7) and the list behind it, the feedback line and
   // the status bar. The coffee break is a view of its own; the workspace (Ctrl+E) lies over it all.
@@ -22,6 +23,7 @@
     watchSettings,
     getSettings,
     openSettings,
+    setAutostart,
     syncActivity,
     watchSyncActivity,
     setPinned,
@@ -48,9 +50,12 @@
   import Queue from "./lib/ui/Queue.svelte";
   import Tabs from "./lib/ui/Tabs.svelte";
   import Toast from "./lib/ui/Toast.svelte";
+  import WelcomeCard from "./lib/ui/WelcomeCard.svelte";
   import WorkCard from "./lib/ui/WorkCard.svelte";
 
   let snapshot = $state<Snapshot | null>(null);
+  let wayland = $state(false);
+  let copiedToggle = $state(false);
   let view = $state("focus");
   let searching = $state(false);
   let settings = $state(false);
@@ -144,6 +149,7 @@
 
   onMount(() => {
     void reload();
+    void getSettings().then((s) => (wayland = s.wayland));
     quick.focus();
     const shown = () => {
       void reload();
@@ -192,6 +198,27 @@
   function openSyncSettings() {
     if (inTauri()) void openSettings("sync");
     else settings = true;
+  }
+
+  async function finishWelcome(enableAutostart: boolean) {
+    confirmHint("welcome");
+    if (enableAutostart) {
+      try {
+        await setAutostart(true);
+      } catch {
+        // Autostart failure is non-fatal during onboarding; user can toggle it in settings.
+      }
+    }
+  }
+
+  async function copyToggleCmd() {
+    try {
+      await navigator.clipboard.writeText("tasqlet --toggle");
+      copiedToggle = true;
+      setTimeout(() => (copiedToggle = false), 2000);
+    } catch {
+      // Clipboard unavailable.
+    }
   }
 
   /** Whether a text field has the focus: then keys and pasting belong to it. */
@@ -359,7 +386,7 @@
     try {
       await (resource ? openResource(id, resource) : openAll(id));
     } catch (e) {
-      showToast({ text: t("Could not open: {error}", { error: String(e) }) });
+      showToast({ text: t("Could not open: {error}", { error: friendlyError(e) }) });
       return;
     }
     void reload();
@@ -369,7 +396,7 @@
   /** What went wrong, in words for the user. */
   function failure(change: Act, e: unknown): string {
     if (change.kind === "add_resource") return t("That is no link, file or mail");
-    return t("Not possible: {error}", { error: String(e) });
+    return t("Not possible: {error}", { error: friendlyError(e) });
   }
 
   async function restore() {
@@ -378,7 +405,7 @@
       showToast({ text: t("Restored the previous version") });
       await reload();
     } catch (e) {
-      showToast({ text: t("Restoring failed: {error}", { error: String(e) }) });
+      showToast({ text: t("Restoring failed: {error}", { error: friendlyError(e) }) });
     }
   }
 
@@ -473,13 +500,30 @@
     />
     <QuickEntry bind:this={quick} ondown={() => queue?.enter()} />
 
-    {#if snapshot?.tray_missing}
+    {#if snapshot?.tray_missing && !hints.tray}
       <Notice
-        title={t("No tray found")}
+        title={t("No room in the tray?")}
         text={t(
-          "Tasqlet lives in the tray, but this desktop shows no tray icons. On GNOME, install the “AppIndicator and KStatusNotifierItem Support” extension; until then Tasqlet opens as a window.",
+          "Your desktop currently shows no tray icons (on GNOME, the “AppIndicator” extension helps). Until then, open Tasqlet from the app menu or via a shortcut.",
         )}
+        action={copiedToggle ? t("✓ Copied") : t("Copy command (tasqlet --toggle)")}
+        onaction={() => void copyToggleCmd()}
+        dismiss={t("Got it")}
+        ondismiss={() => confirmHint("tray")}
       />
+    {/if}
+    {#if !hints.welcome && !searching && !pausing && !settings}
+      <div class="welcome-wrap">
+        <WelcomeCard
+          {wayland}
+          onfinish={(enable) => void finishWelcome(enable)}
+          onopenSettings={() => {
+            confirmHint("welcome");
+            if (inTauri()) void openSettings();
+            else settings = true;
+          }}
+        />
+      </div>
     {/if}
     {#if conflicted && !hints.conflict}
       <Notice
@@ -668,6 +712,9 @@
     overflow-x: hidden;
     overflow-y: auto;
     min-height: 0;
+  }
+  .welcome-wrap {
+    margin: 8px 16px 4px;
   }
   .today {
     border: 0;

@@ -36,13 +36,14 @@ export const listMode = $state<Record<string, "list" | "md">>({});
 
 const HINTS = "tasqlet.hints";
 
-/** One-time hints the user has confirmed (INHALT 4.8: the first conflict copy). Per device, like the view. */
-export const hints = $state<{ conflict: boolean }>(
+/** One-time hints the user has confirmed (INHALT 4.8: conflict copy; T75: welcome; tray fallback). Per device, like the view. */
+export const hints = $state<{ conflict: boolean; welcome: boolean; tray: boolean }>(
   (() => {
     try {
-      return { conflict: !!JSON.parse(localStorage.getItem(HINTS) ?? "{}").conflict };
+      const saved = JSON.parse(localStorage.getItem(HINTS) ?? "{}");
+      return { conflict: !!saved.conflict, welcome: !!saved.welcome, tray: !!saved.tray };
     } catch {
-      return { conflict: false };
+      return { conflict: false, welcome: false, tray: false };
     }
   })(),
 );

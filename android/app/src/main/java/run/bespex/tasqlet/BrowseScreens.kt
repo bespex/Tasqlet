@@ -384,6 +384,37 @@ fun SettingsScreen(padding: PaddingValues, model: TasksModel, sync: SyncModel) {
         item(key = "title") { Header(stringResource(R.string.tab_settings), null) }
         item(key = "sync") { SyncSection(sync, model::say) }
         item(key = "cleanup") { CleanupSection(model) }
+        item(key = "about") { AboutSection(model::say) }
+    }
+}
+
+@Composable
+private fun AboutSection(say: (Int) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val version = remember { run.bespex.tasqlet.kit.Diagnostics.versionLabel(context) }
+    Label(stringResource(R.string.about_title), 0, showCount = false)
+    Column(
+        Modifier.fillMaxWidth().card(RoundedCornerShape(16.dp), lift = 3.dp).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(stringResource(R.string.about_version, version), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            BigButton(stringResource(R.string.about_copy_diagnostics), tq.surface2, tq.ink, Modifier.weight(1f)) {
+                val report = run.bespex.tasqlet.kit.Diagnostics.formatReport(context, "Tasqlet")
+                run.bespex.tasqlet.kit.Diagnostics.copyToClipboard(context, "Tasqlet diagnostics", report)
+                say(R.string.about_copied)
+            }
+            BigButton(stringResource(R.string.about_share_diagnostics), tq.surface2, tq.ink, Modifier.weight(1f)) {
+                val report = run.bespex.tasqlet.kit.Diagnostics.formatReport(context, "Tasqlet")
+                val intent = run.bespex.tasqlet.kit.Diagnostics.shareIntent("Tasqlet diagnostics", report)
+                runCatching { context.startActivity(android.content.Intent.createChooser(intent, null)) }
+            }
+        }
+        BigButton(stringResource(R.string.about_report_issue), tq.surface2, tq.ink, Modifier.fillMaxWidth()) {
+            val uri = android.net.Uri.parse("https://github.com/bespex/Tasqlet/issues/new?template=bug_report.yml")
+            runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri)) }
+        }
+        Text(stringResource(R.string.about_privacy_note), color = tq.muted, fontSize = 13.sp, lineHeight = 18.sp)
     }
 }
 

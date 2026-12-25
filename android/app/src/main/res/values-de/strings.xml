@@ -10,7 +10,7 @@
     <string name="take_over">In den Fokus nehmen</string>
     <string name="label_after">Danach</string>
     <string name="last_active">zuletzt dran</string>
-    <string name="swipe_hint">← zu Ideen · wischen · in den Fokus →</string>
+    <string name="swipe_hint">Tipp: Nach rechts wischen erledigt · Langes Drücken nimmt in den Fokus.</string>
     <string name="undo">Rückgängig</string>
     <string name="notice_started">Im Fokus</string>
     <string name="notice_finished">Erledigt: %1$s</string>
@@ -309,4 +309,13 @@
     <string name="notice_date_removed">Datum entfernt</string>
     <string name="camera_again">Erneut fragen</string>
     <string name="camera_settings">App-Einstellungen öffnen</string>
+    <!-- Über & Diagnose -->
+    <string name="about_title">Über &amp; Diagnose</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_copy_diagnostics">Diagnose kopieren</string>
+    <string name="about_copied">Kopiert</string>
+    <string name="about_share_diagnostics">Teilen</string>
+    <string name="about_report_issue">Problem melden</string>
+    <string name="about_privacy_note">Der Diagnose-Block enthält Version, Android-Infos und aktuelle Fehler – keine Passphrasen, Schlüssel oder Aufgabeninhalte.</string>
+    <string name="link_desktop_mail">Diese Mail liegt auf dem Desktop (Maillet).</string>
 </resources>
