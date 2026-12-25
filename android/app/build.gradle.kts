@@ -34,7 +34,17 @@ android {
         }
     }
     buildTypes {
-        release { signingConfig = signingConfigs.findByName("release") }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            // Production devices are ARM64; x86_64 stays in debug builds for emulators.
+            ndk { abiFilters += "arm64-v8a" }
+            signingConfig = signingConfigs.findByName("release")
+        }
         // A test build says which commit it is from: 0.1.0-a1b2c3d, with a + for changes not committed
         debug {
             val commit = providers.exec {
@@ -76,7 +86,9 @@ dependencies {
 // ---- native core ---------------------------------------------------------------------------
 
 val ffiDir = rootProject.file("ffi")
-val abis = listOf("arm64-v8a", "x86_64")
+val releaseBuild = gradle.startParameter.taskNames.isNotEmpty() &&
+    gradle.startParameter.taskNames.all { it.contains("Release", ignoreCase = true) }
+val abis = if (releaseBuild) listOf("arm64-v8a") else listOf("arm64-v8a", "x86_64")
 
 fun cargoEnv(task: Exec) {
     task.environment("ANDROID_HOME", android.sdkDirectory.path)

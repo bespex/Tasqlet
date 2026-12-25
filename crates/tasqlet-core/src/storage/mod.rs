@@ -23,6 +23,7 @@
 pub(crate) mod atomic;
 mod migrate;
 mod saver;
+#[cfg(feature = "desktop")]
 mod watch;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -43,6 +44,7 @@ use crate::store::Store;
 
 pub use atomic::{DAILY_DIR, DAILY_KEPT, backup_path};
 pub use saver::{SAVE_DELAY, Saver};
+#[cfg(feature = "desktop")]
 pub use watch::Watcher;
 
 use migrate::MigrationError;
@@ -56,6 +58,7 @@ pub const DATA_DIR_ENV: &str = "TASQLET_DATA_DIR";
 
 /// The data folder: `$TASQLET_DATA_DIR` if set, else `tasqlet` in the XDG data folder
 /// (`~/.local/share/tasqlet`).
+#[cfg(feature = "desktop")]
 pub fn default_dir() -> Option<PathBuf> {
     match std::env::var_os(DATA_DIR_ENV) {
         Some(dir) if !dir.is_empty() => Some(PathBuf::from(dir)),
@@ -270,6 +273,7 @@ impl Storage {
     /// if it is the own content, else a fingerprint of the foreign content (`Some(None)` if the
     /// file was removed). Runs under the lock, so a save in progress finishes first and its
     /// intermediate content is never mistaken for a foreign one.
+    #[cfg(feature = "desktop")]
     pub(crate) fn foreign_content(&self, path: &Path) -> io::Result<Option<Option<u64>>> {
         let known = self.lock();
         let current = match fs::read(path) {
@@ -479,6 +483,7 @@ fn is_archive_name(path: &Path) -> bool {
 }
 
 /// Whether `path` is one of the data files in `dir` (not a temporary or backup file).
+#[cfg(feature = "desktop")]
 pub(crate) fn is_data_file(dir: &Path, path: &Path) -> bool {
     path == dir.join(ITEMS_FILE)
         || (path.parent() == Some(dir.join(ARCHIVE_DIR).as_path()) && is_archive_name(path))

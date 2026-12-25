@@ -1,3 +1,4 @@
+#[cfg(feature = "desktop")]
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -340,6 +341,7 @@ fn saver_flush_writes_at_once() {
     assert_eq!(sorted(&storage.load().unwrap().store), sorted(&store));
 }
 
+#[cfg(feature = "desktop")]
 #[test]
 fn watcher_reports_foreign_changes_but_not_own_writes() {
     let (_dir, storage) = open();
@@ -384,6 +386,7 @@ fn watcher_reports_foreign_changes_but_not_own_writes() {
     );
 }
 
+#[cfg(feature = "desktop")]
 #[test]
 fn data_file_names() {
     let dir = Path::new("/d");

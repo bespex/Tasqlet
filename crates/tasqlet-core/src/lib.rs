@@ -5,9 +5,12 @@
 //! disk in [`storage`] (1.2), the quick-entry parser in [`quick`] and smart labels and rank of the
 //! resources in [`resources`] (1.3). Themes (2.6) follow.
 
+#[cfg(feature = "desktop")]
 pub mod ai;
+#[cfg(feature = "desktop")]
 pub mod ai_read;
 pub mod cleanup;
+#[cfg(feature = "desktop")]
 pub mod cli;
 pub mod jira;
 mod legacy;
@@ -18,6 +21,7 @@ pub mod quick;
 pub mod resources;
 pub mod search;
 mod session;
+#[cfg(feature = "desktop")]
 pub mod settings;
 pub mod storage;
 mod store;

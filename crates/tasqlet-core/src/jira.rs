@@ -7,7 +7,9 @@
 
 use std::collections::BTreeMap;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(feature = "desktop")]
+use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
@@ -20,6 +22,7 @@ pub const JIRA_FILE: &str = "jira.json";
 pub const CONFIG_DIR_ENV: &str = "TASQLET_CONFIG_DIR";
 
 /// The config folder: `$TASQLET_CONFIG_DIR`, else `tasqlet` in the XDG config folder.
+#[cfg(feature = "desktop")]
 pub fn config_dir() -> Option<PathBuf> {
     match std::env::var_os(CONFIG_DIR_ENV) {
         Some(dir) if !dir.is_empty() => Some(PathBuf::from(dir)),

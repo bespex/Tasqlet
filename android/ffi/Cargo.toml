@@ -19,8 +19,8 @@ name = "uniffi-bindgen"
 path = "src/bin/uniffi-bindgen.rs"
 
 [dependencies]
-# The core of this repository; the desktop app builds against the same crates.
-tasqlet-core = { path = "../../crates/tasqlet-core" }
+# The core of this repository without desktop-only modules (notify, dirs, CLI, AI, Jira).
+tasqlet-core = { path = "../../crates/tasqlet-core", default-features = false }
 # Sync over S3 with the provider list fetched over HTTPS (bundled root certificates, A18).
 tasqlet-sync = { path = "../../crates/tasqlet-sync", features = ["s3"] }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
