@@ -207,6 +207,23 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
 
 [[package]]
+name = "bespex-desktop"
+version = "0.1.0"
+source = "git+https://github.com/bespex/kit?tag=desktop-v0.1.0#b2e7516eb81deedbd6c2894ff3145ab7fb9a6eae"
+dependencies = [
+ "dirs",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-plugin-dialog",
+ "tauri-plugin-global-shortcut",
+ "tauri-plugin-updater",
+ "tokio",
+ "x11rb",
+ "zbus",
+]
+
+[[package]]
 name = "bespex-spexlet"
 version = "0.1.0"
 source = "git+https://github.com/bespex/kit?tag=spexlet-v0.1.0#1eca23f67728af066b95790a38e7085b0d4812a8"
@@ -4172,6 +4189,7 @@ checksum = "adb6935a6f5c20170eeceb1a3835a49e12e19d792f6dd344ccc76a985ca5a6ca"
 name = "tasqlet"
 version = "0.9.0"
 dependencies = [
+ "bespex-desktop",
  "bespex-spexlet",
  "chrono",
  "dirs",
@@ -4187,12 +4205,9 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
- "tauri-plugin-global-shortcut",
  "tauri-plugin-updater",
  "tempfile",
  "tokio",
- "x11rb",
- "zbus",
 ]
 
 [[package]]

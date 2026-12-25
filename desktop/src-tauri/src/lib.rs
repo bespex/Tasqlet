@@ -20,7 +20,7 @@ mod instance;
 mod marq;
 mod moved;
 mod open;
-mod platform;
+pub use bespex_desktop::platform;
 mod popover;
 mod prefs;
 mod search;
