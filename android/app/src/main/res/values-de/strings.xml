@@ -89,10 +89,10 @@
     <string name="field_region">Region</string>
     <string name="field_key_id">Schlüssel-ID</string>
     <string name="pair_title">Code vom Desktop lesen</string>
-    <string name="pair_how">Öffne am Desktop die Einstellungen, Bereich „Abgleich“, und tippe auf „Kopplungscode zeigen“. Halte das Handy vor den Code.</string>
+    <string name="pair_how">Öffne am Desktop die Einstellungen, Bereich „Synchronisieren“, und tippe auf „Kopplungscode zeigen“. Halte das Handy vor den Code.</string>
     <string name="pair_private">Das Bild der Kamera bleibt auf dem Handy; gelesen wird nur der Code.</string>
     <string name="camera_needed">Zum Lesen des Codes braucht Tasqlet die Kamera.</string>
-    <string name="camera_refused">Die Kamera ist nicht freigegeben. Erlaube sie Tasqlet in den Einstellungen des Handys.</string>
+    <string name="camera_refused">Die Kamera ist nicht freigegeben. Ohne sie lässt sich der Code nicht lesen.</string>
     <string name="pair_not_code">Das ist kein Kopplungscode von Tasqlet.</string>
     <string name="pair_newer">Der Code stammt von einer neueren Tasqlet-Fassung. Aktualisiere die App.</string>
     <string name="pair_invalid">Der Kopplungscode lässt sich nicht lesen. Zeig ihn am Desktop neu an.</string>
@@ -284,7 +284,7 @@
     <string name="age_week">1 Woche</string>
     <string name="cleanup_none">So altes Erledigtes gibt es nicht.</string>
     <string name="cleanup_stays">Aufgaben und Ideen bleiben, egal wie alt sie sind.</string>
-    <string name="cleanup_ask_text">Älter als: %1$s. Mit Abgleich verschwinden sie auf allen Geräten. Direkt danach geht „Rückgängig“.</string>
+    <string name="cleanup_ask_text">Älter als: %1$s. Mit dem Synchronisieren verschwinden sie auf allen Geräten. Direkt danach geht „Rückgängig“.</string>
     <string name="notice_cleared">Erledigtes gelöscht: %1$s</string>
     <plurals name="cleanup_delete">
         <item quantity="one">%d Eintrag löschen</item>
@@ -294,4 +294,19 @@
         <item quantity="one">%d erledigten Eintrag löschen?</item>
         <item quantity="other">%d erledigte Einträge löschen?</item>
     </plurals>
+    <!-- Drafts, dates and the camera (A59, A60) -->
+    <string name="new_shortcuts">!morgen oder !fr notiert einen Tag, Links werden erkannt.</string>
+    <string name="draft_drop">Verwerfen</string>
+    <string name="draft_sure">Sicher? Verwerfen</string>
+    <string name="notice_draft">Aufgehoben: Dein Text wartet in „Neu“</string>
+    <string name="day_today">Heute</string>
+    <string name="day_tomorrow">Morgen</string>
+    <string name="day_yesterday">Gestern</string>
+    <string name="date_add">Datum notieren</string>
+    <string name="date_noted">Datum: %1$s</string>
+    <string name="date_remove">Datum entfernen</string>
+    <string name="date_take">Notieren</string>
+    <string name="notice_date_removed">Datum entfernt</string>
+    <string name="camera_again">Erneut fragen</string>
+    <string name="camera_settings">App-Einstellungen öffnen</string>
 </resources>

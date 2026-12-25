@@ -93,7 +93,7 @@
     <string name="pair_how">On the desktop, open the settings, section “Sync”, and choose “Show pairing code”. Hold the phone up to the code.</string>
     <string name="pair_private">The camera picture stays on the phone; only the code is read.</string>
     <string name="camera_needed">Tasqlet needs the camera to read the code.</string>
-    <string name="camera_refused">The camera is not allowed. Allow it for Tasqlet in the phone\'s settings.</string>
+    <string name="camera_refused">The camera is not allowed. Without it the code cannot be read.</string>
     <string name="pair_not_code">That is not a Tasqlet pairing code.</string>
     <string name="pair_newer">The code comes from a newer Tasqlet. Update the app.</string>
     <string name="pair_invalid">The pairing code does not read right. Show it again on the desktop.</string>
@@ -295,4 +295,19 @@
         <item quantity="one">Delete %d finished entry?</item>
         <item quantity="other">Delete %d finished entries?</item>
     </plurals>
+    <!-- Drafts, dates and the camera (A59, A60) -->
+    <string name="new_shortcuts">!tomorrow or !fri notes a day, links are recognised.</string>
+    <string name="draft_drop">Discard</string>
+    <string name="draft_sure">Sure? Discard</string>
+    <string name="notice_draft">Kept: your text waits in “New”</string>
+    <string name="day_today">Today</string>
+    <string name="day_tomorrow">Tomorrow</string>
+    <string name="day_yesterday">Yesterday</string>
+    <string name="date_add">Note a date</string>
+    <string name="date_noted">Date: %1$s</string>
+    <string name="date_remove">Remove the date</string>
+    <string name="date_take">Note</string>
+    <string name="notice_date_removed">Date removed</string>
+    <string name="camera_again">Ask again</string>
+    <string name="camera_settings">Open the app\'s settings</string>
 </resources>

@@ -139,6 +139,25 @@ fun sinceText(ms: Long): String {
 }
 
 
+/**
+ * A noted day (`2026-12-26`) as on the desktop: "Heute", "Morgen", "Gestern", else "Fr, 27.11.". Only shown, never
+ * judged (D2): no colour, no "overdue".
+ */
+@Composable
+internal fun dayText(iso: String): String {
+    val day = java.time.LocalDate.parse(iso)
+    return when (java.time.temporal.ChronoUnit.DAYS.between(LocalToday.current, day)) {
+        0L -> stringResource(R.string.day_today)
+        1L -> stringResource(R.string.day_tomorrow)
+        -1L -> stringResource(R.string.day_yesterday)
+        else -> {
+            val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+            val weekday = day.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, locale).removeSuffix(".")
+            "$weekday, %02d.%02d.".format(day.dayOfMonth, day.monthValue)
+        }
+    }
+}
+
 /** A section head: small, spaced capitals, the count on the right. */
 @Composable
 internal fun Label(

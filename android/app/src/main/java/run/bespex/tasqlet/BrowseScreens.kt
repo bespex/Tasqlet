@@ -368,7 +368,8 @@ fun HitRow(e: Entry, unfolded: Boolean = false, onClick: () -> Unit) {
                 e.list == ListKind.FOCUS -> stringResource(R.string.kind_task)
                 else -> stringResource(R.string.kind_idea)
             }
-            Text(place, color = tq.faint, fontSize = 12.5.sp, modifier = Modifier.padding(top = 2.dp))
+            val day = if (done == null) e.date?.let { " · " + dayText(it) }.orEmpty() else ""
+            Text(place + day, color = tq.faint, fontSize = 12.5.sp, modifier = Modifier.padding(top = 2.dp))
         }
         // Done entries unfold in place: the angle points down, and up again.
         val turn = if (e.doneMs == null) 0f else if (unfolded) -90f else 90f

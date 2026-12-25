@@ -22,6 +22,7 @@ import run.bespex.tasqlet.core.Overview
 import run.bespex.tasqlet.core.SearchScope
 import run.bespex.tasqlet.core.Shared
 import run.bespex.tasqlet.core.Tasks
+import run.bespex.tasqlet.core.readTyped
 import java.io.File
 import java.time.LocalDate
 
@@ -36,6 +37,14 @@ data class Notice(
     val text: Int, val arg: String? = null, val undo: Boolean = false,
     val more: NoticeMore? = null, val delayMs: Long = 0, val long: Boolean = false,
 )
+
+/** Text of "Neu" that is not saved yet. */
+data class Draft(val title: String, val note: String) {
+    val blank get() = title.isBlank() && note.isBlank()
+}
+
+/** Title and description as one text, the way the core reads it: the first line is the title. */
+internal fun typedText(title: String, note: String) = title.trim() + "\n" + note.trim()
 
 /** A title for a message: cut to about 40 characters, with an ellipsis (Tasqlet R10). */
 internal fun short(title: String, max: Int = 40): String {
@@ -138,14 +147,39 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
     fun addStep(id: String, text: String) = run(null) { it.addStep(id, text) }
     fun undo() = run(Notice(R.string.notice_undone)) { it.undo() }
 
-    /** "Neu": a task or an idea, on top ("Fokus") or at the end ("Eingereiht") of its list (A48). */
-    fun addEntry(title: String, note: String, task: Boolean, front: Boolean, links: List<String> = emptyList(), after: (Int) -> Unit = {}) {
-        val text = when {
-            task && front -> R.string.notice_into_focus
-            task -> R.string.notice_queued
-            front -> R.string.notice_idea_on_top
-            else -> R.string.notice_idea_queued
+    private fun addedText(task: Boolean, front: Boolean) = when {
+        task && front -> R.string.notice_into_focus
+        task -> R.string.notice_queued
+        front -> R.string.notice_idea_on_top
+        else -> R.string.notice_idea_queued
+    }
+
+    /**
+     * "Neu": a task or an idea, on top ("Fokus") or at the end ("Eingereiht") of its list (A48). Read like the
+     * desktop's quick entry: links become links, `!morgen` notes a day (A59). The draft goes once it is saved.
+     */
+    fun capture(title: String, note: String, task: Boolean, front: Boolean) {
+        val text = typedText(title, note)
+        run(Notice(addedText(task, front), short(readTyped(text).title), undo = true), after = { draft = Draft("", "") }) {
+            it.capture(text, task, front).overview
         }
+    }
+
+    private val prefs = app.getSharedPreferences("draft", android.content.Context.MODE_PRIVATE)
+
+    /** What was typed into "Neu" and not saved: it waits there, also after a restart (A59). */
+    var draft: Draft = Draft(prefs.getString("title", "").orEmpty(), prefs.getString("note", "").orEmpty())
+        set(value) {
+            field = value
+            prefs.edit().putString("title", value.title).putString("note", value.note).apply()
+        }
+
+    /** Note a day (`2026-12-26`) with an entry, or take it off. */
+    fun setDate(id: String, date: String?) = run(if (date == null) Notice(R.string.notice_date_removed, undo = true) else null) { it.setDate(id, date) }
+
+    /** Shared text as a new entry, taken as it is (A55). */
+    fun addEntry(title: String, note: String, task: Boolean, front: Boolean, links: List<String> = emptyList(), after: (Int) -> Unit = {}) {
+        val text = addedText(task, front)
         run(Notice(text, short(title), undo = true), after = { after(text) }) { it.addEntry(title, note, task, front, links).overview }
     }
 

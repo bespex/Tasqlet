@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T96, I4. -->
+<!-- Nächste Kennungen: T100, I4. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen, notwendige Abklärungen -->
@@ -23,8 +23,15 @@
   - Warum: Gelöschtes bleibt für immer im Abgleichzustand und in jedem Snapshot; eine vorgehende Uhr gewinnt jeden Konflikt und zieht die anderen mit (`hlc.rs`, ohne Grenze). Beides wächst oder stört langsam, aber ohne Ende.
   - Fertig, wenn: alte Löschmarken nach einer Frist entfallen und eine Uhr weit in der Zukunft abgelehnt wird.
 
+- [ ] T98 READMEs berichtigen
+  - Warum: `android/README.md` sagt „There is no app yet“; der Abgleich zwischen Desktop und Handy kommt in den Beschreibungen zu kurz.
+  - Fertig, wenn: beide READMEs den gebauten Stand nennen, mit dem Abgleich.
+
 ### Desktop
 
+- [ ] T96 Mindestens drei folgende Aufgaben bleiben sichtbar
+  - Warum: Eine lange Karte im Fokus schiebt „Danach“ aus dem Fenster; dann fehlt der Blick auf das, was kommt.
+  - Fertig, wenn: unter der Karte immer die nächsten drei Aufgaben zu sehen sind (oder alle, wenn es weniger sind) und die Karte in sich scrollt.
 - [ ] T73 Gemeinsames Bedienkonzept mit Maillet und Android nachziehen: geplant als 2.10 bis 2.12 in `ROADMAP.md` (freigegeben 2026-12-13).
 - [ ] T74 Zustandsmarken im Tray-Symbol (Zahl-Pille, Zustandspunkt) mit Maillets Maßen vergleichen und angleichen, falls sie abweichen (Regeln in `../../kit/docs/GESTALTUNG.md` §8).
 - [ ] T75 Erster Start: einmaliger Hinweis mit Angebot des Autostarts und Verweis auf eine Tastenübersicht in den Einstellungen (Entscheidung 2026-12-19, `desktop/docs/KONZEPT.md` §8 verspricht das Angebot). Nur beim ersten Start, danach nie wieder; die Bestätigung wird je Gerät gemerkt wie beim Hinweis auf die Konfliktkopie.
@@ -48,6 +55,12 @@
 
 ### Android
 
+- [ ] T97 Reihenfolge am Handy ändern
+  - Warum: Am Desktop lässt sich „Danach“ und jede Ideenliste umsortieren, am Handy geht nur „In den Fokus“.
+  - Fertig, wenn: das Menü eines Eintrags „Nach oben“ und „Nach unten“ bietet, für Aufgaben und Ideen.
+- [ ] T99 Mail-Link am Handy beim Namen nennen
+  - Warum: Ein Link `mid:` vom Desktop lässt sich am Handy meist nicht öffnen; die Meldung sagt nicht, warum.
+  - Fertig, wenn: das Handy sagt, dass die Mail am Desktop liegt.
 - [~] T45 Moment des Erledigens und Wortlaut der Meldungen wie am Desktop
   - Warum: Beim Erledigen soll sich das Handy so anfühlen wie der Desktop (Abfolge, letzter Haken, Texte). Die übrigen Teile von E9 (offene Schritte als neue Aufgabe, „Heute erledigt“, Kennzeichen) sind gebaut oder durch A48 überholt und entfallen (A53).
   - Fertig, wenn: Abfolge, letzter Haken und Meldungstexte am Handy denen des Desktops entsprechen (Satz für Satz verglichen) und der Impuls `CONFIRM` nur beim Erledigen einer Aufgabe kommt; mit der Abnahme am Handy.
@@ -70,9 +83,6 @@
   - Warum: Es gibt nur das Debug-Build; `versionCode = 1` und `versionName` stehen fest in `android/app/build.gradle.kts`.
   - Fertig, wenn: ein signiertes Release mit R8 aus der CI kommt, die Versionsnummer aus einer Stelle stammt und der Schlüssel nicht im Repository liegt.
   - Voraussetzung: T38 (Schlüssel und Weg der Veröffentlichung).
-- [ ] T62 Kopplung ohne Kamera
-  - Warum: Wer die Kamera ablehnt, sieht nur einen Text und kommt nicht weiter (`QrScanner.kt`).
-  - Fertig, wenn: man erneut fragen, die App-Einstellungen öffnen oder den Code als Text einfügen kann.
 - [ ] T63 Beschädigte Daten am Handy zurückholen
   - Warum: Der Desktop bietet die vorige Fassung an, das Handy zeigt nur den Fehlertext; während des Ladens ist der Bildschirm leer.
   - Fertig, wenn: die Brücke `restore_backup` und die Tagessicherungen (A51) anbietet, der Fehlerbildschirm „Erneut“ und „Vorige Fassung“ hat und beim Laden etwas zu sehen ist.
@@ -84,12 +94,11 @@
 - [ ] T68 Bedienhilfen am Handy
   - [ ] Tippflächen unter 48 dp vergrößern (Kästchen 22 dp, Entfernen 36 und 40 dp, Dichteschalter, Tasse).
   - [ ] Wischen und langes Drücken einmal erklären (`swipe_hint` gibt es, wird nicht benutzt).
-  - [ ] „Neu“ fragt, bevor getippter Text verworfen wird.
   - [ ] Entwürfe von „Schritt hinzufügen“ und neuem Link überleben das Drehen (`rememberSaveable`).
   - [ ] Verhalten bei großer Schrift und im Querformat prüfen.
 - [ ] T69 Aufräumen
   - [ ] 34 unbenutzte Texte in beiden Sprachen (etwa `set_waiting`, `capture_help`, `done_today`).
-  - [ ] Unbenutzte Funktionen der Brücke (`start`, `set_waiting`, `unpark`, `capture`), `Overview.on_break`.
+  - [ ] Unbenutzte Funktionen der Brücke (`start`, `set_waiting`, `unpark`), `Overview.on_break`.
   - [ ] Feste Texte: englische Fehlertexte aus `SafFolder.kt` in der deutschen Oberfläche, „TASQLET“ in `DetailScreen.kt`.
   - [ ] `android/CLAUDE.md` (Stand, Verweis auf `tasqlet.rev`) und `android/docs/KONZEPT.md` an A48 bis A51 angleichen.
 - [ ] T70 Tests für die Kotlin-Seite

@@ -49,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -211,6 +212,7 @@ fun DetailScreen(
             }
         },
     )
+    DateLine(e, model)
     // The same order everywhere (INHALT 4.1): description, list, resources.
     Label(stringResource(R.string.label_description), 0, inset = 0.dp)
     if (e.conflict) ConflictMark()
@@ -311,6 +313,56 @@ private fun MenuItem(symbol: Symbol, text: String, enabled: Boolean = true, tint
         enabled = enabled, onClick = onClick,
         modifier = Modifier.padding(horizontal = 6.dp).clip(RoundedCornerShape(12.dp)).background(ground),
     )
+}
+
+/** The noted day of an entry: a tap chooses one, the cross takes it off. Only noted, no reminder (D2). */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun DateLine(e: Entry, model: TasksModel) {
+    var choosing by rememberSaveable(e.id) { mutableStateOf(false) }
+    val date = e.date
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { choosing = true }.padding(end = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                if (date == null) "＋ " + stringResource(R.string.date_add) else stringResource(R.string.date_noted, dayText(date)),
+                color = tq.muted, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+            )
+        }
+        val remove = stringResource(R.string.date_remove)
+        if (date != null) Box(
+            Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { model.setDate(e.id, null) }.semantics { contentDescription = remove },
+            contentAlignment = Alignment.Center,
+        ) { Text("×", color = tq.muted, fontSize = 18.sp) }
+    }
+    if (choosing) {
+        // The picker counts in UTC days.
+        val day = date?.let { java.time.LocalDate.parse(it) } ?: LocalToday.current
+        val state = androidx.compose.material3.rememberDatePickerState(initialSelectedDateMillis = day.toEpochDay() * 86_400_000L)
+        val colors = androidx.compose.material3.DatePickerDefaults.colors(
+            containerColor = tq.surface, titleContentColor = tq.muted, headlineContentColor = tq.ink, weekdayContentColor = tq.muted,
+            navigationContentColor = tq.ink, subheadContentColor = tq.ink, yearContentColor = tq.ink, currentYearContentColor = tq.accent, dayContentColor = tq.ink,
+            selectedDayContainerColor = tq.accent, selectedDayContentColor = tq.onAccent, selectedYearContainerColor = tq.accent,
+            selectedYearContentColor = tq.onAccent, todayContentColor = tq.accent, todayDateBorderColor = tq.accent, dividerColor = tq.line,
+        )
+        androidx.compose.material3.DatePickerDialog(
+            onDismissRequest = { choosing = false }, colors = colors,
+            confirmButton = {
+                androidx.compose.material3.TextButton({
+                    choosing = false
+                    state.selectedDateMillis?.let { model.setDate(e.id, java.time.LocalDate.ofEpochDay(Math.floorDiv(it, 86_400_000L)).toString()) }
+                }) { Text(stringResource(R.string.date_take), color = tq.accent, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = { androidx.compose.material3.TextButton({ choosing = false }) { Text(stringResource(R.string.cancel), color = tq.ink) } },
+        ) {
+            // A phone on its side is too low for the head of the picker: the weekdays would lie over the first week.
+            val low = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 560
+            if (low) androidx.compose.material3.DatePicker(state, colors = colors, title = null, headline = null, showModeToggle = false)
+            else androidx.compose.material3.DatePicker(state, colors = colors)
+        }
+    }
 }
 
 /** A moment as the opened entry names it: "heute, 9:12", "gestern, 18:40", else the date (A48). */

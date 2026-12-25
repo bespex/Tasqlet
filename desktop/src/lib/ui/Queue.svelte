@@ -7,6 +7,7 @@
   import { Check, Link } from "@lucide/svelte";
   import { short } from "../text";
   import { convertMessage, finishOutcome, type Follow } from "../finish";
+  import { dateLabel } from "../format";
   import { t } from "../i18n";
   import { icons } from "../places";
   import { previewCount, view } from "../view.svelte";
@@ -198,6 +199,7 @@
       ongrip={(e) => startDrag(e, item.id)}
     >
       {#snippet indicators()}
+        {#if item.date}<span class="day" title={t("Only noted, no reminder")}>{dateLabel(item.date)}</span>{/if}
         {#if item.resources.length}
           <button
             class="links"
@@ -342,6 +344,9 @@
     border-radius: var(--sx-radius-m);
     color: var(--sx-ink-2);
     font-size: 12px;
+  }
+  .day {
+    white-space: nowrap;
   }
   .links:hover,
   .links.on {

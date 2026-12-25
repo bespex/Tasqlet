@@ -235,7 +235,7 @@ fun App(
     // system bar at the side are kept clear for every view.
     val wide = isWideWindow()
     val railColors = RailColors(page = tq.page, line = tq.line, ink = tq.ink, muted = tq.muted, accent = tq.accent)
-    androidx.compose.runtime.CompositionLocalProvider(LocalWide provides wide, LocalRailColors provides railColors) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalWide provides wide, LocalRailColors provides railColors, LocalToday provides model.today) {
     Box(Modifier.fillMaxSize().background(tq.page).sideInsets(wide)) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -288,7 +288,7 @@ fun App(
             overview != null -> {
                 val selectTab: (Tab) -> Unit = { tab = it; pausing = false }
                 val bar = !(pausing && tab == Tab.TASKS)
-                androidx.compose.runtime.CompositionLocalProvider(LocalOpenSearch provides { search(SearchScope.ALL) }, LocalToday provides model.today) {
+                androidx.compose.runtime.CompositionLocalProvider(LocalOpenSearch provides { search(SearchScope.ALL) }) {
                     val views = @androidx.compose.runtime.Composable {
                         when (tab) {
                             Tab.TASKS -> if (pausing) PauseScreen(padding) { pausing = false }
@@ -340,11 +340,14 @@ fun App(
                     exit = slideOutVertically { it / 10 } + fadeOut(),
                 ) {
                     // Show where the new entry went.
-                    CaptureScreen(padding, asTask = tab != Tab.IDEAS, add = { title, note, task, front ->
-                        model.addEntry(title, note, task, front)
+                    CaptureScreen(padding, asTask = tab != Tab.IDEAS, draft = model.draft, keep = { model.draft = it }, add = { title, note, task, front ->
+                        model.capture(title, note, task, front)
                         tab = if (task) Tab.TASKS else Tab.IDEAS
                         pausing = false
-                    }) { capturing = false }
+                    }) { left ->
+                        capturing = false
+                        if (left) model.say(R.string.notice_draft)
+                    }
                 }
                 AnimatedVisibility(
                     visible = sync.flow != null,

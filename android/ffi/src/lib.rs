@@ -9,11 +9,11 @@ pub mod sync;
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use chrono::{Local, Utc};
+use chrono::{Local, NaiveDate, Utc};
 use tasqlet_core::cleanup;
 use tasqlet_core::markdown::preview_lines;
 use tasqlet_core::quick;
-use tasqlet_core::resources::classify;
+use tasqlet_core::resources::{classify, smart_label};
 use tasqlet_core::search::{self, Scope};
 use tasqlet_core::storage::Storage;
 use tasqlet_core::sync::has_conflict_copy;
@@ -86,16 +86,6 @@ pub struct OldDone {
     pub count: u32,
 }
 
-/// Where a new entry goes (the three targets of "Neu", A42).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum CaptureTarget {
-    /// The task now: active on #1.
-    Now,
-    /// End of the focus list.
-    Focus,
-    Idea,
-}
-
 /// A step of an entry's checklist.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct Step {
@@ -143,6 +133,8 @@ pub struct Entry {
     pub note: String,
     pub steps: Vec<Step>,
     pub links: Vec<Link>,
+    /// The day noted with it (`2026-12-26`); only shown, never evaluated (D2).
+    pub date: Option<String>,
     /// When the entry was captured (milliseconds since 1970), shown on the opened entry.
     pub created_ms: i64,
     /// When the entry was last changed (milliseconds since 1970), shown on the opened entry.
@@ -199,6 +191,34 @@ pub fn list_enter(left: String) -> ListEnter {
     }
 }
 
+/// What the quick-entry parser reads in the text of "Neu", to show before saving.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct Typed {
+    /// The title without what was recognised.
+    pub title: String,
+    /// The day noted with `!morgen` and the like (`2026-12-26`).
+    pub date: Option<String>,
+    /// The labels of the links, files and mails.
+    pub links: Vec<String>,
+    /// Nothing that could be saved.
+    pub empty: bool,
+}
+
+#[uniffi::export]
+pub fn read_typed(text: String) -> Typed {
+    let entry = quick::parse(&text, Local::now().date_naive());
+    Typed {
+        empty: entry.is_empty(),
+        title: entry.title,
+        date: entry.date.map(|d| d.to_string()),
+        links: entry
+            .resources
+            .iter()
+            .map(|r| smart_label(&r.target))
+            .collect(),
+    }
+}
+
 /// Text shared by another app, taken apart by the core (`quick::shared`).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct Shared {
@@ -238,6 +258,16 @@ pub(crate) fn storage_error(e: impl std::fmt::Display) -> FfiError {
 pub(crate) fn refused(e: impl std::fmt::Display) -> FfiError {
     FfiError::Refused {
         detail: e.to_string(),
+    }
+}
+
+/// "Fokus" and "Eingereiht" of "Neu" (A48): on top or at the end of the tasks or the ideas.
+fn target(task: bool, front: bool) -> Target {
+    match (task, front) {
+        (true, true) => Target::Now,
+        (true, false) => Target::Focus,
+        (false, true) => Target::Idea,
+        (false, false) => Target::IdeaLast,
     }
 }
 
@@ -334,7 +364,7 @@ impl Tasks {
         self.act(Action::ToBack(id(&id_)?))
     }
 
-    /// "Neu" (A48): a title and a description, as a task or as an idea, on top ("Fokus") or at the
+    /// Shared text as a new entry (A55), taken as it is: a `!` in foreign text means nothing. As a task or as an idea, on top ("Fokus") or at the
     /// end ("Eingereiht"). A task on top is taken into focus. Returns the new entry's id.
     pub fn add_entry(
         &self,
@@ -350,12 +380,7 @@ impl Tasks {
                 detail: "a new entry needs a title".into(),
             });
         }
-        let target = match (task, front) {
-            (true, true) => Target::Now,
-            (true, false) => Target::Focus,
-            (false, true) => Target::Idea,
-            (false, false) => Target::IdeaLast,
-        };
+        let target = target(task, front);
         let mut item = NewItem::new(title);
         item.note = note.trim().to_owned();
         item.resources = links
@@ -420,25 +445,32 @@ impl Tasks {
         })
     }
 
-    /// Capture a new entry from the text of "Neu", read by the desktop's quick-entry parser:
-    /// the first line is the title, the other lines the description, links become links,
-    /// `!morgen` notes a date. Returns the new entry's id with the lists.
-    pub fn capture(&self, text: String, target: CaptureTarget) -> Result<Captured, FfiError> {
+    /// Capture what was typed into "Neu", read by the desktop's quick-entry parser ([`read_typed`]):
+    /// the first line is the title, the other lines the description, links become links, `!morgen`
+    /// notes a date. A task or an idea, on top of its list (`front`) or at its end.
+    pub fn capture(&self, text: String, task: bool, front: bool) -> Result<Captured, FfiError> {
         let entry = quick::parse(&text, Local::now().date_naive());
         if entry.is_empty() {
             return Err(FfiError::Refused {
                 detail: "nothing to capture".into(),
             });
         }
-        let target = match target {
-            CaptureTarget::Now => Target::Now,
-            CaptureTarget::Focus => Target::Focus,
-            CaptureTarget::Idea => Target::Idea,
-        };
+        let target = target(task, front);
         let item = entry.into_new_item(target);
         let id = item.id.to_string();
         let overview = self.act(Action::Add { item, target })?;
         Ok(Captured { id, overview })
+    }
+
+    /// Note a day (`2026-12-26`) or clear it. Only noted, never evaluated (D2).
+    pub fn set_date(&self, id_: String, date: Option<String>) -> Result<Overview, FfiError> {
+        let date = date
+            .map(|d| d.parse::<NaiveDate>().map_err(refused))
+            .transpose()?;
+        self.act(Action::SetDate {
+            id: id(&id_)?,
+            date,
+        })
     }
 
     /// Change the title while typing; not a step of its own for undo. A blank title (refused
@@ -622,6 +654,7 @@ fn entry(it: &Item) -> Entry {
         active: it.active,
         last_active: it.last_active,
         note: it.note.clone(),
+        date: it.date.map(|d| d.to_string()),
         created_ms: it.created_at.timestamp_millis(),
         updated_ms: it.updated_at.timestamp_millis(),
         waiting_ms: it.waiting_since.map(|at| at.timestamp_millis()),
@@ -1024,7 +1057,8 @@ mod tests {
             .capture(
                 "Angebot @Ben prüfen https://example.org/offer\n- Preise\n- Rabatt\nbis Freitag"
                     .into(),
-                CaptureTarget::Now,
+                true,
+                true,
             )
             .unwrap();
         let e = &c.overview.entries[0];
@@ -1036,12 +1070,12 @@ mod tests {
         assert_eq!(e.links[0].target, "https://example.org/offer");
 
         let idea = tasks
-            .capture("Gartenhaus\n- Paletten".into(), CaptureTarget::Idea)
+            .capture("Gartenhaus\n- Paletten".into(), false, true)
             .unwrap();
         let e = by_title(&idea.overview, "Gartenhaus");
         assert_eq!((e.list, e.note.as_str()), (ListKind::Idea, "- Paletten"));
         let o = tasks
-            .capture("Fahrrad".into(), CaptureTarget::Focus)
+            .capture("Fahrrad".into(), true, false)
             .unwrap()
             .overview;
         assert_eq!(by_title(&o, "Fahrrad").list, ListKind::Focus);
@@ -1051,7 +1085,7 @@ mod tests {
         );
 
         assert!(matches!(
-            tasks.capture("  \n ".into(), CaptureTarget::Focus),
+            tasks.capture("  \n ".into(), true, false),
             Err(FfiError::Refused { .. })
         ));
         let o = tasks.undo().unwrap();
@@ -1140,7 +1174,7 @@ mod tests {
     #[test]
     fn title_preview_and_conflict_come_from_the_core() {
         let (_dir, tasks) = folder();
-        let c = tasks.capture("Idee".into(), CaptureTarget::Idea).unwrap();
+        let c = tasks.capture("Idee".into(), false, true).unwrap();
         tasks.rename(c.id.clone(), String::new()).unwrap();
         tasks
             .set_note(c.id.clone(), "# **Plan**\nzweite Zeile".into())
@@ -1194,5 +1228,33 @@ mod tests {
         let o = tasks.undo().unwrap();
         let e = by_title(&o, "Call Anna");
         assert!(e.note.is_empty() && e.links.is_empty());
+    }
+
+    #[test]
+    fn a_typed_day_is_noted_shown_and_changed() {
+        let (dir, tasks) = folder();
+        let text = "Angebot !morgen https://example.org/a\nmit Preisen";
+        let tomorrow = (Local::now().date_naive() + chrono::Days::new(1)).to_string();
+        let typed = read_typed(text.into());
+        assert_eq!(typed.title, "Angebot");
+        assert_eq!(typed.date.as_deref(), Some(tomorrow.as_str()));
+        assert_eq!(typed.links.len(), 1);
+        assert!(!typed.empty && read_typed("!morgen".into()).empty);
+
+        let c = tasks.capture(text.into(), true, false).unwrap();
+        let e = by_title(&c.overview, "Angebot");
+        assert_eq!(e.date.as_deref(), Some(tomorrow.as_str()));
+        assert_eq!((e.links.len(), e.note.as_str()), (1, "mit Preisen"));
+
+        let o = tasks
+            .set_date(c.id.clone(), Some("2027-01-31".into()))
+            .unwrap();
+        assert_eq!(by_title(&o, "Angebot").date.as_deref(), Some("2027-01-31"));
+        assert!(tasks.set_date(c.id.clone(), Some("31.02.".into())).is_err());
+        let o = tasks.set_date(c.id, None).unwrap();
+        assert_eq!(by_title(&o, "Angebot").date, None);
+        assert_eq!(by_title(&reread(&dir), "Angebot").date, None);
+        let o = tasks.undo().unwrap();
+        assert_eq!(by_title(&o, "Angebot").date.as_deref(), Some("2027-01-31"));
     }
 }

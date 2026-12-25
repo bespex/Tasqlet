@@ -18,7 +18,8 @@ dasselbe.
 | Erledigtes suchen und wieder öffnen, altes löschen | ja | in der Suche und den Einstellungen wie am Desktop (A57, Tasqlet D78) |
 | Aktuelle Aufgabe bearbeiten (Titel, Notiz, Checkliste, Arbeitsmittel) | ja | Kern |
 | Checkliste abhaken, Punkte ergänzen, löschen | ja | |
-| Neue Aufgabe oder Idee anlegen | ja | Vollbild-Eingabe, drei Ziele wie am Desktop (Fokus, Danach, Idee) |
+| Neue Aufgabe oder Idee anlegen | ja | Vollbild-Eingabe mit den Kürzeln des Desktops (`!morgen`, Links), Entwurf bleibt (A59) |
+| Datum notieren | ja | nur gezeigt, ohne Erinnerung (A60) |
 | Zustand ändern (übernehmen, erledigen, zur Idee, zurück in den Fokus) | ja | auch per Wischen in der Liste |
 | Spracheingabe | ja | über die Diktiertaste der Tastatur, kein eigener Code |
 | Reihenfolge ändern | später | |

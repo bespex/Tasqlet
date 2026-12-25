@@ -337,7 +337,7 @@ private fun OpenLink(text: String, url: String) {
 private fun Scan(f: SetupFlow, model: SyncModel) {
     Title(stringResource(R.string.pair_title))
     Para(stringResource(R.string.pair_how))
-    QrScanner(Modifier.padding(top = 6.dp)) { model.scanned(f, it) }
+    QrScanner(Modifier.padding(top = 6.dp), byHand = { model.start(pairing = false) }) { model.scanned(f, it) }
     Text(stringResource(R.string.pair_private), color = tq.muted, fontSize = 13.sp, lineHeight = 18.sp)
 }
 

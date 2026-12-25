@@ -341,6 +341,7 @@ private fun FocusCard(e: Entry, kind: ListKind, count: Int, actions: TaskActions
                     color = if (tasks) tq.accent else tq.amber, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp,
                     modifier = Modifier.padding(start = 6.dp).weight(1f),
                 )
+                e.date?.let { Text(dayText(it), color = tq.muted, fontSize = 12.5.sp, modifier = Modifier.padding(end = if (total > 0) 10.dp else 0.dp)) }
                 if (total > 0) Text("$done/$total", color = tq.faint, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
             }
             Text(
@@ -635,6 +636,8 @@ private fun EntryRow(e: Entry, number: Int, kind: ListKind, actions: TaskActions
                 )
                 PreviewLines(e.preview)
             }
+            // The noted day, quiet at the right (D2).
+            e.date?.let { Text(dayText(it), color = tq.muted, fontSize = 12.5.sp, lineHeight = 21.sp) }
         }
     }
 }

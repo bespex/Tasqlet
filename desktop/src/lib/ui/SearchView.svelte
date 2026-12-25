@@ -79,7 +79,7 @@
   /** Where a hit stands, in words; the symbol comes from `placeOf`. */
   function where(item: Item): string {
     if (item.state === "done") return `${t("Done")} ${dayOf(item.done_at)}`;
-    return placeName(placeOf(item));
+    return placeName(placeOf(item)) + (item.date ? ` · ${dateLabel(item.date)}` : "");
   }
 
   /** The first line of the note or the checklist that holds one of the words, if the title does not. */

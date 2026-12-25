@@ -815,7 +815,7 @@ mod tests {
 
     #[test]
     fn two_phones_join_and_exchange_their_entries() {
-        use crate::{CaptureTarget, ListKind};
+        use crate::ListKind;
 
         let mem: Arc<dyn FolderAccess> = Arc::new(Memory::default());
         let key = sync_unlock(
@@ -847,11 +847,10 @@ mod tests {
             v
         };
 
-        desk.capture("from the desk".into(), CaptureTarget::Idea)
-            .unwrap();
+        desk.capture("from the desk".into(), false, true).unwrap();
         sync(&desk, &desk_setup);
         let own = phone
-            .capture("from the phone".into(), CaptureTarget::Idea)
+            .capture("from the phone".into(), false, true)
             .unwrap()
             .id;
 

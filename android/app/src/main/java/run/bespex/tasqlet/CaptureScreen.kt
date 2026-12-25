@@ -49,6 +49,8 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -56,35 +58,44 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import run.bespex.tasqlet.core.Typed
+import run.bespex.tasqlet.core.readTyped
 
 /**
  * "Neu" as a form (A48): a title, a description and "Bereit als Aufgabe" (on when opened from "Im Blick",
  * off from "Ideen"); "Fokus" puts the entry on top of its list, "Eingereiht" at the end. The text gets the
- * room; checkbox and buttons sit above the keyboard.
+ * room; checkbox and buttons sit above the keyboard. With a [draft] the text is read like the desktop's quick
+ * entry, what was recognised shows below it, and text not saved is [keep]t for the next time (A59); [close] then
+ * says whether some is left. Without one the text comes from another app and is taken as it is.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun CaptureScreen(
     padding: PaddingValues, asTask: Boolean, add: (title: String, note: String, task: Boolean, front: Boolean) -> Unit,
-    initialTitle: String = "", initialNote: String = "", links: List<String> = emptyList(), close: () -> Unit,
+    initialTitle: String = "", initialNote: String = "", links: List<String> = emptyList(),
+    draft: Draft? = null, keep: (Draft) -> Unit = {}, close: (left: Boolean) -> Unit,
 ) {
-    BackHandler(onBack = close)
-    var title by rememberSaveable { mutableStateOf(initialTitle) }
-    var note by rememberSaveable { mutableStateOf(initialNote) }
+    var title by rememberSaveable { mutableStateOf(draft?.title ?: initialTitle) }
+    var note by rememberSaveable { mutableStateOf(draft?.note ?: initialNote) }
+    val typed = remember(title, note) { if (draft == null) null else readTyped(typedText(title, note)) }
+    // Kept with every change, so neither "back" nor a closed app loses it.
+    val changed = { if (draft != null) keep(Draft(title, note)) }
+    val leave = { close(draft != null && !Draft(title, note).blank) }
+    BackHandler(onBack = leave)
     var task by rememberSaveable { mutableStateOf(asTask) }
     val focus = remember { FocusRequester() }
     // Filled in from outside, the keyboard waits: often a tap on a target is all.
     LaunchedEffect(Unit) { if (initialTitle.isEmpty()) focus.requestFocus() }
-    val ready = title.isNotBlank()
-    val submit = { front: Boolean -> if (ready) { add(title.trim(), note.trim(), task, front); close() } }
+    val ready = title.isNotBlank() && typed?.empty != true
+    val submit = { front: Boolean -> if (ready) { add(title.trim(), note.trim(), task, front); close(false) } }
     // Wide (A54): the way back and the title in the rail at the left, text and targets side by side.
     val wide = LocalWide.current
-    SubFrame(stringResource(R.string.new_entry), close) {
+    SubFrame(stringResource(R.string.new_entry), leave) {
     Column(Modifier.fillMaxSize().background(tq.page).padding(top = padding.calculateTopPadding()).imePadding().navigationBarsPadding()) {
         if (wide) Box(Modifier.height(12.dp))
         else Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.close), onClick = close),
+                Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.close), onClick = leave),
                 contentAlignment = Alignment.Center,
             ) { Text("✕", fontSize = 22.sp, color = tq.ink) }
             Text(
@@ -97,7 +108,7 @@ fun CaptureScreen(
         val fields = @Composable { modifier: Modifier ->
         Column(modifier.padding(horizontal = 20.dp)) {
             BasicTextField(
-                value = title, onValueChange = { title = it.replace("\n", "") }, singleLine = true,
+                value = title, onValueChange = { title = it.replace("\n", ""); changed() }, singleLine = true,
                 textStyle = TextStyle(fontSize = 22.sp, lineHeight = 30.sp, color = tq.ink, fontFamily = TitleFont, fontWeight = FontWeight.SemiBold),
                 cursorBrush = SolidColor(tq.accent),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
@@ -111,7 +122,7 @@ fun CaptureScreen(
             )
             Box(Modifier.fillMaxWidth().height(1.dp).background(tq.line))
             BasicTextField(
-                value = note, onValueChange = { note = it },
+                value = note, onValueChange = { note = it; changed() },
                 textStyle = TextStyle(fontSize = 17.sp, lineHeight = 25.sp, color = tq.ink, fontFamily = TitleFont),
                 cursorBrush = SolidColor(tq.accent),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -123,6 +134,7 @@ fun CaptureScreen(
                     }
                 },
             )
+            if (typed != null) Recognised(typed, blank = Draft(title, note).blank) { title = ""; note = ""; changed(); focus.requestFocus() }
             // Links that came with shared text; they become resources of the entry.
             for (link in links) Text(
                 link, color = tq.muted, fontSize = 13.sp, maxLines = 1,
@@ -175,6 +187,31 @@ fun CaptureScreen(
     }
 }
 
+/** What the core read in the text, before it is saved: the day and the links. At the right the way to drop the draft. */
+@Composable
+private fun Recognised(typed: Typed, blank: Boolean, drop: () -> Unit) {
+    var sure by remember { mutableStateOf(false) }
+    LaunchedEffect(sure) { if (sure) { kotlinx.coroutines.delay(3000); sure = false } }
+    val found = listOfNotNull(typed.date?.let { "📅 " + dayText(it) }) + typed.links.map { "🔗 $it" }
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            if (found.isEmpty()) stringResource(R.string.new_shortcuts) else found.joinToString("   "),
+            color = if (found.isEmpty()) tq.faint else tq.muted, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+        )
+        if (!blank) Box(
+            Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                .clickable(role = Role.Button) { if (sure) { sure = false; drop() } else sure = true }.padding(horizontal = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                stringResource(if (sure) R.string.draft_sure else R.string.draft_drop),
+                color = if (sure) tq.danger else tq.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
+}
+
 /** One of the two targets: symbol and word; "Fokus" filled in the accent. */
 @Composable
 private fun Target(symbol: Symbol, label: String, main: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
@@ -203,12 +240,14 @@ fun PlusButton(modifier: Modifier, onClick: () -> Unit) {
     val accent = tq.accent
     val press = remember { MutableInteractionSource() }
     val tick = rememberTick()
+    val label = stringResource(R.string.new_entry)
     Box(
         modifier.springy(press).size(50.dp)
             .dropShadow(CircleShape, Shadow(radius = 12.dp, color = accent.copy(alpha = if (tq.dark) 0.35f else 0.26f), offset = DpOffset(0.dp, 4.dp)))
             .clip(CircleShape)
             .background(accent)
-            .clickable(interactionSource = press, indication = null, onClickLabel = stringResource(R.string.new_entry)) { tick(); onClick() },
+            .clickable(interactionSource = press, indication = null, role = Role.Button) { tick(); onClick() }
+            .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) { DrawnPlus(tq.onAccent, 21.dp, 2.5.dp) }
 }

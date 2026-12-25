@@ -178,7 +178,7 @@ export const de: Record<string, string> = {
   "No longer possible: something else was changed since. The archive copy still has the entries.":
     "Nicht mehr möglich: Inzwischen wurde etwas anderes geändert. Die Kopie des Archivs enthält die Einträge noch.",
   "Tasks and ideas stay. With sync, the entries go on all devices. A copy of the archive is kept in “archive/backups” in the data folder.":
-    "Aufgaben und Ideen bleiben. Mit Abgleich verschwinden die Einträge auf allen Geräten. Eine Kopie des Archivs bleibt im Datenordner unter „archive/backups“.",
+    "Aufgaben und Ideen bleiben. Mit dem Synchronisieren verschwinden die Einträge auf allen Geräten. Eine Kopie des Archivs bleibt im Datenordner unter „archive/backups“.",
   "Jira projects": "Jira-Projekte",
   "Nothing learned yet. A Jira link in an entry teaches its project.":
     "Noch nichts gelernt. Ein Jira-Link in einem Eintrag bringt das Projekt bei.",
@@ -416,7 +416,7 @@ export const de: Record<string, string> = {
   "{n} of {m}": "{n} von {m}",
   "Note a date": "Datum notieren",
   "Nothing fits": "Nichts passt",
-  "Last sync with the phone": "Letzter Abgleich mit dem Handy",
+  "Last sync with the phone": "Zuletzt mit dem Handy synchronisiert",
   "Nothing found": "Nichts gefunden",
   "Numbered list": "Nummerierte Liste",
   "[] open · [x] done · one level · saved when you leave":
