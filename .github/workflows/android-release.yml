@@ -1,0 +1,28 @@
+name: Android Release
+
+# A tag android-v<versionName> builds the signed APK and publishes it as a release, never marked
+# "latest": that is the desktop's. Started by hand it builds, signs and checks everything without
+# publishing. What is new stands in release-notes/android-<versionName>.md.
+# The steps are shared by all be spex apps: https://github.com/bespex/.github
+on:
+  push:
+    tags: ["android-v*"]
+  workflow_dispatch:
+
+jobs:
+  release:
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    uses: bespex/.github/.github/workflows/android-release.yml@v1
+    with:
+      name: tasqlet
+      title: Tasqlet
+      ffi: android/ffi
+      kit-package: run.bespex.tasqlet.kit
+    secrets:
+      KEYSTORE_B64: ${{ secrets.TASQLET_KEYSTORE_B64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.TASQLET_KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.TASQLET_KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.TASQLET_KEY_PASSWORD }}

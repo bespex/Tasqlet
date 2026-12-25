@@ -21,6 +21,30 @@ android {
         versionName = "0.1.0"
     }
 
+    // The release key is never in the repository: its path and passwords come from the environment
+    // (the secrets of the release workflow, or ~/.config/tasqlet-dev/release.env loaded by hand).
+    // Without them the release build stays unsigned.
+    val keystore = System.getenv("TASQLET_KEYSTORE")
+    signingConfigs {
+        if (keystore != null) create("release") {
+            storeFile = file(keystore)
+            storePassword = System.getenv("TASQLET_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("TASQLET_KEY_ALIAS")
+            keyPassword = System.getenv("TASQLET_KEY_PASSWORD")
+        }
+    }
+    buildTypes {
+        release { signingConfig = signingConfigs.findByName("release") }
+        // A test build says which commit it is from: 0.1.0-a1b2c3d, with a + for changes not committed
+        debug {
+            val commit = providers.exec {
+                commandLine("git", "describe", "--always", "--exclude=*", "--abbrev=7", "--dirty=+")
+                isIgnoreExitValue = true
+            }.standardOutput.asText.get().trim()
+            if (commit.isNotEmpty()) versionNameSuffix = "-$commit"
+        }
+    }
+
     buildFeatures { compose = true }
 
     sourceSets["main"].jniLibs.srcDir(layout.buildDirectory.dir("rust/jniLibs"))
