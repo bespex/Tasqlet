@@ -1,6 +1,9 @@
 //! Property test (roadmap T14 in `android/`): two devices act and sync through an
 //! encrypted folder in any interleaving. Afterwards both hold the same valid data, and another
-//! round changes nothing.
+//! round changes nothing. A device may lose its sync state and join again at any time; whatever
+//! nobody deleted is then still there (T93).
+
+use std::collections::HashSet;
 
 use chrono::{Duration, Utc};
 use proptest::prelude::*;
@@ -24,6 +27,7 @@ enum Step {
     AddCheck(usize, String),
     ToggleCheck(usize, usize),
     Delete(usize),
+    ClearDone,
     Pause,
     Resume,
 }
@@ -32,6 +36,8 @@ enum Step {
 enum Op {
     Act(bool, Step),
     Sync(bool),
+    /// Lose the sync state and join again with the data as they are.
+    Rejoin(bool),
 }
 
 fn step() -> impl Strategy<Value = Step> {
@@ -51,6 +57,7 @@ fn step() -> impl Strategy<Value = Step> {
         2 => (i, "[k-m]{1,2}").prop_map(|(i, t)| Step::AddCheck(i, t)),
         2 => (i, any::<usize>()).prop_map(|(i, c)| Step::ToggleCheck(i, c)),
         1 => i.prop_map(Step::Delete),
+        1 => Just(Step::ClearDone),
         1 => Just(Step::Pause),
         1 => Just(Step::Resume),
     ]
@@ -58,8 +65,9 @@ fn step() -> impl Strategy<Value = Step> {
 
 fn op() -> impl Strategy<Value = Op> {
     prop_oneof![
-        3 => (any::<bool>(), step()).prop_map(|(d, s)| Op::Act(d, s)),
-        1 => any::<bool>().prop_map(Op::Sync),
+        12 => (any::<bool>(), step()).prop_map(|(d, s)| Op::Act(d, s)),
+        4 => any::<bool>().prop_map(Op::Sync),
+        1 => any::<bool>().prop_map(Op::Rejoin),
     ]
 }
 
@@ -68,10 +76,11 @@ struct Device {
     state: SyncState,
 }
 
-fn act(store: &mut Store, step: Step, n: i64) {
+fn act(store: &mut Store, step: Step) {
     let ids: Vec<Id> = store.items().iter().map(|it| it.id).collect();
     let pick = |i: usize| ids.get(i % ids.len().max(1)).copied();
-    let now = Utc::now() + Duration::seconds(n);
+    // The real time: what is finished lies before a later joining.
+    let now = Utc::now();
     let action = match step {
         Step::Add(title, target) => {
             let target = match target {
@@ -112,6 +121,9 @@ fn act(store: &mut Store, step: Step, n: i64) {
             }
             None
         }
+        Step::ClearDone => Some(Action::ClearDone {
+            before: now - Duration::milliseconds(2),
+        }),
         Step::Pause => Some(Action::Pause),
         Step::Resume => Some(Action::Resume),
     };
@@ -141,10 +153,20 @@ proptest! {
             Device { store: Store::new(), state: SyncState::new("desk") },
             Device { store: Store::new(), state: SyncState::new("phone") },
         ];
+        let ids = |d: &Device| d.store.items().iter().map(|it| it.id).collect::<HashSet<Id>>();
+        let (mut created, mut deleted) = (HashSet::new(), HashSet::new());
         for (n, op) in ops.into_iter().enumerate() {
             match op {
-                Op::Act(d, step) => act(&mut devs[usize::from(d)].store, step, n as i64),
+                Op::Act(d, step) => {
+                    let dev = &mut devs[usize::from(d)];
+                    let before = ids(dev);
+                    act(&mut dev.store, step);
+                    let after = ids(dev);
+                    created.extend(after.difference(&before).copied());
+                    deleted.extend(before.difference(&after).copied());
+                }
                 Op::Sync(d) => round(&mut devs[usize::from(d)], &vault)?,
+                Op::Rejoin(d) => devs[usize::from(d)].state = SyncState::new(format!("again-{n}")),
             }
         }
         // Settle: alternate until nothing moves.
@@ -153,10 +175,19 @@ proptest! {
                 round(d, &vault)?;
             }
         }
-        prop_assert_eq!(doc_of(&devs[0].store, 0), doc_of(&devs[1].store, 0), "devices differ");
+        // Finished before joining and never synced: only on its own device (A13), but there.
+        prop_assert_eq!(
+            doc_of(&devs[0].store, &devs[0].state),
+            doc_of(&devs[1].store, &devs[1].state),
+            "devices differ"
+        );
+        let (here, there) = (ids(&devs[0]), ids(&devs[1]));
+        for id in created.difference(&deleted) {
+            prop_assert!(here.contains(id) || there.contains(id), "{id} is lost");
+        }
         prop_assert!(devs[0].store.items().iter().all(|it| it.state != State::Done || it.done_at.is_some()));
         for d in &mut devs {
-            let pending = d.state.observe(&doc_of(&d.store, d.state.since));
+            let pending = d.state.observe(&doc_of(&d.store, &d.state));
             prop_assert!(pending.is_empty(), "still changing: {:?}", pending);
         }
     }

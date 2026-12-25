@@ -14,7 +14,8 @@ dasselbe.
 
 | Auf dem Handy | Ja | Anmerkung |
 |---|---|---|
-| Fokus und Ideen sehen und durchsuchen | ja | Erledigtes erst später, weder als Liste noch in der Suche (A12) |
+| Fokus und Ideen sehen und durchsuchen | ja | |
+| Erledigtes suchen und wieder öffnen, altes löschen | ja | in der Suche und den Einstellungen wie am Desktop (A57, Tasqlet D78) |
 | Aktuelle Aufgabe bearbeiten (Titel, Notiz, Checkliste, Arbeitsmittel) | ja | Kern |
 | Checkliste abhaken, Punkte ergänzen, löschen | ja | |
 | Neue Aufgabe oder Idee anlegen | ja | Vollbild-Eingabe, drei Ziele wie am Desktop (Fokus, Danach, Idee) |
@@ -51,8 +52,8 @@ Schreiber um ein Objekt streiten.
   über den neuesten Snapshot jedes Geräts ein und liest danach die Pakete.
 
 **Archiv:** Abgeglichen wird nur der aktuelle Stand (`items.json`), nicht `archive/<Jahr>.json` (A13). Das
-Erledigen eines Eintrags wird als Zustandsänderung übertragen; jedes Gerät archiviert selbst. Das Handy
-führt kein Archiv und zeigt Erledigtes vorerst nicht.
+Erledigen eines Eintrags wird als Zustandsänderung übertragen; jedes Gerät archiviert selbst, auch
+das Handy. Nur auf seinem Gerät bleibt, was vor dessen Beitritt erledigt war und nie im Abgleich war (A58).
 
 ### 2.2 Wie aus Änderungen Pakete werden
 

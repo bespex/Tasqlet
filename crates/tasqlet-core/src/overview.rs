@@ -1,7 +1,7 @@
 //! The state at a glance, for the tray icon, its tooltip and the first menu line
 //! (`docs/KONZEPT.md` 4). Texts are made by the shell, which knows the language.
 
-use chrono::{DateTime, Duration, Local, NaiveTime, TimeZone, Utc};
+use chrono::{DateTime, Duration, Local, NaiveDate, NaiveTime, TimeZone, Utc};
 
 use crate::model::{Item, State};
 use crate::store::Store;
@@ -38,15 +38,19 @@ pub struct Overview<'a> {
 /// The start of the calendar day of `now` in local time, as a point in time. A day that has no
 /// midnight (a clock change at 00:00) starts at the first moment that exists.
 pub fn day_start(now: DateTime<Local>) -> DateTime<Utc> {
-    let midnight = now.date_naive().and_time(NaiveTime::MIN);
+    start_of(now.date_naive(), &Local)
+}
+
+/// The start of `day` in the time zone `tz`, see [`day_start`].
+pub(crate) fn start_of<Tz: TimeZone>(day: NaiveDate, tz: &Tz) -> DateTime<Utc> {
+    let midnight = day.and_time(NaiveTime::MIN);
     // Clock changes skip whole quarters of an hour, usually one hour.
     (0..=12)
         .find_map(|n| {
-            Local
-                .from_local_datetime(&(midnight + Duration::minutes(15 * n)))
+            tz.from_local_datetime(&(midnight + Duration::minutes(15 * n)))
                 .earliest()
         })
-        .map_or_else(|| now.with_timezone(&Utc), |at| at.with_timezone(&Utc))
+        .map_or_else(|| midnight.and_utc(), |at| at.with_timezone(&Utc))
 }
 
 impl Store {

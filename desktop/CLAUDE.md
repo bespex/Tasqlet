@@ -106,7 +106,7 @@ Browser-Vorschau prüfen.
 | `../crates/tasqlet-core/src/model.rs` | Typen `Item`, `State`, `Resource`, `ChecklistItem`, `NewItem`, `Target` |
 | `../crates/tasqlet-core/src/store.rs` | `Store`: Übergänge (`Action`), Invarianten (`check_invariants`) |
 | `../crates/tasqlet-core/src/session.rs` | `Session`: Store mit Undo-Verlauf (50 Schritte) |
-| `../crates/tasqlet-core/src/storage/` | `Storage` (Laden, Speichern in zwei Phasen, Archiv je Jahr, `.bak`), `Saver` (300 ms gebündelt), Tagessicherung `backups/` (D69), `watch` (Änderungen von außen), `migrate` (`schema`) |
+| `../crates/tasqlet-core/src/storage/` | `Storage` (Laden, Speichern in zwei Phasen, Archiv je Jahr, `.bak`), `Saver` (300 ms gebündelt), Tagessicherung `backups/` (D69), Kopie des Archivs vor dem Löschen (D78), `watch` (Änderungen von außen), `migrate` (`schema`) |
 | `../crates/tasqlet-core/src/legacy.rs` | Frühere Zustände (`intermezzo`, `delegated`) aus Dateien und von älteren Geräten als Aufgaben am Ende des Fokus (D53); muss bleiben, solange ältere Geräte synchronisieren |
 | `../crates/tasqlet-core/src/quick.rs` | Schnelleingabe-Parser (`!Datum`, Links und Pfade) |
 | `../crates/tasqlet-core/src/jira.rs` | Jira-Projekte aus Links lernen, Keys verlinken, vergessen (`~/.config/tasqlet/jira.json`) |
@@ -114,7 +114,8 @@ Browser-Vorschau prüfen.
 | `../crates/tasqlet-core/tests/crash.rs` | Abnahme 1.2: `kill -9` mitten im Schreiben, Daten bleiben ladbar und vollständig |
 | `../crates/tasqlet-core/tests/invariants.rs` | `proptest`: beliebige Aktionsfolgen halten alle Invarianten |
 | `../crates/tasqlet-core/tests/sync_two_devices.rs` | `proptest`: zwei Geräte, beliebige Aktionen und Abgleiche über einen verschlüsselten Ordner, am Ende gleicher, gültiger, stabiler Stand |
-| `../crates/tasqlet-core/src/search.rs` | Volltextsuche über alle Einträge (`search`, `recently_done`), Rang je Fundstelle |
+| `../crates/tasqlet-core/src/search.rs` | Volltextsuche über alle Einträge (`find` für beide Apps, `search`, `recently_done`), Rang je Fundstelle |
+| `../crates/tasqlet-core/src/cleanup.rs`, `src-tauri/src/cleanup.rs`, `src/lib/ui/CleanupCard.svelte` | Altes Erledigtes löschen: Grenzen, Zählen (D78) |
 | `../crates/tasqlet-core/src/cli.rs`, `src-tauri/src/cli.rs` | Kommandozeile `add`/`open`/`current`/`list`: Argumente und Ausführung im Core; Hülle führt sie in der App (Socket) oder direkt auf den Dateien aus |
 | `../crates/tasqlet-core/src/ai.rs` | Werkzeuge für KI-Assistenten (MCP, D50): ändern nur an der Aufgabe im Fokus, ID-Prüfung, je Aufruf ein Undo-Schritt, Beschreibungen und Schemas, Prompt `review_task` |
 | `../crates/tasqlet-core/src/ai_read.rs` | Lesen aller Einträge für KI-Assistenten (D72): `list_tasks` als flache Zeilen, `read_tasks` ganz |

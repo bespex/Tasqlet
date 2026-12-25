@@ -3,7 +3,8 @@
 //!
 //! Every field of an item is synced, `checklist` and `resources` per element. `order`, `active`,
 //! `last_active` and `on_break` travel too, but after merging they are recomputed, not trusted
-//! (A4). Done items finished before the device joined stay out (the archive is not synced, A13).
+//! (A4). Done items finished before the device joined and never synced stay out (A13); whatever the
+//! sync knows stays in, however long ago it was finished (T93).
 
 use chrono::{DateTime, Utc};
 use serde_json::Value;
@@ -31,22 +32,37 @@ pub fn has_conflict_copy(note: &str) -> bool {
         .any(|l| l.starts_with(CONFLICT_MARK) && l.trim_end().ends_with(" ---"))
 }
 
-/// The store as seen by the sync. `since` is [`SyncState::since`].
-pub fn doc_of(store: &Store, since: u64) -> Doc {
+/// Path that says whether an item exists.
+fn exists_path(id: Id) -> String {
+    format!("{id}/{}", tasqlet_sync::doc::EXISTS)
+}
+
+/// The store as seen by the sync with this state. Left out is only what was finished before the
+/// device joined and what this sync never knew. Leaving out a known item would report it to all
+/// devices as deleted (T93): a joining device gets items finished long before it joined.
+pub fn doc_of(store: &Store, state: &SyncState) -> Doc {
+    doc_where(store, |item| {
+        let finished_before = item.state == State::Done
+            && item
+                .done_at
+                .is_some_and(|at| u64::try_from(at.timestamp_millis()).unwrap_or(0) < state.since);
+        !finished_before || state.fields.contains_key(&exists_path(item.id))
+    })
+}
+
+/// The whole store, to compare two devices in tests.
+pub fn full_doc(store: &Store) -> Doc {
+    doc_where(store, |_| true)
+}
+
+fn doc_where(store: &Store, synced: impl Fn(&Item) -> bool) -> Doc {
     let mut doc = Doc::new();
     doc.insert(format!("{STORE_RECORD}/@"), Value::Bool(true));
     doc.insert(
         format!("{STORE_RECORD}/on_break"),
         Value::Bool(store.on_break()),
     );
-    for item in store.items() {
-        let finished_before = item.state == State::Done
-            && item
-                .done_at
-                .is_some_and(|at| u64::try_from(at.timestamp_millis()).unwrap_or(0) < since);
-        if finished_before {
-            continue;
-        }
+    for item in store.items().iter().filter(|it| synced(it)) {
         let Ok(Value::Object(fields)) = serde_json::to_value(&**item) else {
             continue; // items always serialize to an object
         };
@@ -114,7 +130,7 @@ fn conflict_note(note: &str, other: &str, other_at: &Hlc) -> String {
 
 /// Merge batches of other devices into `store` and return the result with its invariants
 /// restored (A4): the store is turned into a [`Doc`], the batches merged with [`TasqletPolicy`],
-/// and the items rebuilt. Items the doc never held (finished before joining) stay as they are.
+/// and the items rebuilt. Items the sync never knew (finished before joining) stay as they are.
 /// Of several active items the one activated last stays active, the next one becomes
 /// `last_active`; focus and ideas are ordered by `(order, stamp of order, id)` and renumbered. Run
 /// [`SyncState::observe`] on the store before, so local changes are known, and after, so the
@@ -127,16 +143,8 @@ pub fn merge_into(
     state: &mut SyncState,
     batches: &[Batch],
 ) -> Result<Store, SyncError> {
-    let mut doc = doc_of(store, state.since);
-    // The records the sync knows here. A deletion takes them out of the doc again, so what was
-    // never in it has to be told apart before merging.
-    let synced: Vec<Id> = store
-        .items()
-        .iter()
-        .map(|it| it.id)
-        .filter(|id| doc.contains_key(&format!("{id}/{}", tasqlet_sync::doc::EXISTS)))
-        .collect();
-    for batch in batches {
+    let mut doc = doc_of(store, state);
+    for batch in tasqlet_sync::merge::in_order(batches) {
         state.merge(&mut doc, batch, &TasqletPolicy);
     }
     let records = tasqlet_sync::doc::records(&doc, &COLLECTIONS);
@@ -159,12 +167,16 @@ pub fn merge_into(
             })
         })
         .collect::<Result<_, _>>()?;
-    let in_doc = |id: Id| doc.contains_key(&format!("{id}/{}", tasqlet_sync::doc::EXISTS));
+    // What the sync does not know even now stays as it is. Known but not in the doc is deleted, also
+    // on a device that joins again with the item still in its archive.
     items.extend(
         store
             .items()
             .iter()
-            .filter(|it| !synced.contains(&it.id) && !in_doc(it.id))
+            .filter(|it| {
+                let path = exists_path(it.id);
+                !doc.contains_key(&path) && !state.fields.contains_key(&path)
+            })
             .map(|it| (**it).clone()),
     );
 
@@ -254,7 +266,7 @@ impl Round {
     ) -> Result<Self, SyncError> {
         let joining = joins(state);
         if !joining {
-            let local = state.observe_batch(&doc_of(store, state.since));
+            let local = state.observe_batch(&doc_of(store, state));
             vault.push(state, &local)?;
         }
         let batches = vault.pull(state)?.batches;
@@ -281,7 +293,7 @@ impl Round {
     /// may be saved or sent then.
     pub fn merge(&mut self, current: &Store, state: &mut SyncState) -> Result<Store, SyncError> {
         if !self.joining {
-            let meanwhile = state.observe_batch(&doc_of(current, state.since));
+            let meanwhile = state.observe_batch(&doc_of(current, state));
             if !meanwhile.changes.is_empty() {
                 self.meanwhile = Some(meanwhile);
             }
@@ -299,7 +311,7 @@ impl Round {
         if let Some(meanwhile) = &self.meanwhile {
             vault.push(state, meanwhile)?;
         }
-        let doc = doc_of(merged, state.since);
+        let doc = doc_of(merged, state);
         let recomputed = state.observe_batch(&doc);
         vault.push(state, &recomputed)?;
         vault.ack(state)?;
@@ -372,7 +384,7 @@ mod tests {
         storage.save(&app).unwrap();
 
         let mut state = SyncState::new("desk");
-        state.observe(&doc_of(&app, state.since));
+        state.observe(&doc_of(&app, &state));
         let mut files_state = state.clone();
 
         let ids: Vec<_> = app.items().iter().map(|i| i.id).collect();
@@ -409,13 +421,13 @@ mod tests {
 
             app.apply(action.clone(), now)
                 .unwrap_or_else(|e| panic!("{action:?}: {e:?}"));
-            let in_app = state.observe(&doc_of(&app, state.since));
+            let in_app = state.observe(&doc_of(&app, &state));
 
             let mut on_disk = Storage::open(dir.path()).unwrap().load().unwrap().store;
             on_disk.apply(action.clone(), now).unwrap();
             Storage::open(dir.path()).unwrap().save(&on_disk).unwrap();
             let reloaded = Storage::open(dir.path()).unwrap().load().unwrap().store;
-            let on_files = files_state.observe(&doc_of(&reloaded, files_state.since));
+            let on_files = files_state.observe(&doc_of(&reloaded, &files_state));
 
             assert!(!in_app.is_empty(), "{action:?} changed nothing");
             assert_eq!(pairs(&in_app), pairs(&on_files), "{action:?}");
@@ -426,7 +438,7 @@ mod tests {
     fn checklist_items_are_elements_with_position() {
         let s = store_with_tasks();
         let item = &s.items()[0];
-        let doc = doc_of(&s, 0);
+        let doc = full_doc(&s);
         let c = &item.checklist[1];
         assert_eq!(
             doc[&format!("{}/checklist/{}/#", item.id, c.id)],
@@ -447,10 +459,10 @@ mod tests {
     fn deleting_an_item_marks_it_and_its_fields_gone() {
         let mut s = store_with_tasks();
         let mut state = SyncState::new("desk");
-        state.observe(&doc_of(&s, state.since));
+        state.observe(&doc_of(&s, &state));
         let id = s.items()[3].id;
         s.delete(id).unwrap();
-        let ch = state.observe(&doc_of(&s, state.since));
+        let ch = state.observe(&doc_of(&s, &state));
         assert!(
             ch.iter()
                 .any(|c| c.path == format!("{id}/@") && c.value.is_null())
@@ -470,7 +482,7 @@ mod tests {
         let joined = SyncState::new("desk");
         s.apply(Action::Finish(new), Utc::now() + Duration::seconds(1))
             .unwrap();
-        let doc = doc_of(&s, joined.since);
+        let doc = doc_of(&s, &joined);
         assert!(!doc.contains_key(&format!("{old}/@")));
         assert!(doc.contains_key(&format!("{new}/@")));
     }
@@ -495,14 +507,13 @@ mod tests {
 
         /// Changes since the last call, as a batch to send.
         fn send(&mut self) -> Batch {
-            self.state
-                .observe_batch(&doc_of(&self.store, self.state.since))
+            self.state.observe_batch(&doc_of(&self.store, &self.state))
         }
 
         /// Merge batches. Everything local must have been sent before, as [`Round`] does: what is
         /// observed here would never reach the other device.
         fn receive(&mut self, batches: &[Batch]) {
-            let unsent = self.state.observe(&doc_of(&self.store, self.state.since));
+            let unsent = self.state.observe(&doc_of(&self.store, &self.state));
             let joining = self.state.seen.is_empty(); // sends nothing first (A17)
             assert!(joining || unsent.is_empty(), "send first: {unsent:?}");
             self.store = merge_into(&self.store, &mut self.state, batches).expect("readable");
@@ -540,7 +551,7 @@ mod tests {
     }
 
     fn assert_same(a: &Device, b: &Device) {
-        assert_eq!(doc_of(&a.store, 0), doc_of(&b.store, 0));
+        assert_eq!(full_doc(&a.store), full_doc(&b.store));
     }
 
     /// The three marks of D58 travel like every field and settle without endless changes.
@@ -823,6 +834,157 @@ mod tests {
         assert!(desk.item(id).is_none());
     }
 
+    /// T93: the tasks finished between the desktop's joining and the phone's reach the phone. They are
+    /// older than the phone's joining, and still must not go out as deleted.
+    #[test]
+    fn items_finished_before_another_device_joined_stay_on_all_devices() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = folder_vaults(dir.path());
+        let vault = Vault::create(&folder, "passphrase", fast()).unwrap();
+        let mut desk = Device::new("desk", store_with_tasks());
+        desk.store = sync_round(&desk.store, &mut desk.state, &vault).unwrap();
+        let id = desk.store.items()[1].id;
+        desk.act(Action::Finish(id));
+        desk.store = sync_round(&desk.store, &mut desk.state, &vault).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+
+        let mut phone = Device::new("phone", Store::new());
+        for _ in 0..2 {
+            phone.store = sync_round(&phone.store, &mut phone.state, &vault).unwrap();
+            assert_eq!(phone.item(id).unwrap().state, State::Done);
+            desk.store = sync_round(&desk.store, &mut desk.state, &vault).unwrap();
+            assert_eq!(desk.item(id).unwrap().state, State::Done);
+        }
+        assert_same(&desk, &phone);
+    }
+
+    /// T93: a device that lost its sync state joins again with its archive: what the storage knows
+    /// stays on all devices, what was deleted meanwhile goes, what was never synced stays here.
+    #[test]
+    fn finished_items_survive_joining_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = folder_vaults(dir.path());
+        let vault = Vault::create(&folder, "passphrase", fast()).unwrap();
+        let mut store = store_with_tasks();
+        let ids: Vec<Id> = store.items().iter().map(|it| it.id).collect();
+        let (private, kept, dropped) = (ids[0], ids[1], ids[2]);
+        store
+            .apply(Action::Finish(private), Utc::now() - Duration::days(30))
+            .unwrap();
+        let mut desk = Device::new("desk", store);
+        desk.store = sync_round(&desk.store, &mut desk.state, &vault).unwrap();
+        desk.act(Action::Finish(kept));
+        desk.act(Action::Finish(dropped));
+        desk.store = sync_round(&desk.store, &mut desk.state, &vault).unwrap();
+        let mut phone = Device::new("phone", Store::new());
+        phone.store = sync_round(&phone.store, &mut phone.state, &vault).unwrap();
+        phone.act(Action::Delete(dropped));
+        phone.store = sync_round(&phone.store, &mut phone.state, &vault).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+
+        desk.state = SyncState::new("desk-again");
+        for _ in 0..2 {
+            desk.store = sync_round(&desk.store, &mut desk.state, &vault).unwrap();
+            phone.store = sync_round(&phone.store, &mut phone.state, &vault).unwrap();
+            for d in [&desk, &phone] {
+                assert_eq!(d.item(kept).unwrap().state, State::Done);
+                assert!(d.item(dropped).is_none(), "deleted stays deleted");
+                d.store.check_invariants().unwrap();
+            }
+            assert!(desk.item(private).is_some());
+            assert!(phone.item(private).is_none());
+        }
+    }
+
+    /// D78: clearing old finished items reaches the other devices, also one that joins again with
+    /// them in its archive, and undoing it after a sync brings them back everywhere.
+    #[test]
+    fn cleared_items_go_on_all_devices_and_undo_brings_them_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = folder_vaults(dir.path());
+        let vault = Vault::create(&folder, "passphrase", fast()).unwrap();
+        let mut desk = Device::new("desk", store_with_tasks());
+        desk.store = sync_round(&desk.store, &mut desk.state, &vault).unwrap();
+        let id = desk.store.items()[1].id;
+        desk.act(Action::Finish(id));
+        desk.store = sync_round(&desk.store, &mut desk.state, &vault).unwrap();
+        let mut phone = Device::new("phone", Store::new());
+        let mut third = Device::new("third", Store::new());
+        for d in [&mut phone, &mut third] {
+            d.store = sync_round(&d.store, &mut d.state, &vault).unwrap();
+            assert!(d.item(id).is_some());
+        }
+
+        let before_clearing = phone.store.clone();
+        phone.act(Action::ClearDone {
+            before: Utc::now() + Duration::seconds(1),
+        });
+        phone.store = sync_round(&phone.store, &mut phone.state, &vault).unwrap();
+        third.state = SyncState::new("third-again");
+        for _ in 0..2 {
+            for d in [&mut desk, &mut third, &mut phone] {
+                d.store = sync_round(&d.store, &mut d.state, &vault).unwrap();
+                assert!(d.item(id).is_none());
+            }
+        }
+
+        phone.store = before_clearing;
+        phone.store = sync_round(&phone.store, &mut phone.state, &vault).unwrap();
+        for d in [&mut desk, &mut third] {
+            d.store = sync_round(&d.store, &mut d.state, &vault).unwrap();
+            assert_eq!(d.item(id).unwrap().state, State::Done);
+        }
+        assert_same(&desk, &phone);
+    }
+
+    /// A device that joins gets the packets of all devices at once: a task finished on one and reopened
+    /// on another is open there too, and a note changed in turns holds no conflict copy.
+    #[test]
+    fn a_joining_device_follows_the_order_of_the_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = folder_vaults(dir.path());
+        let vault = Vault::create(&folder, "passphrase", fast()).unwrap();
+        // By name, "desk" is read before "phone".
+        let mut phone = Device::new("phone", store_with_tasks());
+        let mut desk = Device::new("desk", Store::new());
+        let id = phone.store.items()[1].id;
+        let note = |note: &str| Action::SetNote {
+            id,
+            note: note.into(),
+        };
+        phone.act(note("first"));
+        phone.act(Action::Finish(id));
+        phone.store = sync_round(&phone.store, &mut phone.state, &vault).unwrap();
+        desk.store = sync_round(&desk.store, &mut desk.state, &vault).unwrap();
+        desk.act(Action::Start(id));
+        desk.act(note("second"));
+        desk.store = sync_round(&desk.store, &mut desk.state, &vault).unwrap();
+
+        let mut late = Device::new("late", Store::new());
+        late.store = sync_round(&late.store, &mut late.state, &vault).unwrap();
+        assert_same(&desk, &late);
+        assert_eq!(late.item(id).unwrap().state, State::Focus);
+        assert_eq!(late.item(id).unwrap().note, "second");
+    }
+
+    /// T93: a device that reported finished items as deleted while still holding them (the
+    /// error before T93) brings them back with its next round.
+    #[test]
+    fn a_device_still_holding_a_wrongly_deleted_item_brings_it_back() {
+        let (mut desk, mut phone) = desk_and_phone();
+        let id = desk.store.items()[1].id;
+        desk.act(Action::Finish(id));
+        exchange(&mut desk, &mut phone);
+        let mut without = phone.store.clone();
+        without.delete(id).unwrap();
+        let wrong = phone.state.observe_batch(&full_doc(&without));
+        desk.receive(&[wrong]);
+        assert!(desk.item(id).is_none());
+        exchange(&mut desk, &mut phone);
+        assert_eq!(desk.item(id).unwrap().state, State::Done);
+        assert_same(&desk, &phone);
+    }
+
     #[test]
     fn items_finished_before_joining_stay_on_the_desktop() {
         let mut store = store_with_tasks();
@@ -991,7 +1153,7 @@ mod tests {
         let mut old = SyncState::new("old");
         let mut old_doc = Doc::new();
         let all = Batch {
-            changes: SyncState::new("desk").observe(&doc_of(&desk.store, 0)),
+            changes: SyncState::new("desk").observe(&full_doc(&desk.store)),
             ..desk.send()
         };
         old.merge(&mut old_doc, &all, &TasqletPolicy);

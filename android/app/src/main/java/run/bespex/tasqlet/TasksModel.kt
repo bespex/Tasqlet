@@ -12,9 +12,14 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import run.bespex.tasqlet.core.Age
+import run.bespex.tasqlet.core.Entry
 import run.bespex.tasqlet.core.FfiException
+import run.bespex.tasqlet.core.Found
 import run.bespex.tasqlet.core.ListKind
+import run.bespex.tasqlet.core.OldDone
 import run.bespex.tasqlet.core.Overview
+import run.bespex.tasqlet.core.SearchScope
 import run.bespex.tasqlet.core.Shared
 import run.bespex.tasqlet.core.Tasks
 import java.io.File
@@ -25,11 +30,11 @@ class NoticeMore(val label: String, val run: () -> Unit)
 
 /**
  * What the app says after a change; `undo` offers "Rückgängig". `delayMs` lets the quiet moment of
- * finishing pass before it appears; with `more` it stays ten seconds instead of a few.
+ * finishing pass before it appears; with `more` or `long` it stays ten seconds instead of a few.
  */
 data class Notice(
     val text: Int, val arg: String? = null, val undo: Boolean = false,
-    val more: NoticeMore? = null, val delayMs: Long = 0,
+    val more: NoticeMore? = null, val delayMs: Long = 0, val long: Boolean = false,
 )
 
 /** A title for a message: cut to about 40 characters, with an ellipsis (Tasqlet R10). */
@@ -55,6 +60,13 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
     var onChange: () -> Unit = {}
     /** Counts the rounds that brought changes, so open text fields can take the new text. */
     var synced by mutableStateOf(0)
+        private set
+
+    /**
+     * Counts every change of the entries, also of done ones, which the [overview] does not hold: the cue for
+     * the search and the counts in the settings to look again.
+     */
+    var revision by mutableStateOf(0)
         private set
 
     /** The current day, for ages like "seit gestern". */
@@ -102,14 +114,25 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
         val open = e?.steps?.count { !it.done } ?: 0
         val more = if (e != null && open > 0) {
             val label = getApplication<Application>().resources.getQuantityString(R.plurals.rest_open, open, open)
-            val note = getApplication<Application>().getString(R.string.rest_of, e.title.trim())
-            NoticeMore(label) { splitRest(id, note) }
+            NoticeMore(label) { splitRest(e) }
         } else null
         run(Notice(R.string.notice_finished, short(e?.title ?: ""), undo = true, more = more, delayMs = if (quiet) 480 else 0)) { it.finish(id) }
     }
 
     /** The open steps of a finished task become a new task at the end of "Danach". */
-    fun splitRest(id: String, note: String) = run(Notice(R.string.notice_rest_added, undo = true)) { it.splitRest(id, note) }
+    fun splitRest(e: Entry) {
+        val note = getApplication<Application>().getString(R.string.rest_of, e.title.trim())
+        run(Notice(R.string.notice_rest_added, undo = true)) { it.splitRest(e.id, note) }
+    }
+
+    /** "Wieder öffnen" (A57): a finished entry becomes a task at the end of "Danach". */
+    fun reopen(e: Entry) = run(Notice(R.string.notice_reopened, short(e.label), undo = true)) { it.reopen(e.id) }
+
+    /** How many finished entries are older than each age, the longest first (D78). */
+    fun oldDone(): List<OldDone> = tasks?.oldDone().orEmpty()
+
+    /** Delete the finished entries older than [age]; one step for undo. */
+    fun clearDone(age: Age, count: Int) = run(Notice(R.string.notice_cleared, count.toString(), undo = true, long = true)) { it.clearDone(age) }
 
     fun toggleStep(id: String, step: String) = run(null) { it.toggleStep(id, step) }
     fun addStep(id: String, text: String) = run(null) { it.addStep(id, text) }
@@ -152,8 +175,11 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
     fun removeLink(id: String, link: String) = run(Notice(R.string.notice_link_removed, undo = true)) { it.removeLink(id, link) }
     fun delete(id: String) = run(Notice(R.string.notice_deleted_named, title(id), undo = true)) { it.delete(id) }
 
-    /** Ids of the open entries that match [query], best first. */
-    fun search(query: String): List<String> = tasks?.search(query).orEmpty()
+    /** The entries in [scope] that match [query], best first; without words those finished last. */
+    fun search(query: String, scope: SearchScope): Found = tasks?.search(query, scope) ?: Found(false, emptyList())
+
+    /** The open entries that match [query], best first. */
+    fun searchOpen(query: String): List<Entry> = search(query, SearchScope.OPEN).entries
 
     /** A plain notice without a change. */
     fun say(text: Int) {
@@ -167,6 +193,7 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
     suspend fun refresh() {
         val t = core()
         overview = withContext(serial) { t.overview() }
+        revision++
         synced++
     }
 
@@ -186,6 +213,7 @@ class TasksModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 overview = withContext(serial) { change(t) }
+                revision++
                 onChange()
                 if (done != null || !typing) notices.send(done)
                 after()

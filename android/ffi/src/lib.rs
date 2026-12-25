@@ -1,8 +1,7 @@
 //! The bridge from the Tasqlet core to the Android app (UniFFI). It only translates: the rules,
 //! the data model, undo and the storage are in `tasqlet-core` (Tasqlet-Android `CLAUDE.md`, A1).
 //!
-//! The phone sees open entries only: done ones stay out of sight (A12) and are kept in the data
-//! unchanged.
+//! The lists hold open entries only; done ones are reached through the search (A57), as on the desktop.
 
 uniffi::setup_scaffolding!();
 
@@ -11,6 +10,7 @@ pub mod sync;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use chrono::{Local, Utc};
+use tasqlet_core::cleanup;
 use tasqlet_core::markdown::preview_lines;
 use tasqlet_core::quick;
 use tasqlet_core::resources::classify;
@@ -27,6 +27,63 @@ use tasqlet_core::{
 pub enum ListKind {
     Focus,
     Idea,
+}
+
+/// Which entries the search looks at.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum SearchScope {
+    All,
+    Open,
+    Done,
+}
+
+/// What the search shows (core `search::find`).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct Found {
+    /// There were no words: these are the entries finished last.
+    pub recent: bool,
+    pub entries: Vec<Entry>,
+}
+
+/// How long ago an entry has to be finished to be cleared (D78).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum Age {
+    Year,
+    SixMonths,
+    ThreeMonths,
+    Month,
+    Week,
+}
+
+impl From<cleanup::Age> for Age {
+    fn from(age: cleanup::Age) -> Self {
+        match age {
+            cleanup::Age::Year => Self::Year,
+            cleanup::Age::SixMonths => Self::SixMonths,
+            cleanup::Age::ThreeMonths => Self::ThreeMonths,
+            cleanup::Age::Month => Self::Month,
+            cleanup::Age::Week => Self::Week,
+        }
+    }
+}
+
+impl From<Age> for cleanup::Age {
+    fn from(age: Age) -> Self {
+        match age {
+            Age::Year => Self::Year,
+            Age::SixMonths => Self::SixMonths,
+            Age::ThreeMonths => Self::ThreeMonths,
+            Age::Month => Self::Month,
+            Age::Week => Self::Week,
+        }
+    }
+}
+
+/// How many finished entries are older than `age`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct OldDone {
+    pub age: Age,
+    pub count: u32,
 }
 
 /// Where a new entry goes (the three targets of "Neu", A42).
@@ -64,7 +121,7 @@ pub struct Link {
     pub target: String,
 }
 
-/// An open entry as the lists show it.
+/// An entry as the lists and the search show it.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct Entry {
     pub id: String,
@@ -75,7 +132,10 @@ pub struct Entry {
     /// The title to show, without that emoji and without Markdown; an entry without a title gets
     /// one from its description or its first point (INHALT 4.9).
     pub label: String,
+    /// The list it stands in; of no meaning once it is done.
     pub list: ListKind,
+    /// When it was finished (milliseconds since 1970); `None` for an open entry.
+    pub done_ms: Option<i64>,
     /// The task being worked on.
     pub active: bool,
     /// The task that was active before the current one.
@@ -214,13 +274,42 @@ impl Tasks {
         overview(&self.lock())
     }
 
-    /// The ids of the entries that match `query`, best first, found by the desktop's search
-    /// (every word has to occur). Only open entries (A12); a blank query matches nothing.
-    pub fn search(&self, query: String) -> Vec<String> {
-        search::search(self.lock().store(), &query, Scope::Open, usize::MAX)
+    /// The entries in `scope` that match `query`, best first, found by the desktop's search (every
+    /// word has to occur); without words those finished last.
+    pub fn search(&self, query: String, scope: SearchScope) -> Found {
+        let scope = match scope {
+            SearchScope::All => Scope::All,
+            SearchScope::Open => Scope::Open,
+            SearchScope::Done => Scope::Done,
+        };
+        let session = self.lock();
+        let found = search::find(session.store(), &query, scope);
+        Found {
+            recent: found.recent,
+            entries: found.items.into_iter().map(entry).collect(),
+        }
+    }
+
+    /// "Wieder öffnen" (A57): a finished entry becomes a task at the end of "Danach".
+    pub fn reopen(&self, id_: String) -> Result<Overview, FfiError> {
+        self.send_to(id_, ListKind::Focus)
+    }
+
+    /// How many finished entries are older than each age, the longest first (D78).
+    pub fn old_done(&self) -> Vec<OldDone> {
+        cleanup::counts(self.lock().store(), Local::now())
             .into_iter()
-            .map(|it| it.id.to_string())
+            .map(|(age, count)| OldDone {
+                age: age.into(),
+                count: u32::try_from(count).unwrap_or(u32::MAX),
+            })
             .collect()
+    }
+
+    /// Delete the finished entries older than `age` (D78), as one step for undo.
+    pub fn clear_done(&self, age: Age) -> Result<Overview, FfiError> {
+        let before = cleanup::Age::from(age).cutoff(Local::now());
+        self.act(Action::ClearDone { before })
     }
 
     /// "Übernehmen": make the entry the active task on #1.
@@ -499,13 +588,11 @@ impl Tasks {
 
 fn overview(session: &Session) -> Overview {
     let store = session.store();
-    let entries = [
-        (State::Focus, ListKind::Focus),
-        (State::Idea, ListKind::Idea),
-    ]
-    .into_iter()
-    .flat_map(|(state, list)| store.list(state).into_iter().map(move |it| entry(it, list)))
-    .collect();
+    let entries = [State::Focus, State::Idea]
+        .into_iter()
+        .flat_map(|state| store.list(state))
+        .map(entry)
+        .collect();
     Overview {
         entries,
         on_break: store.on_break(),
@@ -515,7 +602,7 @@ fn overview(session: &Session) -> Overview {
     }
 }
 
-fn entry(it: &Item, list: ListKind) -> Entry {
+fn entry(it: &Item) -> Entry {
     let shown = it.effective_title();
     let (icon, label) = match title_icon(&shown) {
         Some((icon, rest)) => (Some(icon.to_owned()), rest.to_owned()),
@@ -526,7 +613,12 @@ fn entry(it: &Item, list: ListKind) -> Entry {
         title: it.title.clone(),
         icon,
         label,
-        list,
+        list: match it.state {
+            State::Idea => ListKind::Idea,
+            State::Focus | State::Done => ListKind::Focus,
+        },
+        done_ms: (it.state == State::Done)
+            .then(|| it.done_at.unwrap_or(it.updated_at).timestamp_millis()),
         active: it.active,
         last_active: it.last_active,
         note: it.note.clone(),
@@ -634,16 +726,69 @@ mod tests {
     }
 
     #[test]
-    fn the_search_finds_open_entries_only() {
-        let (_dir, tasks) = folder();
-        let o = tasks.overview();
-        let report = by_title(&o, "Write report").id.clone();
-        let garden = by_title(&o, "Garden idea").id.clone();
-        assert_eq!(tasks.search("DRAFT".into()), [report]);
-        assert_eq!(tasks.search("garden".into()), [garden]);
-        // Done ("Book train") stays out of sight, but in the data.
-        assert!(tasks.search("train".into()).is_empty());
-        assert!(tasks.search("  ".into()).is_empty());
+    fn the_search_finds_done_entries_too_and_reopens_them() {
+        let (dir, tasks) = folder();
+        let found = |query: &str, scope| -> Vec<String> {
+            tasks
+                .search(query.into(), scope)
+                .entries
+                .into_iter()
+                .map(|e| e.title)
+                .collect()
+        };
+        assert_eq!(found("DRAFT", SearchScope::Open), ["Write report"]);
+        assert_eq!(found("garden", SearchScope::All), ["Garden idea"]);
+        assert!(found("garden", SearchScope::Done).is_empty());
+        assert!(found("train", SearchScope::Open).is_empty());
+        assert!(found("  ", SearchScope::Open).is_empty());
+        // Without words: what was finished last.
+        let recent = tasks.search("  ".into(), SearchScope::All);
+        assert!(recent.recent);
+        let train = &recent.entries[0];
+        assert_eq!(train.title, "Book train");
+        assert!(train.done_ms.is_some());
+        assert_eq!(found("train", SearchScope::Done), ["Book train"]);
+
+        let o = tasks.reopen(train.id.clone()).unwrap();
+        assert_eq!(o.done_today, 0);
+        assert_eq!(titles(&o)[3], ("Book train", ListKind::Focus));
+        assert!(by_title(&reread(&dir), "Book train").done_ms.is_none());
+        let o = tasks.undo().unwrap();
+        assert!(o.entries.iter().all(|e| e.title != "Book train"));
+    }
+
+    #[test]
+    fn old_done_entries_are_counted_cleared_and_brought_back() {
+        let (dir, tasks) = folder();
+        drop(tasks);
+        let storage = Storage::open(dir.path()).unwrap();
+        let mut store = storage.load().unwrap().store;
+        let old = NewItem::new("Old report");
+        let id = old.id;
+        let then = Utc::now() - chrono::Duration::days(40);
+        store.add(old, Target::Focus, then).unwrap();
+        store.apply(Action::Finish(id), then).unwrap();
+        storage.save(&store).unwrap();
+        let tasks = Tasks::open(dir.path().display().to_string()).unwrap();
+
+        let counts = |tasks: &Tasks| tasks.old_done().iter().map(|c| c.count).collect::<Vec<_>>();
+        assert_eq!(tasks.old_done()[0].age, Age::Year);
+        assert_eq!(counts(&tasks), [0, 0, 0, 1, 1]);
+        assert!(matches!(
+            tasks.clear_done(Age::Year),
+            Err(FfiError::Refused { .. })
+        ));
+        let before = titles(&tasks.overview())
+            .iter()
+            .map(|t| t.0.to_owned())
+            .collect::<Vec<_>>();
+        let o = tasks.clear_done(Age::Week).unwrap();
+        assert!(titles(&o).iter().map(|t| t.0).eq(before));
+        assert_eq!(counts(&tasks), [0; 5]);
+        // What was finished today stays.
+        assert_eq!(o.done_today, 1);
+        tasks.undo().unwrap();
+        assert_eq!(counts(&tasks), [0, 0, 0, 1, 1]);
     }
 
     #[test]

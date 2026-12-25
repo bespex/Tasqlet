@@ -315,7 +315,7 @@ private fun MenuItem(symbol: Symbol, text: String, enabled: Boolean = true, tint
 
 /** A moment as the opened entry names it: "heute, 9:12", "gestern, 18:40", else the date (A48). */
 @Composable
-private fun whenText(ms: Long): String {
+internal fun whenText(ms: Long): String {
     val zone = java.time.ZoneId.systemDefault()
     val at = java.time.Instant.ofEpochMilli(ms).atZone(zone)
     val days = java.time.temporal.ChronoUnit.DAYS.between(at.toLocalDate(), LocalToday.current)

@@ -7,6 +7,7 @@
 
 pub mod ai;
 pub mod ai_read;
+pub mod cleanup;
 pub mod cli;
 pub mod jira;
 mod legacy;

@@ -4,6 +4,7 @@ import run.bespex.tasqlet.kit.LocalInRail
 import run.bespex.tasqlet.kit.LocalWide
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -45,11 +48,11 @@ val HEAD_TOP = 8.dp
 
 /**
  * The head of a view: the logo on the left, which is the search field; on the right a [title] and
- * below it a line of [detail], right-aligned.
+ * below it a line of [detail], right-aligned; with [onDetail] it leads somewhere.
  */
 @Composable
-fun Header(title: String, detail: String?, trailing: (@Composable () -> Unit)? = null) {
-    if (LocalWide.current) return WideHeader(title, detail, trailing)
+fun Header(title: String, detail: String?, onDetail: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null) {
+    if (LocalWide.current) return WideHeader(title, detail, onDetail, trailing)
     val search = LocalOpenSearch.current
     // The same head as in Maillet: the logo and the title stand at the same place on every view, so nothing jumps.
     Row(Modifier.fillMaxWidth().padding(start = 0.dp, end = 4.dp, top = HEAD_TOP, bottom = 12.dp)) {
@@ -64,7 +67,7 @@ fun Header(title: String, detail: String?, trailing: (@Composable () -> Unit)? =
                 )
             }
             if (detail != null) {
-                Text(detail, color = tq.muted, fontSize = 12.5.sp, textAlign = TextAlign.End, modifier = Modifier.padding(top = 3.dp))
+                DetailLine(detail, 12.5.sp, onDetail, Modifier.padding(top = 3.dp))
             }
         }
     }
@@ -75,8 +78,8 @@ fun Header(title: String, detail: String?, trailing: (@Composable () -> Unit)? =
  * small symbol), the detail on the right. In a sub view the rail carries the title too; then only the detail is left.
  */
 @Composable
-private fun WideHeader(title: String, detail: String?, trailing: (@Composable () -> Unit)?) {
-    val side = detail?.let { d -> @Composable { Text(d, color = tq.muted, fontSize = 13.sp, lineHeight = 18.sp, textAlign = TextAlign.End) } }
+private fun WideHeader(title: String, detail: String?, onDetail: (() -> Unit)?, trailing: (@Composable () -> Unit)?) {
+    val side = detail?.let { d -> @Composable { DetailLine(d, 13.sp, onDetail) } }
     if (LocalInRail.current) {
         if (side == null) { Box(Modifier.height(12.dp)); return }
         Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp, end = 4.dp).heightIn(min = 32.dp), contentAlignment = Alignment.CenterEnd) { side() }
@@ -88,6 +91,20 @@ private fun WideHeader(title: String, detail: String?, trailing: (@Composable ()
         if (trailing != null) trailing()
         Box(Modifier.weight(1f).padding(start = 12.dp), contentAlignment = Alignment.CenterEnd) { side?.invoke() }
     }
+}
+
+/** The line below the title. As a way to somewhere it is higher to the touch, without moving the head. */
+@Composable
+private fun DetailLine(text: String, size: androidx.compose.ui.unit.TextUnit, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
+    val touch = if (onClick == null) Modifier else Modifier
+        .layout { measurable, constraints ->
+            // 14 dp more to touch above and below, which the head does not notice.
+            val extra = 14.dp.roundToPx()
+            val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
+            layout(placeable.width, placeable.height - 2 * extra) { placeable.place(0, -extra) }
+        }
+        .clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 6.dp, vertical = 14.dp)
+    Text(text + if (onClick == null) "" else " ›", color = tq.muted, fontSize = size, lineHeight = 18.sp, textAlign = TextAlign.End, modifier = modifier.then(touch))
 }
 
 /** The way back in the rail of a sub view (A54): the angle of the logo. */

@@ -6,7 +6,8 @@
 //! it did not know beside it. The [`Policy`] picks the shown value from the whole set, so every
 //! device that holds the same set shows the same value, whatever order the batches came in.
 //! A local edit knows everything and leaves a single value. Batches of one device must be merged
-//! in their order; changes already merged are skipped.
+//! in their order, and a change before those made knowing it ([`in_order`]); changes already merged
+//! are skipped.
 
 use std::collections::BTreeMap;
 
@@ -197,6 +198,17 @@ impl SyncState {
     }
 }
 
+/// The order to merge batches of several devices in: snapshots first, then by stamp. A stamp is later
+/// than everything its author had merged, so a change comes before the ones that replaced it. The other
+/// way round it would look concurrent to them: a device that joins reads the packets of all devices at
+/// once and would, for example, show a reopened task as done. Snapshots hold all their author had merged
+/// and have to come before packets, which could hide older values of a device in them.
+pub fn in_order(batches: &[Batch]) -> Vec<&Batch> {
+    let mut ordered: Vec<&Batch> = batches.iter().collect();
+    ordered.sort_by_key(|b| (!b.snapshot, b.changes.iter().map(|c| &c.at).max()));
+    ordered
+}
+
 /// Whether the author of `batch` knew the value stamped `at` when it made its changes.
 fn knew(batch: &Batch, at: &Hlc) -> bool {
     at.device == batch.device || batch.seen.get(&at.device).is_some_and(|s| s >= at)
@@ -272,6 +284,27 @@ mod tests {
         b.observe(&db);
         assert!(b.merge(&mut db, &ba, &LastWriterWins).is_empty());
         assert_eq!(db["R/title"], json!("b2"));
+    }
+
+    #[test]
+    fn a_joining_device_merges_a_change_before_the_one_that_replaced_it() {
+        let start = doc(&[("R/@", json!(true)), ("R/title", json!("x"))]);
+        let mut b = SyncState::new("b");
+        let first = b.observe_batch(&start);
+        let mut a = SyncState::new("a");
+        let mut da = Doc::new();
+        a.merge(&mut da, &first, &LastWriterWins);
+        da.insert("R/title".into(), json!("a after b"));
+        let second = a.observe_batch(&da);
+        // Fetched by device name, "a" comes first.
+        let fetched = [second, first];
+        let mut late = SyncState::new("late");
+        let mut dl = Doc::new();
+        for batch in in_order(&fetched) {
+            late.merge(&mut dl, batch, &LastWriterWins);
+        }
+        assert_eq!(dl, da);
+        assert!(late.fields.values().all(|k| k.concurrent.is_empty()));
     }
 
     #[test]

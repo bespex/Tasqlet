@@ -149,7 +149,7 @@ gibt es `Strg+Z`. Der Verlauf liegt im Speicher und umfasst etwa 50 Schritte.
 ### 2.5 Speichern
 
 Atomar schreiben (temporäre Datei, `fsync`, `rename`), 300 ms gebündelt, die vorige Fassung bleibt als
-`items.json.bak`, dazu je Tag eine Kopie in `backups/` für die letzten 14 Tage (D69). Wird die Datei von außen geändert (CLI, Editor), lädt Tasqlet sie neu. `schema`
+`items.json.bak`, dazu je Tag eine Kopie in `backups/` für die letzten 14 Tage (D69). Bevor eine Archivdatei Einträge verliert, kommt eine Kopie nach `archive/backups/` (D78). Wird die Datei von außen geändert (CLI, Editor), lädt Tasqlet sie neu. `schema`
 erlaubt spätere Migrationen. Für Menschen gibt es `tasqlet export --markdown`.
 
 ## 3. Erfassen

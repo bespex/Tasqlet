@@ -18,6 +18,8 @@ pub const UNDO_LIMIT: usize = 50;
 pub struct Session {
     store: Store,
     history: VecDeque<Store>,
+    /// Counts what changed the state or the history, see [`Session::undo_if`].
+    version: u64,
 }
 
 impl Session {
@@ -26,6 +28,7 @@ impl Session {
         Self {
             store,
             history: VecDeque::new(),
+            version: 0,
         }
     }
 
@@ -42,6 +45,7 @@ impl Session {
             self.history.pop_front();
         }
         self.history.push_back(before);
+        self.version += 1;
         Ok(())
     }
 
@@ -58,6 +62,7 @@ impl Session {
             self.history.pop_front();
         }
         self.history.push_back(before);
+        self.version += 1;
         Ok(result)
     }
 
@@ -75,7 +80,22 @@ impl Session {
     /// Go back to the state before the last action.
     pub fn undo(&mut self) -> Result<(), Error> {
         self.store = self.history.pop_back().ok_or(Error::NothingToUndo)?;
+        self.version += 1;
         Ok(())
+    }
+
+    /// The state of the history now, to undo exactly the step just made with [`Session::undo_if`].
+    pub fn version(&self) -> u64 {
+        self.version
+    }
+
+    /// Go back only if nothing was done, undone or replaced since `version`: for an "Undo" that names
+    /// its action and stays on screen while the user goes on elsewhere.
+    pub fn undo_if(&mut self, version: u64) -> Result<(), Error> {
+        if self.version != version {
+            return Err(Error::NothingToUndo);
+        }
+        self.undo()
     }
 
     /// Whether there is something to undo.
@@ -88,6 +108,7 @@ impl Session {
     pub fn replace(&mut self, store: Store) {
         self.store = store;
         self.history.clear();
+        self.version += 1;
     }
 }
 
@@ -296,5 +317,23 @@ mod tests {
         .unwrap();
         s.replace(Store::new());
         assert!(!s.can_undo());
+    }
+
+    #[test]
+    fn undo_if_takes_back_only_the_step_it_was_made_for() {
+        let mut s = Session::default();
+        let add = |title: &str| Action::Add {
+            item: NewItem::new(title),
+            target: Target::Idea,
+        };
+        s.apply(add("a"), now()).unwrap();
+        let version = s.version();
+        s.apply(add("b"), now()).unwrap();
+        assert_eq!(s.undo_if(version), Err(Error::NothingToUndo));
+        assert_eq!(s.store().items().len(), 2);
+        let version = s.version();
+        s.undo_if(version).unwrap();
+        assert_eq!(s.store().items().len(), 1);
+        assert_eq!(s.undo_if(version), Err(Error::NothingToUndo));
     }
 }

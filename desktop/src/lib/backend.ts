@@ -12,11 +12,13 @@ import { mockRecentlyDone, mockSearch, searchTerms } from "./mock-search";
 import providerList from "../../../crates/tasqlet-sync/providers/v1/providers.json";
 import type {
   Act,
+  Age,
   AiChange,
   Captured,
   CaptureKey,
   Item,
   Language,
+  OldDone,
   PopoverPosition,
   ProviderList,
   QuickEntry,
@@ -587,7 +589,10 @@ export async function search(query: string, scope: SearchScope = "all"): Promise
   const items = mock.snapshot().items.filter((i) => scope === "all" || (scope === "done") === (i.state === "done"));
   const blank = searchTerms(query).length === 0;
   const recent = blank && scope !== "open";
-  return { recent, items: recent ? mockRecentlyDone(items) : blank ? [] : mockSearch(items, query) };
+  return {
+    recent,
+    items: recent ? mockRecentlyDone(items, scope === "done" ? 50 : 10) : blank ? [] : mockSearch(items, query),
+  };
 }
 
 /** The preview's settings live in the session, so a reload (language switch) keeps them. */
@@ -661,6 +666,43 @@ export async function forgetJira(project: string): Promise<void> {
   if (inTauri()) return invoke("forget_jira", { project });
   const s = previewSettings();
   keepPreview({ ...s, jira: s.jira.filter((j) => j.project !== project) });
+}
+
+/** The first day that stays, as the core counts it (crates/tasqlet-core/src/cleanup.rs); preview only. */
+function mockCutoff(age: Age): string {
+  const now = new Date();
+  if (age === "week") return new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7).toISOString();
+  const months = { year: 12, six_months: 6, three_months: 3, month: 1 }[age];
+  const lastDay = new Date(now.getFullYear(), now.getMonth() - months + 1, 0).getDate();
+  return new Date(now.getFullYear(), now.getMonth() - months, Math.min(now.getDate(), lastDay)).toISOString();
+}
+const mockOld = (age: Age) =>
+  preview.snapshot.items.filter((i) => i.state === "done" && (i.done_at ?? i.updated_at) < mockCutoff(age));
+
+/** How many finished items are older than each age, the longest first (D78). */
+export async function oldDone(): Promise<OldDone[]> {
+  if (inTauri()) return invoke<OldDone[]>("old_done");
+  const ages: Age[] = ["year", "six_months", "three_months", "month", "week"];
+  return ages.map((age) => ({ age, count: mockOld(age).length }));
+}
+
+/** Deletes the finished items older than `age` (D78); `version` is for {@link undoClearDone}. */
+export async function clearDone(age: Age): Promise<{ count: number; version: number }> {
+  if (inTauri()) return invoke("clear_done", { age });
+  const old = new Set(mockOld(age).map((i) => i.id));
+  if (old.size) {
+    preview.history.push(structuredClone(preview.snapshot));
+    preview.snapshot.items = preview.snapshot.items.filter((i) => !old.has(i.id));
+    preview.changed();
+  }
+  return { count: old.size, version: preview.history.length };
+}
+
+/** Brings them back. Rejects if something else was changed since. */
+export async function undoClearDone(version: number): Promise<void> {
+  if (inTauri()) return invoke("undo_clear_done", { version });
+  if (preview.history.length !== version) throw new Error("nothing to undo");
+  return undo();
 }
 
 // Sync setup (Tasqlet-Android T19). The preview uses the bundled provider list; a bucket named

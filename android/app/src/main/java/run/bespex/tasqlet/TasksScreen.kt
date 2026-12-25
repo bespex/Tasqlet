@@ -125,10 +125,10 @@ private data class Moment(val entry: Entry, val height: Int, val phase: Phase)
 
 /**
  * "Im Blick" and "Ideen", built alike (A48): the card of the entry in focus on top, the others below as a
- * plain list. [onPause] is the cup in the head of "Im Blick".
+ * plain list. [onDone] is the number of what was done today, [onPause] the cup in the head of "Im Blick".
  */
 @Composable
-fun EntriesScreen(kind: ListKind, overview: Overview, actions: TaskActions, padding: PaddingValues, onPause: (() -> Unit)? = null) {
+fun EntriesScreen(kind: ListKind, overview: Overview, actions: TaskActions, padding: PaddingValues, onDone: (() -> Unit)? = null, onPause: (() -> Unit)? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) { ListDensity.load(context) }
     val entries = overview.entries.filter { it.list == kind }
@@ -228,7 +228,7 @@ fun EntriesScreen(kind: ListKind, overview: Overview, actions: TaskActions, padd
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                     contentPadding = PaddingValues(start = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + room),
                 ) {
-                    item(key = "title") { ListHeader(tasks, entries.size, overview.doneToday.toInt(), onPause) }
+                    item(key = "title") { ListHeader(tasks, entries.size, overview.doneToday.toInt(), onDone, onPause) }
                     heroPart()
                 }
                 LazyColumn(
@@ -248,7 +248,7 @@ fun EntriesScreen(kind: ListKind, overview: Overview, actions: TaskActions, padd
                     bottom = padding.calculateBottomPadding() + room,
                 ),
             ) {
-                item(key = "title") { ListHeader(tasks, entries.size, overview.doneToday.toInt(), onPause) }
+                item(key = "title") { ListHeader(tasks, entries.size, overview.doneToday.toInt(), onDone, onPause) }
                 heroPart()
                 restPart()
             }
@@ -261,9 +261,9 @@ fun EntriesScreen(kind: ListKind, overview: Overview, actions: TaskActions, padd
     }
 }
 
-/** The head: the title, what is there and (in "Im Blick") what was done today; the cup opens the break. */
+/** The head: the title, what is there and (in "Im Blick") what was done today, which leads there; the cup opens the break. */
 @Composable
-private fun ListHeader(tasks: Boolean, count: Int, doneToday: Int, onPause: (() -> Unit)?) {
+private fun ListHeader(tasks: Boolean, count: Int, doneToday: Int, onDone: (() -> Unit)?, onPause: (() -> Unit)?) {
     val parts = buildList {
         if (count > 0) add(pluralStringResource(if (tasks) R.plurals.sub_open else R.plurals.ideas_count, count, count))
         // Confirms, does not evaluate; only here, not again at the foot (A48).
@@ -272,6 +272,7 @@ private fun ListHeader(tasks: Boolean, count: Int, doneToday: Int, onPause: (() 
     Header(
         stringResource(if (tasks) R.string.tab_tasks else R.string.tab_ideas),
         parts.joinToString(" · ").ifEmpty { null },
+        onDetail = if (tasks && doneToday > 0) onDone else null,
         trailing = onPause?.let { pause ->
             {
                 val label = stringResource(R.string.pause_open)

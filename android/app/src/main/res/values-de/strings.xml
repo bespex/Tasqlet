@@ -49,7 +49,7 @@
     <string name="tab_ideas">Ideen</string>
     <string name="search">Suchen</string>
     <string name="search_hint">Suchen …</string>
-    <string name="search_start">Tippe, um zu suchen.</string>
+    <string name="search_start">Tippe, um Offenes zu suchen.</string>
     <string name="search_none">Nichts gefunden.</string>
     <string name="empty_ideas">Noch keine Ideen.</string>
     <plurals name="ideas_count">
@@ -170,7 +170,7 @@
     <string name="capture_help">Hilfe</string>
     <string name="capture_help_title">Neu eintragen</string>
     <string name="search_open">Suchen</string>
-    <string name="search_all">Überall</string>
+    <string name="search_all">Alle</string>
     <string name="search_hint_first">Antippen zum Suchen</string>
     <string name="done_editing">Fertig</string>
     <string name="ready_tag">Bereit</string>
@@ -267,4 +267,31 @@
     <string name="share_existing">Oder zu einem Eintrag hinzufügen</string>
     <string name="notice_added_to">Hinzugefügt zu %1$s</string>
     <string name="notice_nothing_new">Steht schon drin</string>
+    <!-- Finished entries and clearing them (A57, D78) -->
+    <string name="search_open_only">Offen</string>
+    <string name="search_done">Erledigt</string>
+    <string name="search_recent">Zuletzt erledigt</string>
+    <string name="search_nothing_done">Noch nichts erledigt.</string>
+    <string name="done_at">Erledigt: %1$s</string>
+    <string name="reopen">Wieder öffnen</string>
+    <string name="notice_reopened">Wieder offen: %1$s</string>
+    <string name="cleanup_title">Altes Erledigtes</string>
+    <string name="cleanup_older">Erledigtes löschen, das älter ist als</string>
+    <string name="age_year">1 Jahr</string>
+    <string name="age_six_months">6 Monate</string>
+    <string name="age_three_months">3 Monate</string>
+    <string name="age_month">1 Monat</string>
+    <string name="age_week">1 Woche</string>
+    <string name="cleanup_none">So altes Erledigtes gibt es nicht.</string>
+    <string name="cleanup_stays">Aufgaben und Ideen bleiben, egal wie alt sie sind.</string>
+    <string name="cleanup_ask_text">Älter als: %1$s. Mit Abgleich verschwinden sie auf allen Geräten. Direkt danach geht „Rückgängig“.</string>
+    <string name="notice_cleared">Erledigtes gelöscht: %1$s</string>
+    <plurals name="cleanup_delete">
+        <item quantity="one">%d Eintrag löschen</item>
+        <item quantity="other">%d Einträge löschen</item>
+    </plurals>
+    <plurals name="cleanup_ask">
+        <item quantity="one">%d erledigten Eintrag löschen?</item>
+        <item quantity="other">%d erledigte Einträge löschen?</item>
+    </plurals>
 </resources>

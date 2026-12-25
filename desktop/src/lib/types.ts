@@ -143,6 +143,15 @@ export interface SearchResult {
   items: Item[];
 }
 
+/** How long ago finished items have to be done to be cleared (D78), the longest first. */
+export type Age = "year" | "six_months" | "three_months" | "month" | "week";
+
+/** How many finished items are older than `age`. */
+export interface OldDone {
+  age: Age;
+  count: number;
+}
+
 export type Language = "auto" | "de" | "en";
 export type PopoverPosition = "corner" | "center";
 /** How Tasqlet opens, by tray click and key alike (D41). */

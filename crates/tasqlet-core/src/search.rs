@@ -121,6 +121,31 @@ pub fn recently_done(store: &Store, limit: usize) -> Vec<&Item> {
     done
 }
 
+/// Most hits shown; a longer list is no use.
+pub const LIMIT: usize = 50;
+/// How many finished items the search over everything shows without a query.
+pub const RECENT: usize = 10;
+
+/// What the search shows, the same in every interface.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Found<'a> {
+    /// There were no words: these are the finished items, latest first.
+    pub recent: bool,
+    pub items: Vec<&'a Item>,
+}
+
+/// The items in `scope` matching `query`, best first. Without a query the recently finished ones (more
+/// of them when only finished items are asked for), or nothing for open items only.
+pub fn find<'a>(store: &'a Store, query: &str, scope: Scope) -> Found<'a> {
+    let recent = terms(query).is_empty() && scope != Scope::Open;
+    let items = match scope {
+        Scope::Done if recent => recently_done(store, LIMIT),
+        _ if recent => recently_done(store, RECENT),
+        _ => search(store, query, scope, LIMIT),
+    };
+    Found { recent, items }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -246,5 +271,24 @@ mod tests {
         assert!(!hits.is_empty());
         // Release builds are far faster; even unoptimised this stays well below the limit of 50 ms.
         assert!(took.as_millis() < 50, "search took {took:?}");
+    }
+
+    #[test]
+    fn without_words_the_finished_items_are_found() {
+        let mut store = Store::new();
+        for n in 0..12 {
+            let id = add(&mut store, &format!("done {n}"), "", Target::Focus, n);
+            store.finish(id, at(100 + n)).unwrap();
+        }
+        add(&mut store, "open", "", Target::Focus, 20);
+        let all = find(&store, "  ", Scope::All);
+        assert!(all.recent);
+        assert_eq!(all.items.len(), RECENT);
+        assert_eq!(all.items[0].title, "done 11");
+        assert_eq!(find(&store, "", Scope::Done).items.len(), 12);
+        let open = find(&store, "", Scope::Open);
+        assert!(!open.recent && open.items.is_empty());
+        let hits = find(&store, "open", Scope::All);
+        assert!(!hits.recent && hits.items.len() == 1);
     }
 }

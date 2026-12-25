@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,7 +43,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
@@ -66,6 +71,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -80,9 +86,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import run.bespex.tasqlet.core.Age
 import run.bespex.tasqlet.core.Entry
 import run.bespex.tasqlet.core.ListKind
-import run.bespex.tasqlet.core.Overview
+import run.bespex.tasqlet.core.SearchScope
 
 /** The views behind the bottom bar (A42); the search is the logo's, not a view of the bar. */
 enum class Tab { TASKS, IDEAS, SETTINGS }
@@ -241,27 +248,21 @@ internal fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 /**
- * The search over the open entries; the core finds and ranks them. It opens with the area of the
- * view it was opened from and a chip "Überall" to widen it (A42).
+ * The search as on the desktop (A57): over everything, only what is open or only what is done; without words it
+ * shows what was finished last. The core finds and ranks. An open hit opens in the detail view, a done one unfolds here.
  */
 @Composable
-fun SearchScreen(overview: Overview, find: (String) -> List<String>, from: Tab, padding: PaddingValues, open: (String) -> Unit, close: () -> Unit) {
+fun SearchScreen(model: TasksModel, start: SearchScope, padding: PaddingValues, cannotOpen: () -> Unit, open: (String) -> Unit, close: () -> Unit) {
     BackHandler(onBack = close)
     var query by rememberSaveable { mutableStateOf("") }
-    var everywhere by rememberSaveable { mutableStateOf(from == Tab.SETTINGS) }
-    val hits = remember(query, overview, everywhere) {
-        val byId = overview.entries.associateBy { it.id }
-        find(query).mapNotNull { byId[it] }.filter {
-            everywhere || when (from) {
-                Tab.TASKS -> it.list != ListKind.IDEA
-                Tab.IDEAS -> it.list == ListKind.IDEA
-                Tab.SETTINGS -> true
-            }
-        }
-    }
+    var scope by rememberSaveable { mutableStateOf(start) }
+    var unfolded by rememberSaveable { mutableStateOf<String?>(null) }
+    val found = remember(query, scope, model.revision) { model.search(query, scope) }
+    val hits = found.entries
     val focus = remember { FocusRequester() }
     val keyboard = LocalFocusManager.current
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    // Opened to look at what is done, the keyboard would only hide it.
+    LaunchedEffect(Unit) { if (start != SearchScope.DONE) focus.requestFocus() }
     // Wide (A54): the way back stands in the rail at the left, the field alone at the top.
     val wide = LocalWide.current
     SubFrame(null, { keyboard.clearFocus(); close() }) {
@@ -302,24 +303,26 @@ fun SearchScreen(overview: Overview, find: (String) -> List<String>, from: Tab, 
         }
         item(key = "scope") {
             Row(Modifier.padding(top = 12.dp, bottom = 4.dp, start = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val name = when (from) {
-                    Tab.TASKS -> stringResource(R.string.tab_tasks)
-                    Tab.IDEAS -> stringResource(R.string.tab_ideas)
-                    Tab.SETTINGS -> null
-                }
-                if (name != null) Chip(name, !everywhere) { everywhere = false }
-                Chip(stringResource(R.string.search_all), everywhere) { everywhere = true }
+                Chip(stringResource(R.string.search_all), scope == SearchScope.ALL) { scope = SearchScope.ALL }
+                Chip(stringResource(R.string.search_open_only), scope == SearchScope.OPEN) { scope = SearchScope.OPEN }
+                Chip(stringResource(R.string.search_done), scope == SearchScope.DONE) { scope = SearchScope.DONE }
             }
         }
-        if (query.isBlank()) {
-            item(key = "start") { Nothing("🔍", stringResource(R.string.search_start)) }
-        } else if (hits.isEmpty()) {
-            item(key = "none") { Nothing("🔍", stringResource(R.string.search_none)) }
+        if (hits.isEmpty()) {
+            val text = if (found.recent) R.string.search_nothing_done else if (query.isBlank()) R.string.search_start else R.string.search_none
+            item(key = "none") { Nothing("🔍", stringResource(text)) }
         } else {
-            item(key = "count") { Label(pluralStringResource(R.plurals.hits, hits.size, hits.size), 0, showCount = false, inset = 0.dp) }
+            item(key = "count") {
+                Label(if (found.recent) stringResource(R.string.search_recent) else pluralStringResource(R.plurals.hits, hits.size, hits.size), 0, showCount = false, inset = 0.dp)
+            }
             itemsIndexed(hits, key = { _, e -> e.id }) { i, e ->
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(tq.line))
-                HitRow(e) { keyboard.clearFocus(); open(e.id) }
+                if (e.doneMs == null) HitRow(e) { keyboard.clearFocus(); open(e.id) }
+                else {
+                    val on = unfolded == e.id
+                    HitRow(e, unfolded = on) { keyboard.clearFocus(); unfolded = if (on) null else e.id }
+                    if (on) DoneDetail(e, model, cannotOpen)
+                }
             }
         }
     }
@@ -327,8 +330,29 @@ fun SearchScreen(overview: Overview, find: (String) -> List<String>, from: Tab, 
     }
 }
 
+/** What a finished entry holds, to read, and the ways back: open it again, or its open steps as a new task (A57). */
 @Composable
-fun HitRow(e: Entry, onClick: () -> Unit) {
+private fun DoneDetail(e: Entry, model: TasksModel, cannotOpen: () -> Unit) {
+    val context = LocalContext.current
+    Column(Modifier.fillMaxWidth().padding(start = 2.dp, end = 2.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (e.note.isNotBlank()) Text(e.note, fontSize = 15.sp, lineHeight = 21.sp, fontFamily = TitleFont)
+        if (e.steps.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            e.steps.forEach { Text((if (it.done) "☑ " else "☐ ") + it.text, color = if (it.done) tq.muted else tq.ink, fontSize = 15.sp, lineHeight = 21.sp) }
+        }
+        e.links.forEach { l ->
+            Text(
+                l.label, color = tq.accent, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.clickable(role = Role.Button) { openLink(context, l.target, cannotOpen) }.padding(vertical = 10.dp),
+            )
+        }
+        BigButton(stringResource(R.string.reopen), tq.accent, tq.onAccent, Modifier.fillMaxWidth()) { model.reopen(e) }
+        val rest = e.steps.count { !it.done }
+        if (rest > 0) Quiet(pluralStringResource(R.plurals.rest_open, rest, rest)) { model.splitRest(e) }
+    }
+}
+
+@Composable
+fun HitRow(e: Entry, unfolded: Boolean = false, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp, horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -338,21 +362,72 @@ fun HitRow(e: Entry, onClick: () -> Unit) {
                 e.label.ifEmpty { stringResource(R.string.untitled) }, fontSize = 16.sp, lineHeight = 21.sp,
                 fontFamily = TitleFont, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            val place = when (e.list) {
-                ListKind.FOCUS -> stringResource(R.string.kind_task)
-                ListKind.IDEA -> stringResource(R.string.kind_idea)
+            val done = e.doneMs
+            val place = when {
+                done != null -> stringResource(R.string.done_at, whenText(done))
+                e.list == ListKind.FOCUS -> stringResource(R.string.kind_task)
+                else -> stringResource(R.string.kind_idea)
             }
             Text(place, color = tq.faint, fontSize = 12.5.sp, modifier = Modifier.padding(top = 2.dp))
         }
-        Text("›", color = tq.faint, fontSize = 20.sp, modifier = Modifier.padding(start = 8.dp))
+        // Done entries unfold in place: the angle points down, and up again.
+        val turn = if (e.doneMs == null) 0f else if (unfolded) -90f else 90f
+        Text("›", color = tq.faint, fontSize = 20.sp, modifier = Modifier.padding(start = 8.dp).rotate(turn))
     }
 }
 
-/** "Einstellungen": for now syncing with other devices (T27). */
+/** "Einstellungen": syncing with other devices (T27) and clearing old finished entries (D78). */
 @Composable
-fun SettingsScreen(padding: PaddingValues, sync: SyncModel, say: (Int) -> Unit) {
+fun SettingsScreen(padding: PaddingValues, model: TasksModel, sync: SyncModel) {
     Browse(padding) {
         item(key = "title") { Header(stringResource(R.string.tab_settings), null) }
-        item(key = "sync") { SyncSection(sync, say) }
+        item(key = "sync") { SyncSection(sync, model::say) }
+        item(key = "cleanup") { CleanupSection(model) }
     }
 }
+
+/** Clearing old finished entries (D78): choose an age, see how many it is, confirm. Only by hand. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CleanupSection(model: TasksModel) {
+    var age by rememberSaveable { mutableStateOf(Age.YEAR) }
+    var asking by remember { mutableStateOf(false) }
+    val counts = remember(model.revision, model.today) { model.oldDone() }
+    val count = counts.find { it.age == age }?.count?.toInt() ?: 0
+    Label(stringResource(R.string.cleanup_title), 0, showCount = false)
+    Column(
+        Modifier.fillMaxWidth().card(RoundedCornerShape(16.dp), lift = 3.dp).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(stringResource(R.string.cleanup_older), fontSize = 16.sp, lineHeight = 22.sp)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            counts.forEach { c -> Chip(ageName(c.age), c.age == age) { age = c.age } }
+        }
+        if (count == 0) Text(stringResource(R.string.cleanup_none), color = tq.muted, fontSize = 15.sp)
+        else BigButton(pluralStringResource(R.plurals.cleanup_delete, count, count), tq.accent, tq.onAccent, Modifier.fillMaxWidth()) { asking = true }
+        Text(stringResource(R.string.cleanup_stays), color = tq.muted, fontSize = 13.sp, lineHeight = 18.sp)
+    }
+    if (asking) AlertDialog(
+        onDismissRequest = { asking = false },
+        containerColor = tq.surface,
+        title = { Text(pluralStringResource(R.plurals.cleanup_ask, count, count)) },
+        text = { Text(stringResource(R.string.cleanup_ask_text, ageName(age)), color = tq.muted) },
+        confirmButton = {
+            TextButton({ asking = false; model.clearDone(age, count) }) {
+                Text(stringResource(R.string.delete), color = tq.accent, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = { TextButton({ asking = false }) { Text(stringResource(R.string.cancel), color = tq.ink) } },
+    )
+}
+
+@Composable
+private fun ageName(age: Age): String = stringResource(
+    when (age) {
+        Age.YEAR -> R.string.age_year
+        Age.SIX_MONTHS -> R.string.age_six_months
+        Age.THREE_MONTHS -> R.string.age_three_months
+        Age.MONTH -> R.string.age_month
+        Age.WEEK -> R.string.age_week
+    },
+)

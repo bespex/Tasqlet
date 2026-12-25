@@ -360,6 +360,5 @@ Prüfung: Am Desktop eine Checkliste als Markdown geändert und zurück: am Hand
 
 ### Android
 
-- Erledigtes auf dem Handy sehen und durchsuchen.
 - Widget, Reihenfolge ändern, „Gerät sperren“ mit neuem Schlüssel.
 - Eigener Mikrofonknopf mit Android-Spracherkennung, falls die Diktiertaste der Tastatur nicht reicht.

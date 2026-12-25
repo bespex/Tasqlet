@@ -8,7 +8,9 @@
 //! In memory the [`Store`] holds all items, done ones included, so undo and search need no extra
 //! loading. Every file is replaced atomically and keeps its previous version as `.bak`. Of
 //! `items.json` there is also one copy per day in `backups/`, the state before the day's first
-//! change, for the last 14 days ([`DAILY_KEPT`]).
+//! change, for the last 14 days ([`DAILY_KEPT`]). An archive file is copied the same way to
+//! `archive/backups/` before it loses items, whoever deleted them (here, or another device through
+//! the sync); if that copy fails, the file is not written.
 //!
 //! When an item moves from one file to another (finished, or reopened from the archive), the save
 //! runs in two phases: first every file is written with its new items while still keeping the
@@ -339,6 +341,11 @@ impl Storage {
     ) -> io::Result<()> {
         items.sort_by_key(|it| file_order(it));
         let is_items_file = path == self.items_path();
+        let ids: HashSet<Id> = items.iter().map(|it| it.id).collect();
+        let loses_items = known.get(path).is_some_and(|k| !k.ids.is_subset(&ids));
+        if !is_items_file && loses_items && worth_backing_up(path, known.get(path)) {
+            atomic::daily_copy(path, Local::now().date_naive())?;
+        }
         if !is_items_file && items.is_empty() {
             match fs::remove_file(path) {
                 Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
@@ -363,7 +370,7 @@ impl Storage {
         bytes.push(b'\n');
         let new = Known {
             hash: hash(&bytes),
-            ids: items.iter().map(|it| it.id).collect(),
+            ids,
         };
         if known.get(path).is_some_and(|k| k.hash == new.hash) {
             return Ok(());

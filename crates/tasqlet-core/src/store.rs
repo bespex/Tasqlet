@@ -75,6 +75,8 @@ pub enum Action {
     MoveResource { id: Id, resource: Id, delta: i32 },
     /// Throw an item away for good, from any list; undo brings it back.
     Delete(Id),
+    /// Delete everything finished before this time ([`crate::cleanup::Age::cutoff`], D78); one undo step.
+    ClearDone { before: DateTime<Utc> },
     /// A resource was opened (`used_at`).
     MarkUsed { id: Id, resource: Id },
 }
@@ -309,6 +311,7 @@ impl Store {
             Action::Brainstorm { id, text } => self.brainstorm(id, &text, now),
             Action::RemoveResource { id, resource } => self.remove_resource(id, resource, now),
             Action::Delete(id) => self.delete(id),
+            Action::ClearDone { before } => self.clear_done(before),
             Action::MarkUsed { id, resource } => self.mark_used(id, resource, now),
         }
     }
@@ -565,6 +568,17 @@ impl Store {
         }
         self.items.remove(i);
         self.renumber();
+        Ok(())
+    }
+
+    /// Delete everything finished before `before` (D78). Done items stand in no list, so no order changes.
+    pub fn clear_done(&mut self, before: DateTime<Utc>) -> Result<(), Error> {
+        let len = self.items.len();
+        self.items
+            .retain(|it| !crate::cleanup::finished_before(it, before));
+        if self.items.len() == len {
+            return Err(Error::Unchanged);
+        }
         Ok(())
     }
 

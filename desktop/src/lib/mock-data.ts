@@ -99,6 +99,11 @@ const seeds: Seed[] = [
     done_days_ago: 5,
     resources: [["file", "~/Dokumente/arch-review.odp", "arch-review.odp"]],
   },
+  {
+    title: "Testserver umziehen",
+    state: "done",
+    done_days_ago: 45,
+  },
 ];
 
 /** The sample texts in English, for the English preview and the screenshots of the website. */
@@ -141,6 +146,7 @@ const english: Record<string, string> = {
   "Nginx-Logrotation korrigieren": "Fix the nginx log rotation",
   "copytruncate statt create, sonst schreibt der Worker ins Leere.":
     "copytruncate instead of create, or the worker writes into the void.",
+  "Testserver umziehen": "Move the test server",
   "Folien für Architektur-Review": "Slides for the architecture review",
   "~/Dokumente/arch-review.odp": "~/Documents/arch-review.odp",
 };

@@ -41,7 +41,7 @@ export function mockSearch(items: Item[], query: string, limit = 50): Item[] {
 }
 
 /** The finished items, latest first (the search without a query). */
-export function mockRecentlyDone(items: Item[], limit = 10): Item[] {
+export function mockRecentlyDone(items: Item[], limit: number): Item[] {
   return items
     .filter((i) => i.state === "done")
     .sort((a, b) => (b.done_at ?? "").localeCompare(a.done_at ?? ""))

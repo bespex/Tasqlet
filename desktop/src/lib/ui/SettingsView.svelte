@@ -21,6 +21,7 @@
   import { comboFromEvent, keyLabel } from "../keys";
   import { AXES_USED, appearanceOf, applyAppearance } from "../theme";
   import type { Language, PopoverPosition, Settings, SidebarSide, ToggleKeyProblem, WindowForm } from "../types";
+  import CleanupCard from "./CleanupCard.svelte";
   import SyncView from "./SyncView.svelte";
 
   // Without `onclose` this is the settings window (D40): the window's own frame closes it. `initial`
@@ -293,6 +294,8 @@
           <span>{t("Start Tasqlet at login")}</span>
         </label>
       </section>
+
+      <CleanupCard />
     {:else if s && section === "theme"}
       <p class="hint lead">{t("The same choice as in every be spex app. A click applies it at once.")}</p>
       <sx-appearance

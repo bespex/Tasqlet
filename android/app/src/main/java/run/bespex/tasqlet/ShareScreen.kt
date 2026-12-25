@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import run.bespex.tasqlet.core.Entry
 import run.bespex.tasqlet.core.ListKind
 import run.bespex.tasqlet.core.Overview
 import run.bespex.tasqlet.core.Shared
@@ -47,7 +48,7 @@ import run.bespex.tasqlet.kit.LocalWide
  */
 @Composable
 fun ShareScreen(
-    shared: Shared, overview: Overview, find: (String) -> List<String>, padding: PaddingValues,
+    shared: Shared, overview: Overview, find: (String) -> List<Entry>, padding: PaddingValues,
     addNew: (title: String, note: String, task: Boolean, front: Boolean) -> Unit,
     addTo: (id: String) -> Unit, close: () -> Unit,
 ) {
@@ -66,10 +67,7 @@ fun ShareScreen(
     BackHandler(onBack = close)
     var query by rememberSaveable { mutableStateOf("") }
     val entries = remember(query, overview) {
-        if (query.isBlank()) overview.entries else {
-            val byId = overview.entries.associateBy { it.id }
-            find(query).mapNotNull { byId[it] }
-        }
+        if (query.isBlank()) overview.entries else find(query)
     }
     val wide = LocalWide.current
     SubFrame(stringResource(R.string.share_title), close) {

@@ -166,6 +166,19 @@ export const de: Record<string, string> = {
   "On X11 the popover sits at the tray icon; this applies to the key binding.":
     "Unter X11 sitzt das Popover am Tray-Symbol; das gilt für die Tastenbelegung.",
   "Start Tasqlet at login": "Tasqlet beim Anmelden starten",
+  "Delete old finished entries": "Altes Erledigtes löschen",
+  "Older than": "Älter als",
+  "1 year": "1 Jahr",
+  "6 months": "6 Monate",
+  "3 months": "3 Monate",
+  "1 month": "1 Monat",
+  "1 week": "1 Woche",
+  "Finished longer ago than {age}: {n}": "Erledigte Einträge älter als {age}: {n}",
+  "Deleted: {n}": "Gelöscht: {n}",
+  "No longer possible: something else was changed since. The archive copy still has the entries.":
+    "Nicht mehr möglich: Inzwischen wurde etwas anderes geändert. Die Kopie des Archivs enthält die Einträge noch.",
+  "Tasks and ideas stay. With sync, the entries go on all devices. A copy of the archive is kept in “archive/backups” in the data folder.":
+    "Aufgaben und Ideen bleiben. Mit Abgleich verschwinden die Einträge auf allen Geräten. Eine Kopie des Archivs bleibt im Datenordner unter „archive/backups“.",
   "Jira projects": "Jira-Projekte",
   "Nothing learned yet. A Jira link in an entry teaches its project.":
     "Noch nichts gelernt. Ein Jira-Link in einem Eintrag bringt das Projekt bei.",

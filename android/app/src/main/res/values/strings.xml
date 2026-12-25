@@ -50,7 +50,7 @@
     <string name="tab_ideas">Ideas</string>
     <string name="search">Search</string>
     <string name="search_hint">Search …</string>
-    <string name="search_start">Type to search.</string>
+    <string name="search_start">Type to search the open entries.</string>
     <string name="search_none">Nothing found.</string>
     <string name="empty_ideas">No ideas yet.</string>
     <plurals name="ideas_count">
@@ -171,7 +171,7 @@
     <string name="capture_help">Help</string>
     <string name="capture_help_title">Adding an entry</string>
     <string name="search_open">Search</string>
-    <string name="search_all">Everywhere</string>
+    <string name="search_all">All</string>
     <string name="search_hint_first">Tap to search</string>
     <string name="done_editing">Done</string>
     <string name="ready_tag">Ready</string>
@@ -268,4 +268,31 @@
     <string name="share_existing">Or add to an entry</string>
     <string name="notice_added_to">Added to %1$s</string>
     <string name="notice_nothing_new">That is in there already</string>
+    <!-- Finished entries and clearing them (A57, D78) -->
+    <string name="search_open_only">Open</string>
+    <string name="search_done">Done</string>
+    <string name="search_recent">Recently finished</string>
+    <string name="search_nothing_done">Nothing finished yet.</string>
+    <string name="done_at">Done: %1$s</string>
+    <string name="reopen">Open again</string>
+    <string name="notice_reopened">Open again: %1$s</string>
+    <string name="cleanup_title">Old finished entries</string>
+    <string name="cleanup_older">Delete what was finished longer ago than</string>
+    <string name="age_year">1 year</string>
+    <string name="age_six_months">6 months</string>
+    <string name="age_three_months">3 months</string>
+    <string name="age_month">1 month</string>
+    <string name="age_week">1 week</string>
+    <string name="cleanup_none">Nothing finished is that old.</string>
+    <string name="cleanup_stays">Tasks and ideas stay, however old they are.</string>
+    <string name="cleanup_ask_text">Finished longer ago than: %1$s. With sync, they go on all devices. You can undo it right afterwards.</string>
+    <string name="notice_cleared">Finished entries deleted: %1$s</string>
+    <plurals name="cleanup_delete">
+        <item quantity="one">Delete %d entry</item>
+        <item quantity="other">Delete %d entries</item>
+    </plurals>
+    <plurals name="cleanup_ask">
+        <item quantity="one">Delete %d finished entry?</item>
+        <item quantity="other">Delete %d finished entries?</item>
+    </plurals>
 </resources>

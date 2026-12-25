@@ -147,7 +147,7 @@ private fun Fact(label: String, value: String) {
 
 /** A quiet text button: no box, springs and ticks like the tabs (A37). */
 @Composable
-private fun Quiet(text: String, color: androidx.compose.ui.graphics.Color = tq.ink, onClick: () -> Unit) {
+internal fun Quiet(text: String, color: androidx.compose.ui.graphics.Color = tq.ink, onClick: () -> Unit) {
     val press = remember { MutableInteractionSource() }
     val tick = rememberTick()
     Text(

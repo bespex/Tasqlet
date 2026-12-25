@@ -2,13 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   act,
   capture,
+  clearDone,
   inTauri,
   loadSnapshot,
   mock,
+  oldDone,
   openAll,
   openResource,
   schemaVersion,
   undo,
+  undoClearDone,
   watchChanged,
 } from "./backend";
 import { mockSnapshot } from "./mock-data";
@@ -171,5 +174,26 @@ describe("multi-line quick entry in the preview", () => {
       expect(item.note).toBe("mit dem Team\n- Changelog\n* Tag setzen");
       expect(item.checklist).toEqual([]);
     }
+  });
+});
+
+describe("clearing old finished entries", () => {
+  const week = async () => (await oldDone()).find((c) => c.age === "week")!.count;
+
+  it("deletes only what is older, and undo brings it back unless something else was changed", async () => {
+    mock.reset();
+    const before = mock.snapshot().items.length;
+    const old = await week();
+    expect(old).toBeGreaterThan(0);
+    const cleared = await clearDone("week");
+    expect(cleared.count).toBe(old);
+    expect(mock.snapshot().items.length).toBe(before - old);
+    expect(await week()).toBe(0);
+    await undoClearDone(cleared.version);
+    expect(mock.snapshot().items.length).toBe(before);
+
+    const again = await clearDone("week");
+    await capture("Something new", "focus");
+    await expect(undoClearDone(again.version)).rejects.toThrow();
   });
 });

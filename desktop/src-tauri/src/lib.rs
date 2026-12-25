@@ -11,6 +11,7 @@ mod act;
 mod ai;
 mod autostart;
 mod capture;
+mod cleanup;
 mod cli;
 mod data;
 mod hotkey;
@@ -161,6 +162,9 @@ pub fn run() {
             open::open_resource,
             open::open_all,
             search::search,
+            cleanup::old_done,
+            cleanup::clear_done,
+            cleanup::undo_clear_done,
             prefs::get_settings,
             prefs::set_settings,
             prefs::set_appearance,

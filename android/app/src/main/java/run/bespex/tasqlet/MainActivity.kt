@@ -24,6 +24,7 @@ import android.widget.Toast
 import run.bespex.tasqlet.core.readShared
 import androidx.activity.compose.BackHandler
 import run.bespex.tasqlet.core.ListKind
+import run.bespex.tasqlet.core.SearchScope
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -185,7 +186,7 @@ fun App(
             val text = if (n.arg != null) context.getString(n.text, n.arg) else context.getString(n.text)
             if (n.delayMs > 0) kotlinx.coroutines.delay(n.delayMs)
             val result = if (n.more == null) {
-                snackbar.showSnackbar(text, actionLabel = if (n.undo) undoLabel else null, duration = SnackbarDuration.Short)
+                snackbar.showSnackbar(text, actionLabel = if (n.undo) undoLabel else null, duration = if (n.long) SnackbarDuration.Long else SnackbarDuration.Short)
             } else {
                 // Two actions, ten seconds: long enough to find the rest of a task (R5).
                 withTimeoutOrNull(10_000) { snackbar.showSnackbar(MoreVisuals(text, if (n.undo) undoLabel else null, n.more)) }
@@ -210,8 +211,10 @@ fun App(
             newStarted()
         }
     }
-    // The logo in every head opens the search over the area of the view it is in (A42).
+    // The logo in every head opens the search over everything, "heute n erledigt" the one over what is done (A57).
     var searching by rememberSaveable { mutableStateOf(false) }
+    var searchIn by rememberSaveable { mutableStateOf(SearchScope.ALL) }
+    val search = { scope: SearchScope -> searchIn = scope; searching = true }
     // The coffee break is a view of the phone, without tasks (A48).
     var pausing by rememberSaveable { mutableStateOf(false) }
     val actions = remember(model) {
@@ -285,13 +288,13 @@ fun App(
             overview != null -> {
                 val selectTab: (Tab) -> Unit = { tab = it; pausing = false }
                 val bar = !(pausing && tab == Tab.TASKS)
-                androidx.compose.runtime.CompositionLocalProvider(LocalOpenSearch provides { searching = true }, LocalToday provides model.today) {
+                androidx.compose.runtime.CompositionLocalProvider(LocalOpenSearch provides { search(SearchScope.ALL) }, LocalToday provides model.today) {
                     val views = @androidx.compose.runtime.Composable {
                         when (tab) {
                             Tab.TASKS -> if (pausing) PauseScreen(padding) { pausing = false }
-                            else PullToSync(sync, padding) { EntriesScreen(ListKind.FOCUS, overview, actions, padding) { pausing = true } }
+                            else PullToSync(sync, padding) { EntriesScreen(ListKind.FOCUS, overview, actions, padding, onDone = { search(SearchScope.DONE) }) { pausing = true } }
                             Tab.IDEAS -> PullToSync(sync, padding) { EntriesScreen(ListKind.IDEA, overview, actions, padding) }
-                            Tab.SETTINGS -> SettingsScreen(padding, sync, model::say)
+                            Tab.SETTINGS -> SettingsScreen(padding, model, sync)
                         }
                     }
                     if (wide) Row(Modifier.fillMaxSize()) {
@@ -329,7 +332,7 @@ fun App(
                     exit = slideOutVertically { it / 10 } + fadeOut(),
                 ) {
                     // The hit opens in the detail view and the search stays behind it.
-                    SearchScreen(overview, model::search, tab, padding, { open = it }) { searching = false }
+                    SearchScreen(model, searchIn, padding, cannotOpen, { open = it }) { searching = false }
                 }
                 AnimatedVisibility(
                     visible = capturing,
@@ -358,7 +361,7 @@ fun App(
                     // A subject without text is the text.
                     val shared = remember { readShared(incoming.text.ifBlank { incoming.subject }, incoming.subject) }
                     ShareScreen(
-                        shared, overview, model::search, padding,
+                        shared, overview, model::searchOpen, padding,
                         addNew = { title, note, task, front ->
                             tab = if (task) Tab.TASKS else Tab.IDEAS
                             pausing = false

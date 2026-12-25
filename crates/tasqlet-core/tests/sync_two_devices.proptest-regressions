@@ -5,3 +5,4 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc 6e86f6f7d4608f4d5c8c8812e435af435a0f0fbbb0c474f0716fa19fd28c43db # shrinks to ops = [Act(false, Add("a", 0)), Sync(false), Sync(true), Act(true, Finish(0)), Sync(true), Act(true, Start(0)), Act(false, SendTo(0, 1)), Sync(true)]
+cc 617fc217676a7b0a65d038808b71405329049c6bc3ef20faab6fa8dfc7819dd2 # shrinks to ops = [Act(true, Add("a", 0)), Act(false, Add("a", 0)), Act(false, Add("a", 0)), Act(true, Finish(0)), Act(false, Add("a", 0)), Sync(true), Sync(false), Rejoin(true), Act(false, Start(2166619222033147264))]

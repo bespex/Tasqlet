@@ -430,3 +430,34 @@ fn old_intermezzo_and_delegated_items_move_to_the_end_of_focus() {
     assert!(!again.migrated && !again.repaired);
     assert_eq!(sorted(&again.store), sorted(&loaded.store));
 }
+
+#[test]
+fn an_archive_file_is_copied_before_it_loses_items() {
+    let (_dir, storage) = open();
+    let (mut store, [.., x, y]) = sample();
+    storage.save(&store).unwrap();
+    let copies = storage.dir().join(ARCHIVE_DIR).join(DAILY_DIR);
+    let copy = |year: i32| copies.join(format!("{year}-{}.json", Local::now().format("%Y-%m-%d")));
+    // Finishing only adds to an archive: nothing to keep a copy of.
+    let z = store.list(State::Focus)[2].id;
+    store.finish(z, at(2026, 11, 22)).unwrap();
+    storage.save(&store).unwrap();
+    assert!(!copies.exists());
+
+    let all = sorted(&store);
+    store.clear_done(at(2026, 11, 22)).unwrap();
+    storage.save(&store).unwrap();
+    assert!(!storage.archive_path(2025).exists());
+    assert_eq!(ids_in(&storage.archive_path(2026)), ["z"]);
+    assert_eq!(ids_in(&copy(2025)), ["x"]);
+    assert_eq!(ids_in(&copy(2026)), ["y", "z"]);
+    // The copies are not read as data.
+    let loaded = Storage::open(storage.dir()).unwrap().load().unwrap().store;
+    assert!(loaded.get(x).is_none() && loaded.get(y).is_none());
+
+    // Undone: everything is back in its files.
+    let store = Store::from_parts(true, all.clone()).unwrap();
+    storage.save(&store).unwrap();
+    let loaded = Storage::open(storage.dir()).unwrap().load().unwrap().store;
+    assert_eq!(sorted(&loaded), all);
+}
