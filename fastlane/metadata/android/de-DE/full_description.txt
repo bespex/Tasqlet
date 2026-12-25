@@ -1,0 +1,10 @@
+Tasqlet ist die Android-App zu Tasqlet Desktop: eine Aufgabe im Fokus, eine kurze Warteschlange für das Nächste und Ideen, die in Ruhe wachsen dürfen – ohne Zeiterfassung und ohne eigene Cloud.
+
+Funktionen:
+- Eine Aufgabe im Fokus, eine ruhige Liste für danach, Ideen und Erledigtes.
+- Aufgaben und Ideen in Sekunden erfassen – auch über die Startbildschirm-Verknüpfung „Neu“ mit Entwurf sowie über Teilen aus anderen Apps.
+- Notizen, Checklisten, notierte Daten und verknüpfte Arbeitsmittel.
+- Ende-zu-Ende-verschlüsselte Synchronisation mit Tasqlet Desktop über deinen eigenen Speicher (Kopplung per QR-Code).
+- Lokal und Open Source: keine eigene Cloud, kein Tracking, keine Werbung.
+
+Teil von be spex – kleine, fokussierte Apps für deine Arbeitsweise.

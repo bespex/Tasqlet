@@ -1,0 +1,5 @@
+First preview release of Tasqlet for Android:
+- Focus task, queue, ideas and finished items on your phone
+- Quick capture via "New" shortcut with drafts and Android share sheet
+- Notes, checklists, noted dates and linked resources
+- End-to-end encrypted sync with Tasqlet Desktop via QR pairing

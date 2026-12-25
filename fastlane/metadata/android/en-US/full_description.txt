@@ -1,0 +1,10 @@
+Tasqlet is the Android companion to Tasqlet Desktop: keep one task in focus, a short queue of what comes next, and ideas that grow over days – without time tracking or a proprietary cloud.
+
+Features:
+- One task in focus, a calm queue for what is next, ideas and finished items.
+- Capture tasks and ideas in seconds, including a home-screen "New" shortcut with drafts and sharing links or text from other apps.
+- Notes, checklists, noted dates and linked resources.
+- End-to-end encrypted sync with Tasqlet Desktop via storage you choose (pair by scanning a QR code from the desktop settings).
+- Local-first and open source: no cloud of our own, no tracking, no ads.
+
+Part of be spex – small, focused apps for the way you work.

@@ -9,20 +9,46 @@ such as Claude can read your tasks and work on the one in focus when you ask it 
 
 ## Install
 
-Ubuntu 24.04+, Linux Mint 22+, Debian 13+. From the [be spex APT repository](https://bespex.run/apt/)
-(set it up once, updates then come with `apt upgrade`):
+### Desktop (Linux)
 
-```sh
-sudo apt install tasqlet
-```
+Ubuntu 24.04+, Linux Mint 22+, Debian 13+ (`x86_64`).
 
-Or take the `.deb` or the AppImage from the [releases](https://github.com/bespex/Tasqlet/releases).
-Start **Tasqlet** from the application menu: it lives in the tray. On X11 set a key to show and hide
-it in the settings (gear icon); on Wayland bind `tasqlet --toggle` to a key of your desktop. Autostart
-at login is in the settings too.
+- **APT repository (recommended):** set up the [be spex APT repository](https://bespex.run/apt/)
+  once so updates arrive with `sudo apt upgrade`:
+  ```sh
+  sudo apt install tasqlet
+  ```
+- **`.deb` package:** download `tasqlet_*_amd64.deb` from the
+  [latest release](https://github.com/bespex/Tasqlet/releases/latest) and run
+  `sudo apt install ./tasqlet_*_amd64.deb`.
+- **AppImage:** download `Tasqlet_*_amd64.AppImage` from the same release, make it executable
+  (`chmod +x Tasqlet_*_amd64.AppImage`) and run it (checks for updates itself).
 
-Drop files or links from the file manager or the browser onto an entry: they become its resources.
-Pin the popover (pin icon) so it stays open while you drag.
+### Android
+
+Requires **Android 13 or newer** (see [`android/README.md`](android/README.md)).
+
+- **Obtainium (automatic updates):** import
+  [`obtainium-spexlets.json`](https://bespex.github.io/obtainium-spexlets.json) in
+  [Obtainium](https://obtainium.imranr.dev/) (tracks the `android-v*` releases).
+- **Direct APK:** download `tasqlet-<version>.apk` from the
+  [releases](https://github.com/bespex/Tasqlet/releases) named *Tasqlet Android*, open it on your
+  phone and allow installation from your browser.
+- **F-Droid / IzzyOnDroid:** planned.
+
+> **Google Play Protect:** On first install outside the Play Store, Play Protect may ask for
+> confirmation. You can verify the APK against its `.sha256` file or with
+> `gh attestation verify <file> --owner bespex`.
+
+### First-time setup & pairing Desktop ↔ Phone
+
+1. Start **Tasqlet** from the application menu: it lives in the tray. On X11 set a shortcut in the
+   settings (gear icon); on Wayland bind `tasqlet --toggle` to a key of your desktop. Autostart at
+   login is in the settings too.
+2. Drop files or links from the file manager or the browser onto an entry: they become its
+   resources. Pin the popover (pin icon) so it stays open while you drag.
+3. To sync with **Tasqlet Android**: configure your encrypted sync storage (S3/WebDAV/compatible
+   storage) in Tasqlet Desktop settings, open the pairing QR code and scan it in Tasqlet Android.
 
 ### Command line
 

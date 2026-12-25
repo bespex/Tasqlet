@@ -1,0 +1,5 @@
+Erste Vorschauversion von Tasqlet für Android:
+- Fokus-Aufgabe, Warteschlange, Ideen und Erledigtes auf dem Smartphone
+- Schnellerfassung per „Neu“-Verknüpfung mit Entwurf und Teilen-Menü
+- Notizen, Checklisten, notierte Daten und Arbeitsmittel
+- Ende-zu-Ende-verschlüsselte Synchronisation mit Tasqlet Desktop per QR-Code
