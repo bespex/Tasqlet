@@ -140,7 +140,7 @@ pub fn run() {
         tasqlet_core::settings::Language::Auto => {}
     }
     let show_at_start = request == Request::Toggle;
-    let toggle_key = settings.toggle_key.clone();
+    let toggle_key = hotkey::configured(settings.toggle_key.as_deref()).to_string();
 
     moved::take_over();
     let app = tauri::Builder::default()

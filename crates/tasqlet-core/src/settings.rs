@@ -64,8 +64,10 @@ pub struct Settings {
     pub popover_position: PopoverPosition,
     pub window_form: WindowForm,
     pub sidebar_side: SidebarSide,
-    /// Global key that shows or hides the popover, as `Ctrl+Alt+KeyT`; empty means none (D36).
-    pub toggle_key: String,
+    /// Global key that shows or hides the popover, as `Ctrl+Alt+KeyT` (D36). `None` until the user
+    /// chooses: then the desktop's default holds. Empty means the user wants none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub toggle_key: Option<String>,
     /// Colour theme and style, `{"theme": "dusk", "style": "calm"}` (plan 2.6). Kept as it comes:
     /// what the values mean is the business of `@bespex/themes` in the interface, which also
     /// replaces unknown ones. `None` until the user chooses.
@@ -108,7 +110,7 @@ mod tests {
         let s = Settings::load(&path).unwrap();
         assert_eq!(s.language, Language::De);
         assert_eq!(s.popover_position, PopoverPosition::Corner);
-        assert_eq!(s.toggle_key, "");
+        assert_eq!(s.toggle_key, None);
         assert_eq!(s.window_form, WindowForm::Popover);
         assert_eq!(s.sidebar_side, SidebarSide::Auto);
         assert_eq!(s.appearance, None);
@@ -129,7 +131,7 @@ mod tests {
             popover_position: PopoverPosition::Center,
             window_form: WindowForm::Sidebar,
             sidebar_side: SidebarSide::Left,
-            toggle_key: "Ctrl+Alt+KeyT".into(),
+            toggle_key: Some("Ctrl+Alt+KeyT".into()),
             appearance: Some(serde_json::json!({"theme": "dusk", "style": {"chrome": "raised"}})),
         };
         s.save(&path).unwrap();

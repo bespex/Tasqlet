@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T100, I4. -->
+<!-- Nächste Kennungen: T102, I4. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen, notwendige Abklärungen -->
@@ -52,6 +52,13 @@
   - Siehe: ../../kit/docs/ZUSAMMENSPIEL.md §4.2
 - [ ] T91 Zeile *Gehört dazu* und Sprung zu Mail und Termin
   - Fertig, wenn: verbundene Termine und Mails an Karte und Arbeitsbereich stehen, ein Klick hinspringt und ein fehlendes Ziel verständlich benannt ist. Keine Frist und keine Erinnerung aus dem Termin.
+- [ ] T100 Einstellungen als Unterseite im Panel statt eigenem Fenster
+  - Warum: Ein Weg in allen Apps. Das Fenster mit Navigation links zeigt keinen Stand und wird bei jedem Öffnen neu aufgebaut.
+  - Fertig, wenn: `settings_window.rs` gelöscht ist: Regler, `Strg+,` und Tray-Menü öffnen die Übersicht im Panel; Bereiche Verbindungen (bisher „Abgleich“), Jira-Projekte, Darstellung und Fenster & Start (beide aus „Allgemein“), Über & Diagnose; `keep_open` ersetzt die Sonderregel für das zweite Fenster; D40 ist abgelöst und die Doku nachgezogen.
+  - Hinweis: `SettingsView` läuft in der Vorschau schon im Panel. Übersicht, Zeile und Seitenwechsel aus `../Weathlet/desktop/src/lib/settings/` als eigene Dateien übernehmen.
+  - [ ] Ort von „Alte Einträge löschen“ beim Umbau prüfen
+  - [ ] Danach am Handy: Übersicht einführen, Reihenfolge und Namen angleichen (Schritt 6)
+  - Siehe: ../../kit/docs/bedienkonzept/EINSTELLUNGEN.md (Schritt 3)
 
 ### Android
 

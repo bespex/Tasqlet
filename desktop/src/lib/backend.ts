@@ -608,7 +608,7 @@ const previewSettings = (): Settings => {
       sidebar_side: "auto",
       autostart: false,
       wayland: false,
-      toggle_key: "",
+      toggle_key: "Ctrl+Alt+KeyQ",
       toggle_key_problem: null,
       jira: [{ project: "CORE", base: "https://jira.example.com" }],
     }

@@ -327,7 +327,7 @@ lassen sich am Griff ziehen oder mit `Alt+↑/↓` verschieben (D43). `Esc` oder
 | überall | `Alt+1` … `Alt+9` | Arbeitsmittel der aktuellen Aufgabe öffnen |
 | überall | `Strg+1` / `Strg+2`, `Strg+Tab` | Reiter Im Blick / Ideen, nächster Reiter (`⇧` zurück) |
 | überall | `Strg+P` / `Strg+O` / `Strg+L` | Pause und weiter / alle Arbeitsmittel öffnen / in die Schnelleingabe |
-| global (X11) | in den Einstellungen festgelegt | Popover ein- und ausblenden (D36); sonst `tasqlet --toggle` |
+| global (X11) | anfangs `Strg+Alt+Q`, in den Einstellungen änderbar | Popover ein- und ausblenden (D36, D80); sonst `tasqlet --toggle` |
 | überall | `Esc` | schließt stufenweise: Menü oder Eingabe, Ausarbeitung, Suche, Popover |
 | Schnelleingabe | `Strg ⇧ ⏎`, `Strg ⏎`, `Alt ⏎`; `⏎` neue Zeile | siehe 3.1 |
 | Schnelleingabe (leer) | `↓` | in die Queue |
