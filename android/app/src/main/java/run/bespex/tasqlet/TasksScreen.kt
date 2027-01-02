@@ -224,7 +224,7 @@ fun EntriesScreen(kind: ListKind, overview: Overview, actions: TaskActions, padd
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
-                                stringResource(R.string.swipe_hint),
+                                stringResource(R.string.list_hint),
                                 color = tq.muted, fontSize = 12.5.sp, lineHeight = 17.sp,
                                 modifier = Modifier.weight(1f),
                             )
@@ -244,7 +244,7 @@ fun EntriesScreen(kind: ListKind, overview: Overview, actions: TaskActions, padd
                 }
                 itemsIndexed(rest, key = { _, e -> e.id }) { i, e ->
                     if (i > 0) Hairline()
-                    EntryRow(e, i + 2, kind, actions, onSwiped = dismissSwipeHint)
+                    EntryRow(e, i + 2, kind, actions)
                 }
             }
         }
@@ -622,53 +622,29 @@ private fun Hairline() {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun EntryRow(e: Entry, number: Int, kind: ListKind, actions: TaskActions, onSwiped: () -> Unit = {}) {
+private fun EntryRow(e: Entry, number: Int, kind: ListKind, actions: TaskActions) {
     val haptic = LocalHapticFeedback.current
-    val tasks = kind == ListKind.FOCUS
-    // Finishing by swipe asks first: the phone shows nothing done afterwards (A52).
-    var asking by remember { mutableStateOf(false) }
-    if (asking) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { asking = false },
-            title = { Text(stringResource(R.string.finish_ask, e.label.ifEmpty { stringResource(R.string.untitled) })) },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = { asking = false; actions.finish(e.id, false) }) { Text(stringResource(R.string.finish)) }
-            },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel)) }
-            },
-        )
-    }
-    SwipeRow(
-        right = SwipeAction(stringResource(R.string.finish), TickMark, tq.okSoft, tq.ok) { onSwiped(); asking = true },
-        left = SwipeAction(
-            stringResource(if (tasks) R.string.to_idea_short else R.string.to_task_short),
-            if (tasks) BulbMark else TaskMark, if (tasks) tq.amberSoft else tq.accentSoft, if (tasks) tq.amber else tq.accent,
-        ) { onSwiped(); actions.convert(e.id) },
-        shape = RoundedCornerShape(14.dp), gap = 0.dp, plain = true,
+    Row(
+        Modifier.fillMaxWidth().background(tq.page)
+            .combinedClickable(
+                onClick = { actions.open(e.id) },
+                onLongClickLabel = stringResource(R.string.take_over),
+                onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); actions.focus(e.id) },
+            )
+            .padding(start = 2.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(
-            Modifier.fillMaxWidth().background(tq.page)
-                .combinedClickable(
-                    onClick = { actions.open(e.id) },
-                    onLongClickLabel = stringResource(R.string.take_over),
-                    onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); actions.focus(e.id) },
-                )
-                .padding(start = 2.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Badge(e, number.toString(), tq.surface2, tq.muted)
-            Column(Modifier.weight(1f)) {
-                // Title and preview come from the core, without Markdown (INHALT 4.9, 4.11).
-                Text(
-                    e.label.ifEmpty { stringResource(R.string.untitled) }, fontSize = 16.sp, lineHeight = 21.sp, fontFamily = TitleFont,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                PreviewLines(e.preview)
-            }
-            // The noted day, quiet at the right (D2).
-            e.date?.let { Text(dayText(it), color = tq.muted, fontSize = 12.5.sp, lineHeight = 21.sp) }
+        Badge(e, number.toString(), tq.surface2, tq.muted)
+        Column(Modifier.weight(1f)) {
+            // Title and preview come from the core, without Markdown (INHALT 4.9, 4.11).
+            Text(
+                e.label.ifEmpty { stringResource(R.string.untitled) }, fontSize = 16.sp, lineHeight = 21.sp, fontFamily = TitleFont,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            PreviewLines(e.preview)
         }
+        // The noted day, quiet at the right (D2).
+        e.date?.let { Text(dayText(it), color = tq.muted, fontSize = 12.5.sp, lineHeight = 21.sp) }
     }
 }
 
@@ -700,74 +676,6 @@ internal fun Badge(e: Entry, mark: String, fill: Color, ink: Color) {
         if (icon != null) Text(icon, fontSize = 17.sp)
         else if (total > 0) Text("${e.steps.count { it.done }}/$total", color = ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         else Text(mark, color = tq.faint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-/** What a swipe does: the word and symbol on the ground that shows behind the row, and the action. */
-class SwipeAction(val label: String, val symbol: Symbol, val ground: Color, val ink: Color, val confirm: Boolean = false, val run: () -> Unit)
-
-/**
- * A row that can be swiped sideways: right finishes, left converts (A48). A swipe past the threshold
- * slides the row out and runs the action once; the row then springs back, whatever the action does with
- * the list. A side without an action does not move. A [plain] row brings its own look.
- */
-@Composable
-internal fun SwipeRow(
-    right: SwipeAction?, left: SwipeAction?, shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(22.dp),
-    plain: Boolean = false, gap: androidx.compose.ui.unit.Dp = 10.dp, content: @Composable () -> Unit,
-) {
-    // The drag sets the offset directly; only the release animates, so no late drag event can
-    // cancel the slide-out before the action runs.
-    var x by remember { mutableFloatStateOf(0f) }
-    val threshold = with(LocalDensity.current) { 110.dp.toPx() }
-    var width by remember { mutableStateOf(0) }
-    val rightNow by rememberUpdatedState(right)
-    val leftNow by rememberUpdatedState(left)
-    val impulse = rememberImpulse()
-    val confirmed = rememberConfirm()
-    Box(Modifier.padding(bottom = gap).fillMaxWidth().onSizeChanged { width = it.width }) {
-        val shown = if (x > 0) right else if (x < 0) left else null
-        if (shown != null) {
-            Box(
-                Modifier.matchParentSize().clip(shape).background(shown.ground).padding(horizontal = 24.dp),
-                contentAlignment = if (x > 0) Alignment.CenterStart else Alignment.CenterEnd,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (x > 0) SymbolIcon(shown.symbol, shown.ink, size = 24.dp, stroke = 1.9f)
-                    Text(shown.label, color = shown.ink, fontWeight = FontWeight.Bold)
-                    if (x < 0) SymbolIcon(shown.symbol, shown.ink, size = 24.dp, stroke = 1.9f)
-                }
-            }
-        }
-        Box(
-            Modifier.offset { IntOffset(x.roundToInt(), 0) }.then(if (plain) Modifier else Modifier.card(shape)).draggable(
-                orientation = Orientation.Horizontal,
-                state = rememberDraggableState { delta ->
-                    val next = x + delta
-                    x = when {
-                        next > 0 && rightNow == null -> 0f
-                        next < 0 && leftNow == null -> 0f
-                        else -> next
-                    }
-                },
-                onDragStopped = {
-                    val v = x
-                    val action = when {
-                        v > threshold -> rightNow
-                        v < -threshold -> leftNow
-                        else -> null
-                    }
-                    if (action != null) {
-                        if (action.confirm) confirmed() else impulse()
-                        animate(v, if (v > 0) width.toFloat() else -width.toFloat(), animationSpec = tween(160)) { now, _ -> x = now }
-                        action.run()
-                        x = 0f
-                    } else {
-                        animate(v, 0f, animationSpec = spring()) { now, _ -> x = now }
-                    }
-                },
-            ),
-        ) { content() }
     }
 }
 

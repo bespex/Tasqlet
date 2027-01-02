@@ -6,11 +6,10 @@
     <string name="steps_done">%1$d von %2$d erledigt</string>
     <string name="add_step">Schritt hinzufügen</string>
     <string name="finish">Erledigt</string>
-    <string name="finish_ask">„%1$s“ als erledigt markieren?</string>
     <string name="take_over">In den Fokus nehmen</string>
     <string name="label_after">Danach</string>
     <string name="last_active">zuletzt dran</string>
-    <string name="swipe_hint">Tipp: Nach rechts wischen erledigt · Langes Drücken nimmt in den Fokus.</string>
+    <string name="list_hint">Tipp: Langes Drücken nimmt in den Fokus.</string>
     <string name="undo">Rückgängig</string>
     <string name="notice_started">Im Fokus</string>
     <string name="notice_finished">Erledigt: %1$s</string>
@@ -205,8 +204,6 @@
     <!-- New way of working (A48) -->
     <string name="idea_in_focus">Idee im Fokus</string>
     <string name="label_more_ideas">Weitere Ideen</string>
-    <string name="to_idea_short">Zu Idee</string>
-    <string name="to_task_short">Zu Aufgabe</string>
     <string name="convert_to_idea">In Idee umwandeln</string>
     <string name="convert_to_task">In Aufgabe umwandeln</string>
     <string name="park">Zurückstellen</string>

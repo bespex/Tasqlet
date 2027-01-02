@@ -1,5 +1,11 @@
 package run.bespex.tasqlet
 
+import androidx.compose.runtime.Composable
+import kotlinx.coroutines.flow.drop
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.widthIn
 import run.bespex.tasqlet.kit.AppLog
@@ -294,11 +300,18 @@ fun App(
                 val bar = !(pausing && tab == Tab.TASKS)
                 androidx.compose.runtime.CompositionLocalProvider(LocalOpenSearch provides { search(SearchScope.ALL) }) {
                     val views = @androidx.compose.runtime.Composable {
-                        when (tab) {
-                            Tab.TASKS -> if (pausing) PauseScreen(padding) { pausing = false }
-                            else PullToSync(sync, padding) { EntriesScreen(ListKind.FOCUS, overview, actions, padding, onDone = { search(SearchScope.DONE) }) { pausing = true } }
-                            Tab.IDEAS -> PullToSync(sync, padding) { EntriesScreen(ListKind.IDEA, overview, actions, padding) }
-                            Tab.SETTINGS -> SettingsScreen(padding, model, sync)
+                        if (tab == Tab.SETTINGS) SettingsScreen(padding, model, sync)
+                        else {
+                            // "Im Blick" and "Ideen" lie side by side: a sideways swipe changes between them (A61).
+                            // Not under an open view, which lets touches on its empty parts through.
+                            val free = !pausing && open == null && !searching && !capturing
+                            TaskPager(tab, { tab = it }, free) { page ->
+                                when {
+                                    page == Tab.IDEAS -> PullToSync(sync, padding) { EntriesScreen(ListKind.IDEA, overview, actions, padding) }
+                                    pausing -> PauseScreen(padding) { pausing = false }
+                                    else -> PullToSync(sync, padding) { EntriesScreen(ListKind.FOCUS, overview, actions, padding, onDone = { search(SearchScope.DONE) }) { pausing = true } }
+                                }
+                            }
                         }
                     }
                     if (wide) Row(Modifier.fillMaxSize()) {
@@ -383,6 +396,18 @@ fun App(
     }
     }
     }
+}
+
+/** The two lists as pages; [tab] and the page shown follow each other. */
+@Composable
+private fun TaskPager(tab: Tab, select: (Tab) -> Unit, swipe: Boolean, page: @Composable (Tab) -> Unit) {
+    val pages = listOf(Tab.TASKS, Tab.IDEAS)
+    val pager = rememberPagerState(initialPage = pages.indexOf(tab)) { pages.size }
+    LaunchedEffect(tab) { if (pager.targetPage != pages.indexOf(tab)) pager.animateScrollToPage(pages.indexOf(tab)) }
+    // Only a change of page is a choice; the first value is where the pager starts.
+    val choose by rememberUpdatedState(select)
+    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.drop(1).collect { choose(pages[it]) } }
+    HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = swipe) { page(pages[it]) }
 }
 
 /** Pulling a list down at its top syncs (A10); without a setup there is nothing to pull. */

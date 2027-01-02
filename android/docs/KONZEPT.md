@@ -20,14 +20,14 @@ dasselbe.
 | Checkliste abhaken, Punkte ergänzen, löschen | ja | |
 | Neue Aufgabe oder Idee anlegen | ja | Vollbild-Eingabe mit den Kürzeln des Desktops (`!morgen`, Links), Entwurf bleibt (A59) |
 | Datum notieren | ja | nur gezeigt, ohne Erinnerung (A60) |
-| Zustand ändern (übernehmen, erledigen, zur Idee, zurück in den Fokus) | ja | auch per Wischen in der Liste |
+| Zustand ändern (übernehmen, erledigen, zur Idee, zurück in den Fokus) | ja | im geöffneten Eintrag und an der Karte; übernehmen auch per langem Drücken (A61) |
 | Spracheingabe | ja | über die Diktiertaste der Tastatur, kein eigener Code |
 | Reihenfolge ändern | später | |
 | Tray, Hotkey, Popover, Arbeitsmittel mit `xdg-open` | nein | Links öffnet Android selbst |
 
 Leitlinien der Oberfläche (siehe Click-Dummy): große Titel, die mit dem Inhalt scrollen; Zeilen von
 mindestens 56 bis 60 px, Checkboxen 34 px; Eingabe als eigener Vollbildschirm; „Rückgängig“ in jeder
-Rückmeldung; Wischen nach rechts bringt voran, nach links stellt weg (A42).
+Rückmeldung; seitliches Wischen wechselt zwischen Aufgaben und Ideen, Listenzeilen haben keine eigene Wischgeste (A61).
 
 ## 2. Der Kern: Abgleich ohne Server
 

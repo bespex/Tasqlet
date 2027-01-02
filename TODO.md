@@ -100,7 +100,7 @@
   - Warum: `TasksModel.search` ruft den Core bei jedem Tastendruck direkt und kann auf ein laufendes Speichern warten.
 - [ ] T68 Bedienhilfen am Handy
   - [ ] Tippflächen unter 48 dp vergrößern (Kästchen 22 dp, Entfernen 36 und 40 dp, Dichteschalter, Tasse).
-  - [ ] Wischen und langes Drücken einmal erklären (`swipe_hint` gibt es, wird nicht benutzt).
+  - [ ] Das Wischen zwischen den Reitern einmal erklären (langes Drücken erklärt `list_hint`).
   - [ ] Entwürfe von „Schritt hinzufügen“ und neuem Link überleben das Drehen (`rememberSaveable`).
   - [ ] Verhalten bei großer Schrift und im Querformat prüfen.
 - [ ] T69 Aufräumen
